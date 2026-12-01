@@ -72,6 +72,7 @@ check("an entry older than 24h is fetched again", expired.cache === "miss" && fe
 
 const saved = await Promise.all((await readdir(dir)).map((f) => readFile(path.join(dir, f), "utf8")));
 check("the key is never written to the cache folder", saved.every((text) => !text.includes(KEY)));
+check("cache writes leave no temporary files", (await readdir(dir)).every((f) => !f.endsWith(".tmp")));
 
 // ---- monthly counter ----
 const usage = JSON.parse(await readFile(path.join(dir, "usage.json"), "utf8"));

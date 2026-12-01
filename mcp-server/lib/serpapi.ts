@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { DATA_DIR } from "./data";
 import { demoOffline } from "./providers";
 import { ToolFailure } from "./results";
 import type { RunContext } from "./runContext";
+import { writeFileAtomic } from "./writeAtomic";
 
 // Every SerpApi call goes through serpapiSearch: the free plan allows 250 searches a month,
 // so each one is cached for a day, capped per run, counted per month, and never retried.
@@ -72,7 +73,7 @@ function countCall(dir: string): Promise<Usage | null> {
         .catch(() => null);
       const usage = { month, calls: (saved?.month === month ? saved.calls : 0) + 1 };
       await mkdir(dir, { recursive: true });
-      await writeFile(file, JSON.stringify(usage));
+      await writeFileAtomic(file, JSON.stringify(usage));
       return usage;
     } catch (err) {
       log(`could not update usage.json (${errorText(err)}); this search is not counted`);
@@ -153,7 +154,7 @@ export async function serpapiSearch<T>(
   const entry: CacheEntry = { fetchedAt: Date.now(), engine, params, response: body };
   try {
     await mkdir(dir, { recursive: true });
-    await writeFile(file, JSON.stringify(entry));
+    await writeFileAtomic(file, JSON.stringify(entry));
   } catch (err) {
     log(`could not save ${engine} to the cache (${errorText(err)}); the next identical search will call SerpApi again`);
   }

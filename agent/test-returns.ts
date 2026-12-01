@@ -1,12 +1,12 @@
 // Run with: npx tsx agent/test-returns.ts
 // No LLM or API calls: runs are driven by a scripted fake LLM on the saved SerpApi fixtures, and saved to a temporary folder.
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { POST } from "../app/api/run/[runId]/trips/[tripId]/return/route";
 import { fakeLlm, type FakeTurn } from "./fakeLlm";
 import { getReturnFlights } from "./runReturns";
-import { clearRunMemory, getRun, publicRun, saveRun, type SavedRun } from "./runStore";
+import { clearRunMemory, getRun, publicRun, saveRun, updateRun, type SavedRun } from "./runStore";
 import { prepareRun, runStream } from "./runService";
 
 // Weather comes from saved Open-Meteo fixtures, so presentTrips makes no network calls.
@@ -135,6 +135,61 @@ async function main() {
   check("an unknown run is 404", (await post(crypto.randomUUID(), "t1")).status === 404);
   check("a run id that isn't a UUID is 404", (await post("../secrets", "t1")).status === 404);
   check("the run's public view has no departure tokens", !/FIXTURE_TOKEN|departureToken/.test(JSON.stringify(publicRun(live))));
+
+  // ---- concurrent saves (adversarial review #2) ----
+  // 20 runs, each with 3 live trips whose returns all arrive at once, must all be saved. SerpApi is a stub that answers
+  // with the saved return fixture, so nothing leaves the machine. (The torn-file bug itself is shown by the 10 saves
+  // below, which failed on every try before saves were atomic and queued.)
+  const returnFixture = await readFile(path.resolve(import.meta.dirname, "../data/fixtures/serpapi-flights-return-HNL-SEA-2026-12-11-2026-12-15-1.json"), "utf8");
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(returnFixture, { headers: { "content-type": "application/json" } });
+  process.env.SERPAPI_API_KEY = "test-key";
+  const liveTrip = (tripId: string, token: string) => ({ ...t1, tripId, flight: { ...t1.flight, source: "serpapi" as const, departureToken: token } });
+  const many: SavedRun[] = Array.from({ length: 20 }, (_, i) => {
+    const runId = crypto.randomUUID();
+    return { ...live, runId, returns: {}, trips: ["t1", "t2", "t3"].map((id) => liveTrip(id, `token-${i}-${id}`)) };
+  });
+  await Promise.all(many.map((r) => saveRun(r)));
+  // As if the trips were opened after a restart: each save must re-read its run from disk, and two reads could both
+  // happen before either save, losing one trip's returns.
+  clearRunMemory();
+  await Promise.all(many.flatMap((r) => r.trips!.map((t) => getReturnFlights(r, t.tripId))));
+  globalThis.fetch = realFetch;
+  clearRunMemory();
+  const reread = await Promise.all(many.map((r) => getRun(r.runId)));
+  const complete = reread.filter((r) => r && Object.keys(r.returns ?? {}).length === 3).length;
+  check("20 runs x 3 trips' returns fetched at once all read back complete after a restart", complete === 20, `${complete} of 20 complete`);
+
+  // Two updates at once with nothing in memory both read the file first; each must still see the other's change.
+  const pair = many[1];
+  clearRunMemory();
+  await Promise.all(
+    ["a", "b"].map((key) => updateRun(pair.runId, (latest) => ({ ...latest, returns: { ...latest.returns, [key]: latest.returns!.t1 } }))),
+  );
+  clearRunMemory();
+  const both = Object.keys((await getRun(pair.runId))?.returns ?? {});
+  check("two updates at once after a restart both survive", both.includes("a") && both.includes("b"), both.join(", "));
+
+  // Saves of different sizes to one run at once: the file must parse and hold the last one.
+  const target = many[0];
+  await Promise.all(Array.from({ length: 10 }, (_, i) => saveRun({ ...target, message: "x".repeat(i % 2 ? 5000 : 10) + i })));
+  clearRunMemory();
+  check("10 saves at once leave a readable file holding the last save", (await getRun(target.runId))?.message.endsWith("9") === true);
+  const leftovers = (await readdir(process.env.SMARTTRIP_RUNS_DIR!)).filter((f) => f.endsWith(".tmp"));
+  check("no temporary files are left in the runs folder", leftovers.length === 0, leftovers.join(", "));
+
+  // A run file that exists but can't be parsed is null, and the log names it.
+  const broken = crypto.randomUUID();
+  await writeFile(path.join(process.env.SMARTTRIP_RUNS_DIR!, `${broken}.json`), '{"runId": "truncated');
+  const logs: string[] = [];
+  const consoleError = console.error;
+  console.error = (...args: unknown[]) => void logs.push(args.join(" "));
+  const brokenRun = await getRun(broken);
+  const missingRun = await getRun(crypto.randomUUID());
+  console.error = consoleError;
+  check("an unreadable run file gives null", brokenRun === null);
+  check("an unreadable run file is logged by name", logs.length === 1 && logs[0].includes(`could not read ${broken}.json`), logs.join(" | "));
+  check("a missing run file gives null without a log line", missingRun === null && logs.length === 1);
 
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll return-flight checks passed");
   process.exit(failures ? 1 : 0);

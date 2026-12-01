@@ -1,7 +1,7 @@
 import { ToolFailure } from "../mcp-server/lib/results";
 import { findReturnFlights, type ReturnFlights } from "../mcp-server/lib/returnFlights";
 import { newRunContext } from "../mcp-server/lib/runContext";
-import { getRun, saveRun, type SavedRun } from "./runStore";
+import { updateRun, type SavedRun } from "./runStore";
 
 export type ReturnFlightsResponse = ReturnFlights | { error: string };
 
@@ -27,9 +27,8 @@ export async function getReturnFlights(run: SavedRun, tripId: string): Promise<R
     try {
       // One live search at most per request.
       const result = await findReturnFlights(trip.flight, returnDate, { ...newRunContext(run.runId), maxSerpapiCalls: 1 });
-      // Re-read the run so a save made meanwhile (another trip's returns) isn't lost.
-      const latest = (await getRun(run.runId)) ?? run;
-      await saveRun({ ...latest, returns: { ...latest.returns, [tripId]: result } });
+      // Applied to the latest copy inside the run's save queue, so another trip's returns saved meanwhile aren't lost.
+      await updateRun(run.runId, (latest) => ({ ...latest, returns: { ...latest.returns, [tripId]: result } }));
       return result;
     } catch (err) {
       if (!(err instanceof ToolFailure)) console.error(`[run ${run.runId}] return flights for ${tripId}`, err);
