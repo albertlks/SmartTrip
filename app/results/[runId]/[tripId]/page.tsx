@@ -6,6 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { getRun, publicRun } from "@/agent/runStore";
 import { getAirport } from "@/mcp-server/lib/data";
 import { FlightSegments } from "@/components/trip/FlightSegments";
+import { PriceInsight } from "@/components/trip/PriceInsight";
 import { ReturnFlights } from "@/components/trip/ReturnFlights";
 import { WeatherStrip } from "@/components/trip/WeatherStrip";
 import { SourceBadge } from "@/components/SourceBadge";
@@ -17,7 +18,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { WarningNote } from "@/components/ui/States";
 import { formatDay, formatDayRange, formatMoney, plural } from "@/lib/format";
 import { returnMode } from "@/lib/tripDetail";
-import { budgetLabel, placeName, shownTrips } from "@/lib/tripRow";
+import { budgetLabel, placeName, priceLevelView, shownTrips } from "@/lib/tripRow";
 
 export const metadata: Metadata = { title: "Trip details" };
 
@@ -47,6 +48,7 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
   if (!shown) notFound();
   const place = placeName(shown, (await getAirport(shown.destination))?.city);
   const budget = budgetLabel(shown.withinBudget, shown.totals.difference);
+  const priceLevel = priceLevelView(shown.flight.priceInsights);
   const returnDate = shown.flight.returnDate ?? run.request?.returnDate ?? shown.hotel.checkOut;
 
   return (
@@ -87,6 +89,7 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
             source={freshness(shown.flight.source, shown.flight.cache, shown.flight.fetchedAt, now)}
           >
             <FlightSegments flight={shown.flight} />
+            {priceLevel && <PriceInsight view={priceLevel} />}
           </Section>
           {shown.weather && (
             <Section title="Weather" source={"basis" in shown.weather ? weatherFreshness(shown.weather.basis) : undefined}>

@@ -47,7 +47,41 @@ export type RowView = FlightSummary & {
   travelers: string;
   budget: { text: string; tone: BudgetTone };
   reason: string;
+  /** Google's price level for the trip's dates, or null when Google gave none (sample data, older runs). */
+  priceLevel: PriceLevelView | null;
 };
+
+/** Google Flights' verdict on fares for the trip's dates, as the row and the trip page show it. */
+export type PriceLevelView = {
+  /** "Typical price for these dates" */
+  text: string;
+  tone: "success" | "neutral" | "warning";
+  /** "Usually $320–$580 per person, round trip", or null when Google gave no range. */
+  detail: string | null;
+  source: "Google Flights";
+  /** The badge's hover text: the verdict, the range, and where it came from. */
+  title: string;
+};
+
+const LEVEL_TONES = { low: "success", typical: "neutral", high: "warning" } as const;
+
+/**
+ * The price level badge for a flight search's insights; null without a level. It describes fares for the dates,
+ * not this fare, so the wording never compares the trip's price with the range.
+ */
+export function priceLevelView(insights: PublicTrip["flight"]["priceInsights"]): PriceLevelView | null {
+  const level = insights?.level;
+  if (!level) return null;
+  const range = insights.typicalRange;
+  const detail = range ? `Usually ${formatMoney(range[0])}–${formatMoney(range[1])} per person, round trip` : null;
+  return {
+    text: `${level[0].toUpperCase()}${level.slice(1)} price for these dates`,
+    tone: LEVEL_TONES[level],
+    detail,
+    source: "Google Flights",
+    title: `Google Flights: fares for these dates are ${level}.${detail ? ` ${detail}.` : ""}`,
+  };
+}
 
 /**
  * The trips a run's pages show: a finished run's trips, or the trips a run that ran out of steps had already chosen
@@ -123,6 +157,7 @@ export function toRowView(trip: PublicTrip, request: TripRequest | null, cityNam
     travelers: `total for ${plural(trip.travelers, "traveler")}`,
     budget: budgetLabel(trip.withinBudget, totals.difference),
     reason: trip.reason,
+    priceLevel: priceLevelView(flight.priceInsights),
   };
 }
 

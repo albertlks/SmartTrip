@@ -55,6 +55,11 @@ export function TripRow({ row, href }: { row: RowView; href: string }) {
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
             {flightLine}
             <SourceBadge freshness={row.sources.flight} />
+            {row.priceLevel && (
+              <Badge tone={row.priceLevel.tone} title={row.priceLevel.title} className="whitespace-nowrap">
+                {row.priceLevel.text}
+              </Badge>
+            )}
           </p>
           <p className="text-muted">
             Round trip{row.returnDay && ` · ${row.returnDay}, details on the trip page`}

@@ -9,7 +9,7 @@ import { editMessage, editStart, parseEdit, toChips } from "./requestChips";
 import { ago, freshness, traceSource, weatherFreshness } from "./freshness";
 import { iconFor, weatherHint, weatherView } from "./weatherView";
 import { assumptions, costLines, returnMode, returnPriceLabel, traceArgs, traceSummary } from "./tripDetail";
-import { shownTrips, toRowView, type PublicRun, type PublicTrip } from "./tripRow";
+import { priceLevelView, shownTrips, toRowView, type PublicRun, type PublicTrip } from "./tripRow";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -234,6 +234,30 @@ same("invalid arguments are shown as sent", traceArgs({ ...entry("x", ""), args:
 same("the return at the included fare is included", returnPriceLabel({ price: 421 }, 421), { text: "Included in your total", included: true });
 same("a dearer return shows the extra per person", returnPriceLabel({ price: 472 }, 421), { text: "+$51 per person", included: false });
 same("a cheaper return says so", returnPriceLabel({ price: 400 }, 421), { text: "$21 less per person", included: false });
+
+// ---- Google's price level for the dates ----
+same(
+  "a typical level with a range",
+  priceLevelView({ lowestPrice: 421, level: "typical", typicalRange: [320, 580] }),
+  {
+    text: "Typical price for these dates",
+    tone: "neutral",
+    detail: "Usually $320–$580 per person, round trip",
+    source: "Google Flights",
+    title: "Google Flights: fares for these dates are typical. Usually $320–$580 per person, round trip.",
+  },
+);
+same("a low level is green", [priceLevelView({ level: "low" })?.text, priceLevelView({ level: "low" })?.tone], ["Low price for these dates", "success"]);
+same("a high level is amber", [priceLevelView({ level: "high" })?.text, priceLevelView({ level: "high" })?.tone], ["High price for these dates", "warning"]);
+same("without a range there is no detail line", priceLevelView({ level: "typical" })?.detail, null);
+same("without a level there is no badge", priceLevelView({ lowestPrice: 421, typicalRange: [320, 580] }), null);
+same("without insights there is no badge", priceLevelView(undefined), null);
+same("a sample-data trip's row has no price level", toRowView(redEye, request).priceLevel, null);
+same(
+  "a Google trip's row carries its price level",
+  toRowView({ ...redEye, flight: { ...redEye.flight, source: "fixture", priceInsights: { level: "high", typicalRange: [300, 630] } } }, request).priceLevel?.text,
+  "High price for these dates",
+);
 
 // ---- which trips a run shows (adversarial review #8) ----
 const shown = (status: PublicRun["status"], trips: PublicTrip[] | null) => {
