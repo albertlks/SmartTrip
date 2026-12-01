@@ -1,6 +1,6 @@
 // Run with: npx tsx mcp-server/test-hotels.ts
 // No API calls: live hotels are checked against the saved Google Hotels fixture, and the SerpApi path without a key.
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
@@ -9,7 +9,8 @@ import { runAgent } from "../agent/runAgent";
 import { createServer } from "./createServer";
 import { getAirport } from "./lib/data";
 import { haversineMiles } from "./lib/geo";
-import { findHotels, type HotelSearch } from "./lib/hotelProviders";
+import { findHotels, hotelCity, hotelParams, type HotelSearch } from "./lib/hotelProviders";
+import { cacheKey } from "./lib/serpapi";
 import { newRunContext } from "./lib/runContext";
 
 // Weather comes from saved Open-Meteo fixtures, so presentTrips makes no network calls.
@@ -42,6 +43,43 @@ async function main() {
   check(`HNL to SEA is about 2,680 straight-line miles (${miles})`, miles > 2650 && miles < 2710);
   check("a point to itself is 0 miles", haversineMiles(sea, sea) === 0);
 
+  // ---- which city hotels are searched in (adversarial review #6) ----
+  const cityFor = async (code: string) => hotelCity((await getAirport(code))!);
+  const expected: [string, string][] = [
+    ["IAD", "Washington"], ["OGG", "Maui"], ["NRT", "Tokyo"], ["DFW", "Dallas"], ["SYD", "Sydney"], ["CDG", "Paris"],
+    ["HNL", "Honolulu"], ["SEA", "Seattle"], ["EUG", "Eugene"],
+  ];
+  const wrong = [];
+  for (const [code, city] of expected) if ((await cityFor(code)) !== city) wrong.push(`${code} -> ${await cityFor(code)}`);
+  check("hotels are searched in the city travelers mean, not the airport's town", wrong.length === 0, wrong.join("; "));
+  const ideas: { destinationCity: string; airport: string }[] = JSON.parse(
+    await readFile(path.resolve(import.meta.dirname, "../data/ideas.json"), "utf8"),
+  );
+  const ideaMisses = [];
+  for (const idea of ideas) if ((await cityFor(idea.airport)) !== idea.destinationCity) ideaMisses.push(`${idea.airport} -> ${await cityFor(idea.airport)}`);
+  check(`every idea's hotels are searched in its city (${ideas.length})`, ideaMisses.length === 0, ideaMisses.join("; "));
+  check(
+    "the Seattle query and cache key are unchanged, so saved searches still hit",
+    hotelParams(SEARCH, await cityFor("SEA")).q === "hotels in Seattle" &&
+      cacheKey("google_hotels", hotelParams(SEARCH, await cityFor("SEA"))) === "12053be3f524aaef",
+  );
+
+  // A live search (SerpApi stubbed with the saved fixture) for a Washington Dulles stay asks for Washington hotels.
+  const fixtureText = await readFile(path.resolve(import.meta.dirname, "../data/fixtures/serpapi-hotels-SEA-2026-12-11-2026-12-15-2.json"), "utf8");
+  const realFetch = globalThis.fetch;
+  const sentQueries: string[] = [];
+  globalThis.fetch = async (input) => {
+    sentQueries.push(new URL(String(input)).searchParams.get("q") ?? "");
+    return new Response(fixtureText, { headers: { "content-type": "application/json" } });
+  };
+  process.env.HOTEL_PROVIDER = "serpapi";
+  process.env.SERPAPI_API_KEY = "test-key";
+  const dulles = await findHotels({ ...SEARCH, destination: "IAD" }, newRunContext());
+  globalThis.fetch = realFetch;
+  delete process.env.SERPAPI_API_KEY;
+  check("a live IAD search sends 'hotels in Washington'", sentQueries.join() === "hotels in Washington", sentQueries.join());
+  check("its hotels say Washington, not Dulles", dulles.results.length > 0 && dulles.results.every((h) => h.city === "Washington"));
+
   // ---- the saved Google Hotels fixture ----
   process.env.HOTEL_PROVIDER = "fixture";
   const { source, results } = await findHotels(SEARCH, newRunContext());
@@ -60,7 +98,7 @@ async function main() {
   check("live hotels never get a downtown distance", results.every((h) => h.milesToDowntown === undefined));
   check("listings with fewer than 10 reviews are left out", results.every((h) => (h.reviews ?? 0) >= 10));
   check("the stay total is nightly price times nights", results.every((h) => h.stayTotal === h.pricePerNight * 4 && h.nights === 4));
-  check("the city comes from the airport file", results.every((h) => h.city === "Seattle"));
+  check("the fixture's hotels are labelled with the searched city, Seattle", results.every((h) => h.city === "Seattle"));
   check("ids look like h-xxxx-01", results.every((h, i) => new RegExp(`^h-[0-9a-f]{4}-0${i + 1}$`).test(h.id)), results.map((h) => h.id).join());
   const tiers = new Set(results.map((h) => h.tier).filter(Boolean));
   check("star classes become tiers", [...tiers].every((t) => ["budget", "mid", "upscale", "luxury"].includes(t!)) && tiers.size > 0);

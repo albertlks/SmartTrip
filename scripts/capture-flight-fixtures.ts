@@ -10,7 +10,7 @@ import path from "node:path";
 import { config } from "dotenv";
 import { DATA_DIR } from "../mcp-server/lib/data";
 import { mapSerpApi } from "../mcp-server/lib/flightProviders";
-import { destinationAirport, hotelFixtureName, hotelParams, type HotelSearch } from "../mcp-server/lib/hotelProviders";
+import { destinationAirport, hotelCity, hotelFixtureName, hotelParams, type HotelSearch } from "../mcp-server/lib/hotelProviders";
 import { projectRoot } from "../mcp-server/lib/projectRoot";
 import { newRunContext } from "../mcp-server/lib/runContext";
 import { serpapiSearch } from "../mcp-server/lib/serpapi";
@@ -79,7 +79,7 @@ async function captureHotels() {
     return;
   }
   const ctx = { ...newRunContext(), maxSerpapiCalls: 1 };
-  const { city } = await destinationAirport(HOTEL_SEARCH.destination);
+  const city = hotelCity(await destinationAirport(HOTEL_SEARCH.destination));
   const result = await serpapiSearch("google_hotels", hotelParams(HOTEL_SEARCH, city), ctx);
   await save(name, result.response, new Map());
   console.log(`SerpApi calls this run: ${ctx.serpapiCalls} (${result.cache})`);

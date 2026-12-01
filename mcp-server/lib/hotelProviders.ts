@@ -40,6 +40,26 @@ export function hotelParams(search: HotelSearch, city: string): Record<string, s
 export const hotelFixtureName = (s: Pick<HotelSearch, "destination" | "checkIn" | "checkOut" | "travelers">) =>
   `serpapi-hotels-${s.destination}-${s.checkIn}-${s.checkOut}-${s.travelers}.json`;
 
+// Airports that OurAirports names after their own town, where travelers mean the city or island nearby.
+const HOTEL_CITY_OVERRIDES: Record<string, string> = {
+  IAD: "Washington",
+  OGG: "Maui",
+  NRT: "Tokyo",
+  DFW: "Dallas",
+};
+
+/**
+ * The city to search hotels in for an airport: "Washington" for IAD rather than "Dulles", "Sydney" rather than
+ * "Sydney (Mascot)", "Honolulu" rather than "Honolulu, Oahu". Decided here and not by the model, so the same trip
+ * always sends the same query (and hits the same cache entry).
+ */
+export function hotelCity(airport: Pick<Airport, "code" | "city">): string {
+  const override = HOTEL_CITY_OVERRIDES[airport.code];
+  if (override) return override;
+  const cleaned = airport.city.replace(/\s*\([^)]*\)/g, "").split(",")[0].trim();
+  return cleaned || airport.city;
+}
+
 /** The airport for a destination code, with coordinates for distances. */
 export async function destinationAirport(code: string): Promise<Airport> {
   const airport = await getAirport(code);
@@ -114,7 +134,7 @@ export function mapGoogleHotels(response: GoogleHotelsResponse, search: HotelSea
         source,
         destination: search.destination,
         name: h.name,
-        city: airport.city,
+        city: hotelCity(airport),
         tier: tierOf(h.extracted_hotel_class),
         pricePerNight,
         rating: h.overall_rating,
@@ -190,7 +210,7 @@ export async function findHotels(search: HotelSearch, ctx: RunContext): Promise<
     return { source, results: mapGoogleHotels(saved, search, airport, source) };
   }
 
-  const { response, cache, fetchedAt } = await serpapiSearch<GoogleHotelsResponse>("google_hotels", hotelParams(search, airport.city), ctx);
+  const { response, cache, fetchedAt } = await serpapiSearch<GoogleHotelsResponse>("google_hotels", hotelParams(search, hotelCity(airport)), ctx);
   const results = mapGoogleHotels(response, search, airport, source).map((r) => ({ ...r, cache, fetchedAt }));
   return { source, results };
 }

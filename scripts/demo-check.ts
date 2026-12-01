@@ -11,7 +11,7 @@ import { config } from "dotenv";
 import { createLlm, llmProvider } from "../agent/llm";
 import { DATA_DIR } from "../mcp-server/lib/data";
 import { flightParams, mapSerpApi, type FlightSearch } from "../mcp-server/lib/flightProviders";
-import { destinationAirport, hotelParams } from "../mcp-server/lib/hotelProviders";
+import { destinationAirport, hotelCity, hotelParams } from "../mcp-server/lib/hotelProviders";
 import { projectRoot } from "../mcp-server/lib/projectRoot";
 import { demoOffline } from "../mcp-server/lib/providers";
 import { newRunContext } from "../mcp-server/lib/runContext";
@@ -42,7 +42,7 @@ export async function plannedSearches(requests: DemoRequest[]): Promise<PlannedS
     if (!r.trip) continue;
     const { travelers, ...flight } = r.trip;
     out.push({ request: r.id, what: `flights ${flight.origin}-${flight.destination}`, engine: "google_flights", params: flightParams(flight) });
-    const { city } = await destinationAirport(flight.destination);
+    const city = hotelCity(await destinationAirport(flight.destination));
     const stay = { destination: flight.destination, checkIn: flight.departDate, checkOut: flight.returnDate, travelers, sort: "price" as const };
     out.push({ request: r.id, what: `hotels in ${city}`, engine: "google_hotels", params: hotelParams(stay, city) });
   }
