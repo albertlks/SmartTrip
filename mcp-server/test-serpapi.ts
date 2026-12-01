@@ -6,7 +6,8 @@ import path from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createServer } from "./createServer";
 import { newRunContext } from "./lib/runContext";
-import { findFlights, isRedEye, mapSerpApi } from "./lib/flightProviders";
+import { findFlights, isRedEye, mapPriceInsights, mapSerpApi } from "./lib/flightProviders";
+import { findReturnFlights } from "./lib/returnFlights";
 import { cacheKey, serpapiSearch } from "./lib/serpapi";
 
 // Weather comes from saved Open-Meteo fixtures, so presentTrips makes no network calls.
@@ -223,6 +224,51 @@ check(
 check("the model's view leaves out segments and tokens", !text(stored).includes("segments") && !text(stored).includes("departureToken"));
 await storeClient.close();
 await storeServer.close();
+
+// ---- price insights: Google's verdict on fares for the search, kept as is or not at all ----
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const octInsights = { lowestPrice: 617, level: "typical", typicalRange: [300, 630] };
+const oct = mapSerpApi(fixture, fixtureSearch, "fixture");
+check("the Oct 21-27 fixture's insights are kept exactly", oct.every((r) => same(r.priceInsights, octInsights)), JSON.stringify(oct[0].priceInsights));
+const decFixture = JSON.parse(await readFile(path.resolve(import.meta.dirname, "../data/fixtures/serpapi-flights-HNL-SEA-2026-12-11-2026-12-15.json"), "utf8"));
+const dec = mapSerpApi(decFixture, { ...fixtureSearch, departDate: "2026-12-11", returnDate: "2026-12-15" }, "fixture");
+check(
+  "the Dec 11-15 fixture's insights are kept exactly, the same on every flight",
+  dec.every((r) => same(r.priceInsights, { lowestPrice: 421, level: "typical", typicalRange: [320, 580] })),
+  JSON.stringify(dec[0].priceInsights),
+);
+const { price_insights: _dropped, ...withoutBlock } = fixture;
+check("a response without price_insights gives no field", mapSerpApi(withoutBlock, fixtureSearch, "fixture").every((r) => r.priceInsights === undefined));
+check(
+  '"low" and "high" are kept',
+  mapPriceInsights({ price_level: "low" })?.level === "low" && mapPriceInsights({ price_level: "high" })?.level === "high",
+);
+check(
+  "anything unexpected is left out, never guessed",
+  mapPriceInsights({ price_level: "cheap" }) === undefined &&
+    mapPriceInsights({ typical_price_range: [300] }) === undefined &&
+    mapPriceInsights({ typical_price_range: ["300", "630"] }) === undefined &&
+    mapPriceInsights({ typical_price_range: [630, 300] }) === undefined &&
+    mapPriceInsights({ lowest_price: "617" }) === undefined &&
+    same(mapPriceInsights({ lowest_price: 617, price_level: "unknown" }), { lowestPrice: 617 }),
+);
+process.env.FLIGHT_PROVIDER = "mock";
+const sample = await findFlights("HNL", "SEA", "2026-12-11", "2026-12-15", newRunContext());
+check("sample flights have no insights", sample.results.every((r) => r.priceInsights === undefined));
+
+const toolView = JSON.parse(text(stored));
+check(
+  "searchFlights lists the insights once for the search, not on each flight",
+  same(toolView.priceInsights, octInsights) && toolView.results.every((r: object) => !("priceInsights" in r)),
+  JSON.stringify(toolView.priceInsights),
+);
+
+// Return options come from another search (this outbound paired with each return), so they never carry insights.
+await freshCache();
+reply = () => Response.json(fixture);
+const outbound = { ...oct[0], source: "serpapi" as const, departureToken: "token" };
+const returns = await findReturnFlights(outbound, fixtureSearch.returnDate, newRunContext());
+check("return options never carry insights", returns.options.length > 0 && returns.options.every((o) => !("priceInsights" in o)));
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll SerpApi helper checks passed");
 process.exit(failures ? 1 : 0);

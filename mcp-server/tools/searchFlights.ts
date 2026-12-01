@@ -25,6 +25,8 @@ export function registerSearchFlights(server: McpServer, ctx: RunContext) {
         "and fields the data source lacks are left out. " +
         "Use the id to refer to a flight later. " +
         "price is PER PERSON in USD: pass it as is to checkBudget.flightCost (checkBudget multiplies by travelers). " +
+        "priceInsights, when present, is Google's verdict on fares for these dates ({ level: low | typical | high, " +
+        "typicalRange, lowestPrice }); you may mention the level in a reason (e.g. \"typical fare for these dates\"), never its numbers. " +
         "If nothing matches, the error says why and what to try instead.",
       inputSchema: searchFlightsInput,
       annotations: { readOnlyHint: true },
@@ -42,7 +44,15 @@ export function registerSearchFlights(server: McpServer, ctx: RunContext) {
         const { source, results } = await findFlights(origin, destination, departDate, returnDate, ctx);
         // Full records stay on the server for presentTrips and the UI; the model gets the compact view.
         for (const record of results) ctx.results.set(record.id, record);
-        return jsonResult({ source, count: results.length, airports: airportNames(results), results: results.map(toFlightResult) });
+        // Price insights describe the whole search, so they're listed once, not on every flight.
+        const priceInsights = results.find((r) => r.priceInsights)?.priceInsights;
+        return jsonResult({
+          source,
+          count: results.length,
+          airports: airportNames(results),
+          ...(priceInsights ? { priceInsights } : {}),
+          results: results.map(toFlightResult),
+        });
       } catch (err) {
         if (err instanceof ToolFailure) return toolError(err.message);
         throw err;

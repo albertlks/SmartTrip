@@ -59,6 +59,19 @@ export type FlightRecord = {
   /** For SerpApi data: whether it came from the cache, and when it was fetched (ms since epoch). */
   cache?: "hit" | "miss";
   fetchedAt?: number;
+  /**
+   * Google Flights' verdict on fares for this search (route and dates), shared by every flight from it. Only on
+   * Google data, and only the fields the response had; sample flights never have it.
+   */
+  priceInsights?: PriceInsights;
+};
+
+/** Round-trip fares per person in USD, like price. level describes the search's fares, not one flight. */
+export type PriceInsights = {
+  lowestPrice?: number;
+  level?: "low" | "typical" | "high";
+  /** [low, high] of what these dates usually cost. */
+  typicalRange?: [number, number];
 };
 
 /** The compact view of a flight that the model sees. Airport names are listed once per search, not per flight. */
@@ -252,7 +265,32 @@ type SerpApiOption = {
   type?: string;
   departure_token?: string;
 };
-type SerpApiResponse = { best_flights?: SerpApiOption[]; other_flights?: SerpApiOption[] };
+/** Google's verdict on fares for the whole search (both fixtures: level "typical", a lowest price, a typical range). */
+type SerpApiPriceInsights = {
+  lowest_price?: unknown;
+  price_level?: unknown;
+  typical_price_range?: unknown;
+};
+type SerpApiResponse = { best_flights?: SerpApiOption[]; other_flights?: SerpApiOption[]; price_insights?: SerpApiPriceInsights };
+
+const PRICE_LEVELS = new Set(["low", "typical", "high"]);
+const isPrice = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0;
+
+/**
+ * The response's price_insights, keeping only fields that are exactly what we expect: a lowest price, a level of
+ * "low", "typical", or "high", and a [low, high] range. Anything else is left out, never guessed; undefined if none.
+ */
+export function mapPriceInsights(raw: SerpApiPriceInsights | undefined): PriceInsights | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const level = typeof raw.price_level === "string" && PRICE_LEVELS.has(raw.price_level) ? (raw.price_level as PriceInsights["level"]) : undefined;
+  const range = raw.typical_price_range;
+  const typicalRange =
+    Array.isArray(range) && range.length === 2 && isPrice(range[0]) && isPrice(range[1]) && range[0] <= range[1]
+      ? ([range[0], range[1]] as [number, number])
+      : undefined;
+  const insights = compact({ lowestPrice: isPrice(raw.lowest_price) ? raw.lowest_price : undefined, level, typicalRange });
+  return Object.keys(insights).length ? insights : undefined;
+}
 
 /** "2026-11-14 07:30" -> ["2026-11-14", "07:30"] */
 const splitTime = (t?: string) => (t ? (t.split(" ") as [string, string]) : [undefined, undefined]);
@@ -267,6 +305,7 @@ const idPrefix = ({ origin, destination, departDate, returnDate }: Search) =>
 export function mapSerpApi(response: SerpApiResponse, search: Search, source: FlightSource): FlightRecord[] {
   const options = [...(response.best_flights ?? []), ...(response.other_flights ?? [])];
   const prefix = idPrefix(search);
+  const priceInsights = mapPriceInsights(response.price_insights);
   // Each option's type is "Round trip" in the fixture: price is the round-trip total for one adult,
   // so no second call is needed. Times and airports describe the outbound flight only; the return
   // leg's details need another call with departure_token, made only when the user opens a trip.
@@ -329,6 +368,7 @@ export function mapSerpApi(response: SerpApiResponse, search: Search, source: Fl
         price: o.price,
         notes,
         departureToken: o.departure_token,
+        priceInsights,
       });
     });
   if (results.length === 0) {

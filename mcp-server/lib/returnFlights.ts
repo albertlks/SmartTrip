@@ -10,8 +10,11 @@ import { serpapiSearch } from "./serpapi";
 // Return flights for one outbound flight, fetched when the user opens a trip (not by the agent). SerpApi lists them
 // with a second google_flights search that passes the outbound option's departure_token.
 
-/** A return option. price is SerpApi's round-trip fare per person for the outbound flight paired with this return. */
-export type ReturnOption = Omit<FlightRecord, "departureToken" | "cache" | "fetchedAt">;
+/**
+ * A return option. price is SerpApi's round-trip fare per person for the outbound flight paired with this return.
+ * priceInsights is dropped: it would describe the return search, not the trip's fares.
+ */
+export type ReturnOption = Omit<FlightRecord, "departureToken" | "cache" | "fetchedAt" | "priceInsights">;
 
 export type ReturnFlights = {
   flightId: string;
@@ -39,7 +42,7 @@ export async function findReturnFlights(flight: FlightRecord, returnDate: string
   const done = (response: Parameters<typeof mapSerpApi>[0], extra: Partial<ReturnFlights> = {}): ReturnFlights => ({
     flightId: flight.id,
     source: flight.source,
-    options: mapSerpApi(response, back, flight.source).map(({ departureToken: _t, cache: _c, fetchedAt: _f, ...option }) => option),
+    options: mapSerpApi(response, back, flight.source).map(({ departureToken: _t, cache: _c, fetchedAt: _f, priceInsights: _p, ...option }) => option),
     ...extra,
   });
 
