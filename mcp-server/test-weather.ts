@@ -129,9 +129,9 @@ async function main() {
     {
       calls: [
         { name: "searchFlights", args: { origin: "HNL", destination: "SEA", ...dates } },
-        { name: "searchHotels", args: { destination: "SEA", checkIn: dates.departDate, checkOut: dates.returnDate } },
+        { name: "searchHotels", args: { destination: "SEA", checkIn: dates.departDate, checkOut: dates.returnDate, travelers: 2 } },
         { name: "searchFlights", args: { origin: "HNL", destination: "LAS", ...dates } },
-        { name: "searchHotels", args: { destination: "LAS", checkIn: dates.departDate, checkOut: dates.returnDate } },
+        { name: "searchHotels", args: { destination: "LAS", checkIn: dates.departDate, checkOut: dates.returnDate, travelers: 2 } },
       ],
     },
     {

@@ -29,6 +29,12 @@ async function airportOf(): Promise<(place: string) => string | undefined> {
   return (place) => lookupAirport(airports, place)[0]?.code;
 }
 
+/** Every airport lookupAirport offers for a place, so validateItinerary accepts any of a city's airports (JFK or EWR). */
+async function airportsOf(): Promise<(place: string) => string[]> {
+  const airports = await loadAirports();
+  return (place) => lookupAirport(airports, place).map((a) => a.code);
+}
+
 export type TraceEntry = {
   step: number;
   name: string;
@@ -128,8 +134,16 @@ export async function runAgent(
       const recorded = recordRequest(args, today, await airportOf());
       if ("error" in recorded) return { text: recorded.error, isError: true };
       request = recorded.request;
-      const { travelers, budget, departDate, returnDate } = recorded.request;
-      ctx.request = { travelers, budget, departDate, returnDate };
+      const { travelers, budget, departDate, returnDate, origin, destinations } = recorded.request;
+      const codesFor = await airportsOf();
+      ctx.request = {
+        travelers,
+        budget,
+        departDate,
+        returnDate,
+        originCodes: origin ? codesFor(origin) : [],
+        destinationCodes: destinations.map(codesFor),
+      };
       const text = JSON.stringify({ recorded: true, missing: recorded.request.missing });
       return { text, isError: false, asked: recorded.request.question };
     }

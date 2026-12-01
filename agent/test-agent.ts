@@ -126,10 +126,11 @@ async function main() {
   const user: OpenAI.Chat.ChatCompletionMessageParam[] = [{ role: "user", content: "Honolulu to Seattle Dec 11-15, 2 of us" }];
   const futureRequest = { ...complete, departDate: "2027-12-11", returnDate: "2027-12-15" };
   const search = { origin: "HNL", destination: "SEA", departDate: "2027-12-11", returnDate: "2027-12-15" };
+  const hotelSearch = { destination: "SEA", checkIn: search.departDate, checkOut: search.returnDate, travelers: complete.travelers };
   const searchTurn: Turn = {
     calls: [
       { name: "searchFlights", args: search },
-      { name: "searchHotels", args: { destination: "SEA", checkIn: search.departDate, checkOut: search.returnDate } },
+      { name: "searchHotels", args: hotelSearch },
     ],
   };
   // Mock ids: f003 is the $385 Delta 1-stop and h002 the $135 Pike Place Inn (14 mi from the airport).
@@ -217,6 +218,36 @@ async function main() {
   check(
     "presentTrips rejects travelers that differ from the recorded request",
     /recorded request says 2/.test(mismatch.trace.find((t) => t.name === "presentTrips")?.result ?? "") && mismatch.trips === null,
+  );
+
+  // ---- validateItinerary inside presentTrips: every problem with a fix, and the agent can recover ----
+  const { travelers: _t, ...oneGuest } = hotelSearch;
+  const guests = await runAgent(user, undefined, {
+    llm: fakeLlm([
+      { calls: [{ name: "recordRequest", args: futureRequest }] },
+      { calls: [{ name: "searchFlights", args: search }, { name: "searchHotels", args: oneGuest }] },
+      present(),
+      { calls: [{ name: "searchHotels", args: hotelSearch }] },
+      present(),
+      { text: "Plan." },
+    ]),
+  });
+  const presents = guests.trace.filter((t) => t.name === "presentTrips");
+  check(
+    "a hotel searched for 1 guest on a 2-person trip is rejected with HOTEL_GUESTS and a fix",
+    presents[0]?.isError === true && /HOTEL_GUESTS: .*searched for 1 guest.* Fix: Search hotels again with travelers: 2\./.test(presents[0].result),
+    presents[0]?.result,
+  );
+  check("after searching hotels for 2 guests the same plan is accepted", presents[1]?.isError === false && guests.status === "done" && guests.trips?.length === 1);
+
+  const fromMaui = await runAgent(user, undefined, {
+    llm: fakeLlm([{ calls: [{ name: "recordRequest", args: { ...futureRequest, origin: "Maui" } }] }, searchTurn, present(), { text: "Plan." }]),
+  });
+  check(
+    "a flight from HNL when the recorded origin is Maui is rejected with ORIGIN_MISMATCH",
+    /ORIGIN_MISMATCH: .*leaves from HNL, but the recorded origin is OGG/.test(fromMaui.trace.find((t) => t.name === "presentTrips")?.result ?? "") &&
+      fromMaui.trips === null,
+    fromMaui.trace.find((t) => t.name === "presentTrips")?.result,
   );
 
   const capped = await runAgent(user, undefined, { llm: fakeLlm([{ calls: [{ name: "recordRequest", args: futureRequest }] }]) });

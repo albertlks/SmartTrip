@@ -90,7 +90,7 @@ async function seeds(): Promise<Seed[]> {
         {
           calls: ["SAN", "PHX", "LAS"].flatMap((destination) => [
             { name: "searchFlights", args: { origin: "HNL", destination, departDate: "2027-01-15", returnDate: "2027-01-20" } },
-            { name: "searchHotels", args: { destination, checkIn: "2027-01-15", checkOut: "2027-01-20" } },
+            { name: "searchHotels", args: { destination, checkIn: "2027-01-15", checkOut: "2027-01-20", travelers: 2 } },
           ]),
         },
         {
@@ -136,7 +136,7 @@ async function seeds(): Promise<Seed[]> {
         {
           calls: [
             { name: "searchFlights", args: { origin: "HNL", destination: "SEA", departDate: "2026-12-11", returnDate: "2026-12-15" } },
-            { name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15" } },
+            { name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15", travelers: 2 } },
           ],
         },
         {
@@ -285,7 +285,7 @@ async function seeds(): Promise<Seed[]> {
         {
           calls: [
             { name: "searchFlights", args: { origin: "HNL", destination: "SEA", departDate: "2026-12-11", returnDate: "2026-12-15" } },
-            { name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15", maxPricePerNight: 110 } },
+            { name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15", maxPricePerNight: 110, travelers: 2 } },
           ],
         },
         {

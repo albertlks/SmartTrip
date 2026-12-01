@@ -1,0 +1,219 @@
+# Short demo: completed issues
+
+What was done for the short demo (M3, from Issue 036), why, and what was tricky. One section per issue, newest last.
+Each issue is one branch (`issue-0NN`); the branches are stacked, each started from the previous one, so they merge
+in order.
+
+| Issue | What | Serves | Checks after |
+|---|---|---|---|
+| 036 | SerpApi keeps working after a failed usage or cache write | carry-over | 387 |
+| 037 | Run and cache files saved atomically; unreadable runs logged | carry-over | 395 |
+| 038 | Airport lookup finds the right airport ("LA", "Seattle, WA", main airports) | carry-over | 424 |
+| 039 | Hotels searched in the city travelers mean, not the airport's town | carry-over | 429 |
+| 040 | Trips from a run that stopped early are shown, marked unconfirmed | carry-over | 435 |
+| 041 | Evaluation set and runner (`npm run eval`) | reasoning | 450 |
+| 042 | Google Flights price insights kept on flight results | tools | 458 |
+| 043 | Price-level badge on the results rows and the trip page | tools | 466 |
+| 044 | validateItinerary checks every plan before trips are shown | tools, reasoning | 490 |
+
+"Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
+
+## Issue 036: Keep SerpApi searches working after a failed usage write
+
+**What.** The monthly SerpApi counter (`data/cache/usage.json`) is updated through a chain of promises so parallel
+searches don't lose a count. Each link now catches its own error: a failed write logs one line and the search goes
+ahead. A failed cache write after a successful search is logged too, and the response is still returned.
+
+**Why.** Adversarial review finding #1. One failed write (a full disk, a permissions hiccup) left the chain rejected
+for good, so every later live flight, hotel and return-flight search failed until the server restarted. A failed cache
+write also threw away a search that had already been paid for.
+
+**Tricky.**
+- The bug only shows after a failure, so the test points the cache at a path under a regular file (`ENOTDIR`, as in
+  the review), then switches to a working folder and checks that later searches are still counted.
+- The new test was run against the old code first to make sure it fails there, then against the fix.
+
+Files: `mcp-server/lib/serpapi.ts`, `mcp-server/test-serpapi.ts`.
+
+## Issue 037: Save run files atomically and log unreadable runs
+
+**What.** A new `writeFileAtomic` writes to a uniquely named temporary file and renames it over the target, so a
+reader never sees half a file. Saves to the same run wait their turn in a per-run queue, and a new `updateRun` applies
+a change to the latest copy inside that queue. `getRun` logs a file that exists but can't be read. The SerpApi cache
+and the usage counter use the atomic write too.
+
+**Why.** Review finding #2. Two saves of one run at the same time (two trips' return flights arriving together) could
+mix their bytes, and after a restart the search showed "could not be found" with nothing in the log. Two
+read-then-save updates could also overwrite each other and lose one trip's return flights.
+
+**Tricky.**
+- The review's "3 of 20 runs corrupted" could not be reproduced through the return-flight path on this machine, even
+  with random delays. The torn file was reproduced directly instead (10 saves of different sizes at once failed on
+  every try with the old code), and the lost update with a throwaway script (the old pattern kept only one of two
+  changes). The 20-runs test stays as an end-to-end check, and its comment says it doesn't reproduce the bug.
+- The queue only works inside one server process. Deployment (shared storage) replaces it later.
+
+Files: `mcp-server/lib/writeAtomic.ts` (new), `agent/runStore.ts`, `agent/runReturns.ts`, `mcp-server/lib/serpapi.ts`,
+`agent/test-returns.ts`, `mcp-server/test-serpapi.ts`.
+
+## Issue 038: Fix airport lookup for "LA", "Seattle, WA" and main airports
+
+**What.** The lookup splits off a state or country ("Portland, Maine", "Washington DC", "Portland OR") and uses it to
+narrow the results. Exact city names ignore text in parentheses ("Sydney (Mascot)"), dots don't matter ("L.A."),
+partial matches need 3 or more letters and must start a word, and the "main airport" tiebreak only applies to exact
+matches. New aliases (LA, SF, DC, Vegas, Kona, Dallas for DFW) and main airports (SYD, FCO, DFW, IAH, ICN, KIX).
+
+**Why.** Review finding #3. The agent always takes the first result, and "LA" found Chicago O'Hare (its keyword
+"Orchard P**la**ce" matched, and the main-airport flag lifted it), "Seattle, WA" found nothing, and Sydney and Rome
+found their secondary airports.
+
+**Tricky.**
+- DFW's city in the data is "Dallas-Fort Worth", so an exact "Dallas" only found Love Field. The fix gives DFW the alias
+  "Dallas" and ranks exact city names and exact aliases together, so the main airport wins.
+- Two-letter state codes clash with other things: "CA" is read as California (so "Toronto, CA" finds nothing and the
+  agent asks), and "IN" means Indiana, not India.
+- A known state with no such city ("Paris, TX") returns nothing on purpose, so the agent asks instead of flying to
+  France.
+- Before regenerating `data/airports.json`, the build script was run unchanged to confirm it reproduces the file
+  exactly; the final diff is only the 11 changed airports.
+
+Files: `mcp-server/tools/lookupAirport.ts`, `scripts/build-airports.ts`, `data/airports.json`,
+`mcp-server/test-client.ts`.
+
+## Issue 039: Search hotels in the city travelers mean, not the airport's town
+
+**What.** A server-side `hotelCity(airport)` decides the hotel search city: a short override table (IAD → Washington,
+OGG → Maui, NRT → Tokyo, DFW → Dallas), otherwise the airport's city without parentheses or anything after a comma.
+The live search, the hotels' `city` field, `demo:check` and the fixture capture script all use it.
+
+**Why.** Review finding #6. A Washington DC trip searched "hotels in Dulles", Maui searched "hotels in Kahului".
+
+**Tricky.**
+- The city is decided by the server, not the model, so the same trip always sends the same query and hits the same
+  cache entry. The Seattle cache key (`12053be3f524aaef`) was recorded before the change and checked after.
+- `demo:check` builds its own copy of the query; if it differed, it would warm cache entries the app never uses.
+- Weather stays at the airport's coordinates (agreed): the saved weather fixtures are matched by airport coordinates,
+  and 5 to 25 miles barely changes a forecast.
+
+Files: `mcp-server/lib/hotelProviders.ts`, `scripts/demo-check.ts`, `scripts/capture-flight-fixtures.ts`,
+`mcp-server/test-hotels.ts`.
+
+## Issue 040: Show trips from a run that stopped early
+
+**What.** `shownTrips(run)` returns a finished run's trips, or the trips of a run that ran out of steps after
+choosing them (marked unconfirmed). The results page and the trip page show them with a warning note, and the search
+box goes to the results page instead of showing an error. A seeded run (`…0009`) shows the case.
+
+**Why.** Review finding #8. The agent already saved the trips, but the pages only showed trips for `done` runs: the
+user was told no trips were chosen, and the trip page returned 404.
+
+**Tricky.**
+- The bug was only in the display; the agent logic didn't change.
+- With partial prerendering, a not-found trip page still answers HTTP 200, so the check looks for Next's 404 marker in
+  the page instead of the status code.
+- Firefox screenshots are taken before the page finishes streaming, so a not-found page shows only the skeleton.
+- Found along the way: seeded Seattle runs (Dec 11-15) now show "Weather not found", because those dates are inside
+  the 16-day forecast window and there is no saved forecast fixture. Not caused by this issue; still to fix.
+
+Files: `lib/tripRow.ts`, `components/ui/States.tsx`, `app/results/[runId]/page.tsx`,
+`app/results/[runId]/[tripId]/page.tsx`, `components/search/useRunner.ts`, `scripts/seed-runs.ts`,
+`lib/test-results.ts`, `agent/test-runs.ts`.
+
+## Issue 041: Add the evaluation set and its runner
+
+**What.** Ten trip requests in `data/eval/cases.json`, each graded by checks on the saved run's fields (status, the
+recorded request, the trips, the tool trace), never the agent's prose. `npm run eval -- --label before|after` runs
+them through the real model, prints the expected cost and asks first, saves the raw runs (gitignored) and a summary,
+and writes `docs/eval-results.md` with a before/after table once both exist.
+
+**Why.** The professor asked to improve the reasoning. Showing an improvement needs a measurement before and after
+the reasoning work (Issues 044, 048, 053), on the same requests.
+
+**Tricky.**
+- `.env.local` sets flights and hotels to `serpapi`, so the runner forces sample data and removes the SerpApi key from
+  its own environment; an eval never spends a search.
+- The budgets were chosen from the sample prices, for example $1,150 for 2 people to Seattle with "nonstop": no
+  nonstop fits (about $1,260 plus rides), but a 1-stop does, so the case tests "relax one step, not two".
+- The lint rule for React hooks treats any function named `use…` as a hook, so `useOfflineData` became
+  `forceOfflineData`.
+- **The baseline has not been recorded yet.** The first attempt (2026-12-01) could not reach the course LLM gateway
+  (probably the VPN), so no tokens were spent and the invalid output was deleted. It also showed two runner flaws to
+  fix: it doesn't stop when the gateway is unreachable, and it writes a summary even when no case reached the model.
+  The baseline must run on code without Issue 044 (for example from the `issue-043` branch).
+
+Files: `data/eval/cases.json`, `scripts/eval.ts`, `scripts/eval-checks.ts`, `scripts/test-eval.ts`, `package.json`,
+`.gitignore`.
+
+## Issue 042: Keep Google Flights price insights on flight results
+
+**What.** `mapPriceInsights` reads the `price_insights` block of each Google Flights response and keeps only fields
+that are exactly as expected (a lowest price, a level of low, typical or high, a [low, high] range). Every flight from
+the search gets the same `priceInsights`; the model sees it once per search. Sample flights never have it, and return
+options drop it.
+
+**Why.** The brief's `priceInsights` tool: Google already says whether fares for the dates are low, typical or high,
+and it costs no extra search. Before, the block was thrown away.
+
+**Tricky.**
+- The block describes the whole search (route and dates), not one fare, which drives the wording in Issue 043.
+- Both saved fixtures say "typical" (617 / [300, 630] and 421 / [320, 580]), so "low" and "high" are only tested with
+  made-up copies.
+- A return search has its own block, which would describe a different search, so return options drop it.
+
+Files: `mcp-server/lib/flightProviders.ts`, `mcp-server/lib/returnFlights.ts`, `mcp-server/tools/searchFlights.ts`,
+`mcp-server/test-serpapi.ts`.
+
+## Issue 043: Show the price-level badge with its source
+
+**What.** `priceLevelView` turns the insights into a badge: "Low / Typical / High price for these dates" (green, grey,
+amber), a detail line "Usually $320–$580 per person, round trip" when Google gave a range, and the source "Google
+Flights". It shows on the results row next to the flight's source badge, and under the outbound flight on the trip
+page.
+
+**Why.** The visible half of the price insights tool, for the demo.
+
+**Tricky.**
+- The wording says "for these dates" and never compares the trip's own fare with the range, because the level
+  describes the search; comparing would be inferring.
+- The seeded runs had to be re-seeded so the saved Dec 11-15 search is mapped with insights.
+- "Typical" is grey, the same as the "Saved search" badge beside it, so only "Low" and "High" stand out. Accent blue
+  is a one-line change if it should stand out in the demo.
+
+Files: `lib/tripRow.ts`, `components/results/TripRow.tsx`, `components/trip/PriceInsight.tsx` (new),
+`app/results/[runId]/[tripId]/page.tsx`, `lib/test-results.ts`.
+
+## Issue 044: Add validateItinerary and run it inside presentTrips
+
+**What.** `validateItinerary(plan, request)` is a pure check of the packages the agent wants to present against what
+the user asked for. It returns `{ ok, violations: [{ code, message, fixHint }] }` and lists every problem at once.
+`presentTrips` runs it before computing any total; if anything is wrong it returns one error with one line per
+problem and its fix, so the agent can correct them all in one retry. Codes: `TRAVELERS_MISMATCH`, `BUDGET_MISMATCH`,
+`FLIGHT_DATES`, `HOTEL_DATES`, `DESTINATION_PAIRING`, `DUPLICATE_PACKAGE` (moved from `buildTrips`, same wording), and
+new `HOTEL_GUESTS`, `ORIGIN_MISMATCH`, `DESTINATION_NOT_REQUESTED`. It is also an MCP tool for the Inspector, but not
+offered to the agent (presentTrips already runs it, and a separate step would cost tokens and steps).
+
+**Why.** The brief's verifier, and review finding #7: a hotel priced for 1 guest was accepted for a 4-person trip, and
+after "change the starting city", the agent could reuse flights from the old city. Before, problems were reported
+one at a time, so fixing three problems took three retries.
+
+**Tricky.**
+- The data to check didn't exist: hotel records didn't store the guest count they were searched for (now `guests`),
+  and the recorded request had no airport codes (now `originCodes` and `destinationCodes`, from `lookupAirport`'s
+  results, so "New York" accepts JFK, LGA or EWR).
+- A first version compared the hotel's guests with the travelers passed to `presentTrips`. When those travelers were
+  wrong (3 instead of the recorded 2), it also said "search hotels again with travelers: 3", which would send the
+  agent the wrong way. It now compares with the recorded travelers. The unit test caught this.
+- Checks whose data is missing are skipped, not failed: hotels saved before this issue have no guest count, and a
+  place the airport lookup can't resolve can't be compared.
+- Several scripted tests and seeds searched hotels without `travelers` and then presented trips for 2 people. The new
+  check rightly rejected them, so `travelers` was added to those scripted searches (inputs only; no expected results
+  changed).
+- Not checked yet: whether preferences were respected or recorded as relaxed. That needs the `relaxedPreference`
+  field (Issue 048); checking it now would forbid relaxing a preference at all.
+- The evaluation baseline must be recorded on code without this issue (for example from the `issue-043` branch).
+
+Files: `mcp-server/lib/validateItinerary.ts` (new), `mcp-server/tools/validateItinerary.ts` (new),
+`mcp-server/lib/trips.ts`, `mcp-server/lib/data.ts`, `mcp-server/lib/hotelProviders.ts`,
+`mcp-server/lib/runContext.ts`, `mcp-server/createServer.ts`, `agent/runAgent.ts`, `agent/systemPrompt.ts`,
+`mcp-server/test-validate.ts` (new), `mcp-server/test-client.ts`, `agent/test-agent.ts`, `agent/test-runs.ts`,
+`mcp-server/test-weather.ts`, `scripts/seed-runs.ts`, `package.json`.

@@ -78,6 +78,8 @@ export type HotelRecord = {
   checkIn: string;
   checkOut: string;
   nights: number;
+  /** How many guests the search asked for (its travelers). Absent in runs saved before Issue 044. */
+  guests?: number;
   /** pricePerNight x nights, the same figure presentTrips totals. */
   stayTotal: number;
   /** For SerpApi data: whether it came from the cache, and when it was fetched (ms since epoch). */

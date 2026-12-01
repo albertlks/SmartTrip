@@ -146,6 +146,7 @@ export function mapGoogleHotels(response: GoogleHotelsResponse, search: HotelSea
         checkIn: search.checkIn,
         checkOut: search.checkOut,
         nights,
+        guests: search.travelers,
         stayTotal: roundMoney(pricePerNight * nights),
       });
     });
@@ -169,6 +170,7 @@ async function fromMock(search: HotelSearch): Promise<HotelRecord[]> {
       checkIn: search.checkIn,
       checkOut: search.checkOut,
       nights,
+      guests: search.travelers,
       stayTotal: roundMoney(h.pricePerNight * nights),
     }));
   if (results.length === 0) {

@@ -7,6 +7,7 @@ import { registerLookupAirport } from "./tools/lookupAirport";
 import { registerPresentTrips } from "./tools/presentTrips";
 import { registerSearchFlights } from "./tools/searchFlights";
 import { registerSearchHotels } from "./tools/searchHotels";
+import { registerValidateItinerary } from "./tools/validateItinerary";
 
 /**
  * A server with every SmartTrip tool registered. Used over stdio (server.ts) and in-process by runAgent.
@@ -20,6 +21,7 @@ export function createServer(ctx: RunContext) {
   registerEstimateTransport(server);
   registerCheckBudget(server);
   registerGetWeather(server, ctx);
+  registerValidateItinerary(server, ctx);
   registerPresentTrips(server, ctx);
   return server;
 }

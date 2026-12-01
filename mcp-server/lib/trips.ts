@@ -5,6 +5,7 @@ import type { FlightRecord } from "./flightProviders";
 import type { Source } from "./providers";
 import { ToolFailure } from "./results";
 import type { RunContext } from "./runContext";
+import { describeViolations, validateItinerary } from "./validateItinerary";
 import type { WeatherResult, WeatherUnavailable } from "./weather";
 
 /** One package the agent proposes: ids from this run's searches, and why it fits. */
@@ -56,47 +57,25 @@ function lookup<K extends "flight" | "hotel">(ctx: RunContext, kind: K, id: stri
   return record as K extends "flight" ? FlightRecord : HotelRecord;
 }
 
+/** Each choice's flight and hotel records, looked up by id. Throws ToolFailure for an unknown id. */
+export function lookUpChoices(choices: TripChoice[], ctx: RunContext): { flight: FlightRecord; hotel: HotelRecord }[] {
+  return choices.map((choice, i) => ({ flight: lookup(ctx, "flight", choice.flightId, i + 1), hotel: lookup(ctx, "hotel", choice.hotelId, i + 1) }));
+}
+
 /**
  * Builds and ranks trips from the agent's choices. The agent's order is its judgment of best match; the only
- * change is that over-budget trips move after the ones within budget. Throws ToolFailure naming any problem.
+ * change is that over-budget trips move after the ones within budget. Ids are looked up first, then the plan is
+ * checked against the request (validateItinerary, every problem at once), then totals are computed. Throws
+ * ToolFailure naming any problem.
  */
 export function buildTrips(choices: TripChoice[], budget: number, travelers: number, ctx: RunContext): Trip[] {
-  if (ctx.request) {
-    if (ctx.request.travelers !== travelers) {
-      fail(`travelers is ${travelers}, but the recorded request says ${ctx.request.travelers}. Use the recorded value.`);
-    }
-    if (ctx.request.budget !== null && ctx.request.budget !== budget) {
-      fail(`budget is ${budget}, but the recorded request says ${ctx.request.budget}. Use the recorded value.`);
-    }
-  }
+  const records = lookUpChoices(choices, ctx);
+  const validation = validateItinerary({ budget, travelers, trips: records }, ctx.request);
+  if (!validation.ok) fail(describeViolations(validation.violations));
 
-  const seen = new Set<string>();
   const trips = choices.map((choice, i): Omit<Trip, "tripId" | "rank" | "bestMatch"> => {
     const n = i + 1;
-    const flight = lookup(ctx, "flight", choice.flightId, n);
-    const hotel = lookup(ctx, "hotel", choice.hotelId, n);
-    // Results from earlier turns stay usable, so make sure they were searched for the request's current dates.
-    const want = ctx.request;
-    if (want?.departDate && want.returnDate) {
-      if (flight.departDate !== want.departDate || (flight.returnDate && flight.returnDate !== want.returnDate)) {
-        fail(
-          `Trip ${n}: flight ${flight.id} was searched for ${flight.departDate} to ${flight.returnDate ?? "?"}, but the request is ` +
-            `${want.departDate} to ${want.returnDate}. Search flights again with the request's dates.`,
-        );
-      }
-      if (hotel.checkIn !== want.departDate || hotel.checkOut !== want.returnDate) {
-        fail(
-          `Trip ${n}: hotel ${hotel.id} was searched for ${hotel.checkIn} to ${hotel.checkOut}, but the request is ` +
-            `${want.departDate} to ${want.returnDate}. Search hotels again with the request's dates.`,
-        );
-      }
-    }
-    if (flight.destination !== hotel.destination) {
-      fail(`Trip ${n}: flight ${flight.id} goes to ${flight.destination} but hotel ${hotel.id} is in ${hotel.destination}. Pair them by destination.`);
-    }
-    const pair = `${flight.id}+${hotel.id}`;
-    if (seen.has(pair)) fail(`Trip ${n} repeats flight ${flight.id} with hotel ${hotel.id}. Offer different packages.`);
-    seen.add(pair);
+    const { flight, hotel } = records[i];
     const unknownActivity = choice.activityIds?.find((id) => !ctx.results.has(id));
     if (unknownActivity) fail(`Trip ${n}: unknown activityId "${unknownActivity}". ${STALE_ID_HINT}`);
 

@@ -48,7 +48,7 @@ async function call(client: Client, name: string, args: Record<string, unknown>)
 const client = await connect();
 
 const { tools } = await client.listTools();
-check(`server lists 7 tools (${tools.map((t) => t.name).join(", ")})`, tools.length === 7);
+check(`server lists 8 tools (${tools.map((t) => t.name).join(", ")})`, tools.length === 8 && tools.some((t) => t.name === "validateItinerary"));
 
 // Chain: 2 travelers, HNL -> SEA, 4 nights.
 const airport = await call(client, "lookupAirport", { query: "Seattle" });
@@ -114,7 +114,7 @@ check(
   tokyo.text.slice(0, 300),
 );
 
-const hotels = await call(client, "searchHotels", { destination: "SEA", checkIn: "2026-11-14", checkOut: "2026-11-18" });
+const hotels = await call(client, "searchHotels", { destination: "SEA", checkIn: "2026-11-14", checkOut: "2026-11-18", travelers: 2 });
 const hotel = hotels.data?.results?.[0];
 check(
   "searchHotels SEA -> 4 nights, cheapest first, stayTotal = price x nights",
@@ -174,7 +174,7 @@ check(
   presented.text,
 );
 
-const pdxHotel = (await call(client, "searchHotels", { destination: "PDX", checkIn: "2026-11-14", checkOut: "2026-11-18" })).data.results[0];
+const pdxHotel = (await call(client, "searchHotels", { destination: "PDX", checkIn: "2026-11-14", checkOut: "2026-11-18", travelers: 2 })).data.results[0];
 const presentErrors: [string, object[], RegExp][] = [
   ["unknown flightId", [{ flightId: "nope", hotelId: cheapHotel.id, reason: "x" }], /unknown flightId "nope"/],
   ["unknown hotelId", [{ flightId: cheapFlight.id, hotelId: "h999", reason: "x" }], /unknown hotelId "h999"/],
@@ -197,6 +197,19 @@ for (const [label, trips, pattern] of presentErrors) {
   const r = await call(client, "presentTrips", { budget: 2000, travelers: 2, trips });
   check(`presentTrips error: ${label}`, r.isError && pattern.test(r.text), r.text);
 }
+
+// validateItinerary on its own: every problem at once, as data (presentTrips runs the same check).
+const valid = await call(client, "validateItinerary", { budget: 2000, travelers: 2, trips: [{ flightId: cheapFlight.id, hotelId: cheapHotel.id }] });
+check("validateItinerary passes a plan that matches", valid.data?.ok === true && valid.data.violations.length === 0, valid.text);
+const pdxAlone = (await call(client, "searchHotels", { destination: "PDX", checkIn: "2026-11-14", checkOut: "2026-11-18" })).data.results[0];
+const invalidPlan = await call(client, "validateItinerary", { budget: 2000, travelers: 2, trips: [{ flightId: cheapFlight.id, hotelId: pdxAlone.id }] });
+check(
+  "validateItinerary lists every problem with a fix hint",
+  invalidPlan.data?.ok === false &&
+    invalidPlan.data.violations.map((v: { code: string }) => v.code).join() === "DESTINATION_PAIRING,HOTEL_GUESTS" &&
+    invalidPlan.data.violations.every((v: { fixHint: string }) => v.fixHint.length > 0),
+  invalidPlan.text,
+);
 
 // Invalid inputs: each must be a clear toolError, not a crash.
 const invalid: [string, string, Record<string, unknown>, RegExp][] = [

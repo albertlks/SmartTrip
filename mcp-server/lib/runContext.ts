@@ -15,7 +15,16 @@ export type RunContext = {
   /** Full tool results by id, so presentTrips can look up what this run's searches returned. */
   results: Map<string, StoredResult>;
   /** What the user asked for, set by runAgent when recordRequest succeeds; presentTrips checks against it. */
-  request?: { travelers: number; budget: number | null; departDate: string | null; returnDate: string | null };
+  request?: {
+    travelers: number;
+    budget: number | null;
+    departDate: string | null;
+    returnDate: string | null;
+    /** Airports the recorded origin can mean (lookupAirport's results); empty when it can't be resolved. */
+    originCodes?: string[];
+    /** For each recorded destination, the airports it can mean ("New York": JFK, LGA, EWR...); empty when unresolved. */
+    destinationCodes?: string[][];
+  };
   /** The trips from the last successful presentTrips call. */
   trips?: Trip[];
   /** Live SerpApi calls made in this run (cache hits don't count). */

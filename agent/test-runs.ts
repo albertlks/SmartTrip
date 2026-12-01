@@ -48,7 +48,7 @@ const planTurns: FakeTurn[] = [
   {
     calls: [
       { name: "searchFlights", args: { origin: "HNL", destination: "SEA", departDate: "2027-12-11", returnDate: "2027-12-15" } },
-      { name: "searchHotels", args: { destination: "SEA", checkIn: "2027-12-11", checkOut: "2027-12-15" } },
+      { name: "searchHotels", args: { destination: "SEA", checkIn: "2027-12-11", checkOut: "2027-12-15", travelers: 2 } },
     ],
   },
   // Mock ids: f003 is a $385 1-stop flight, h002 the $135/night Pike Place Inn.
@@ -170,7 +170,7 @@ async function main() {
   // The script's last turn keeps searching, and fakeLlm repeats it, so the run hits the step limit.
   const keepsSearching: FakeTurn[] = [
     ...planTurns.slice(0, 3),
-    { calls: [{ name: "searchHotels", args: { destination: "SEA", checkIn: "2027-12-11", checkOut: "2027-12-15", sort: "rating" } }] },
+    { calls: [{ name: "searchHotels", args: { destination: "SEA", checkIn: "2027-12-11", checkOut: "2027-12-15", sort: "rating", travelers: 2 } }] },
   ];
   process.env.AGENT_MAX_STEPS = "5";
   const capped = await readEvents(runStream(await prepareRun({ message: "Honolulu to Seattle, $1,600" }), { llm: fakeLlm(keepsSearching) }));
