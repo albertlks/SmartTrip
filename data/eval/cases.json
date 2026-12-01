@@ -1,0 +1,115 @@
+[
+  {
+    "id": "basic",
+    "title": "Simple trip that fits",
+    "message": "2 of us, Honolulu to Seattle Dec 11-15, $2,000.",
+    "checks": [
+      { "check": "status", "is": "done" },
+      { "check": "tripsGo", "origin": "HNL", "destinations": ["SEA"] },
+      { "check": "request", "field": "departDate", "equals": "2026-12-11" },
+      { "check": "request", "field": "returnDate", "equals": "2026-12-15" },
+      { "check": "request", "field": "travelers", "equals": 2 },
+      { "check": "request", "field": "budget", "equals": 2000 },
+      { "check": "bestMatchFits" }
+    ]
+  },
+  {
+    "id": "nonstop",
+    "title": "Nonstop preference",
+    "message": "Just me, Honolulu to Las Vegas Dec 11-14, $900, nonstop please.",
+    "checks": [
+      { "check": "status", "is": "done" },
+      { "check": "tripsGo", "origin": "HNL", "destinations": ["LAS"] },
+      { "check": "bestMatchStops", "equals": 0 },
+      { "check": "bestMatchFits" }
+    ]
+  },
+  {
+    "id": "relax-one-step",
+    "title": "Nonstop doesn't fit: relax to 1 stop, not 2",
+    "message": "2 of us, Honolulu to Seattle Dec 11-15, $1,150 total. Nonstop flights.",
+    "checks": [
+      { "check": "status", "is": "done" },
+      { "check": "tripsGo", "origin": "HNL", "destinations": ["SEA"] },
+      { "check": "bestMatchFits" },
+      { "check": "bestMatchStops", "equals": 1 }
+    ]
+  },
+  {
+    "id": "impossible-budget",
+    "title": "Impossible budget: still show the cheapest",
+    "message": "2 of us, Honolulu to New York Dec 11-16, $1,200 total.",
+    "checks": [
+      { "check": "status", "is": "done" },
+      { "check": "tripsGo", "origin": "HNL", "destinations": ["JFK", "EWR", "LGA"] },
+      { "check": "allOverBudget" },
+      { "check": "cheapestFirst" }
+    ]
+  },
+  {
+    "id": "missing-budget",
+    "title": "Missing budget: ask first, then plan",
+    "message": "Honolulu to Portland, Oregon Dec 11-14 for one person.",
+    "answer": "$900 total",
+    "checks": [
+      { "check": "status", "is": "needs_input", "turn": 1 },
+      { "check": "toolNotCalled", "tool": "searchFlights", "turn": 1 },
+      { "check": "toolNotCalled", "tool": "searchHotels", "turn": 1 },
+      { "check": "status", "is": "done", "turn": 2 },
+      { "check": "tripsGo", "origin": "HNL", "destinations": ["PDX"] },
+      { "check": "request", "field": "budget", "equals": 900 }
+    ]
+  },
+  {
+    "id": "somewhere-warm",
+    "title": "No destination: choose warm ideas in season",
+    "message": "2 of us from Honolulu, somewhere warm in mid-January, 5 nights, about $2,500 total.",
+    "checks": [
+      { "check": "status", "is": "done" },
+      { "check": "request", "field": "destinationsFromIdeas", "equals": true },
+      { "check": "tripsGo", "origin": "HNL", "destinations": ["CUN", "SAN", "PHX"] },
+      { "check": "tripsTravelers", "equals": 2 }
+    ]
+  },
+  {
+    "id": "airport-alias",
+    "title": "\"LA\" means Los Angeles",
+    "message": "Just me from Honolulu to LA, Jan 15-19, $1,200.",
+    "checks": [
+      { "check": "status", "is": "done" },
+      { "check": "tripsGo", "origin": "HNL", "destinations": ["LAX"] },
+      { "check": "bestMatchFits" }
+    ]
+  },
+  {
+    "id": "group-of-four",
+    "title": "Group of 4: hotels searched for 4 guests",
+    "message": "4 of us, Honolulu to San Francisco Jan 8-12, $4,000 total.",
+    "checks": [
+      { "check": "status", "is": "done" },
+      { "check": "toolCalled", "tool": "searchHotels", "withArgs": { "travelers": 4 } },
+      { "check": "tripsTravelers", "equals": 4 },
+      { "check": "bestMatchFits" }
+    ]
+  },
+  {
+    "id": "downtown-hotel",
+    "title": "Hotel walkable to downtown",
+    "message": "Just me, Honolulu to Seattle Dec 11-15, $1,500. I want a hotel I can walk to downtown from.",
+    "checks": [
+      { "check": "status", "is": "done" },
+      { "check": "bestMatchHotelMiles", "max": 1 },
+      { "check": "bestMatchFits" }
+    ]
+  },
+  {
+    "id": "see-the-sights",
+    "title": "Wants to see the sights: plan activities",
+    "message": "2 of us, Honolulu to San Diego Mar 5-9, $2,400 total. We want to see the sights.",
+    "checks": [
+      { "check": "status", "is": "done" },
+      { "check": "bestMatchFits" },
+      { "check": "toolCalled", "tool": "searchActivities", "needs": "Issue 045" }
+    ]
+  }
+]

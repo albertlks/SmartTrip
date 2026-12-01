@@ -1,0 +1,152 @@
+// Run with: npx tsx scripts/test-eval.ts
+// No LLM or API calls: the evaluation runner and its checks are driven by a scripted fake LLM on sample data, and
+// everything is written to temporary folders.
+import { mkdtemp, readdir, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import type OpenAI from "openai";
+import { fakeLlm, type FakeTurn } from "../agent/fakeLlm";
+import { loadCases, renderDoc, runEval, forceOfflineData, type EvalSummary } from "./eval";
+import type { EvalCase } from "./eval-checks";
+
+let failures = 0;
+function check(name: string, ok: boolean, detail = "") {
+  if (!ok) failures++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail && !ok ? `\n      ${detail}` : ""}`);
+}
+
+const request = (r: Record<string, unknown>) => ({
+  origin: "Honolulu",
+  destinationsFromIdeas: false,
+  travelersDefaulted: false,
+  preferences: [],
+  question: null,
+  ...r,
+});
+
+/** A scripted run: record the request, search one route, present the given packages, finish. */
+const plan = (req: Record<string, unknown>, dest: string, dates: [string, string], packages: { flightId: string; hotelId: string }[]): FakeTurn[] => [
+  { calls: [{ name: "recordRequest", args: request(req) }] },
+  {
+    calls: [
+      { name: "searchFlights", args: { origin: "HNL", destination: dest, departDate: dates[0], returnDate: dates[1] } },
+      { name: "searchHotels", args: { destination: dest, checkIn: dates[0], checkOut: dates[1], travelers: req.travelers } },
+    ],
+  },
+  {
+    calls: [
+      {
+        name: "presentTrips",
+        args: { budget: req.budget, travelers: req.travelers, trips: packages.map((p) => ({ ...p, reason: "Scripted." })) },
+      },
+    ],
+  },
+  { text: "Done." },
+];
+
+async function dirs() {
+  const base = await mkdtemp(path.join(tmpdir(), "smarttrip-eval-"));
+  return { summaryDir: base, resultsDir: path.join(base, "results"), docFile: path.join(base, "eval-results.md") };
+}
+
+async function main() {
+  const cases = await loadCases();
+  const byId = (id: string) => cases.find((c) => c.id === id)!;
+  const quiet = () => {};
+
+  // ---- the case file ----
+  check(`the evaluation set has 8 to 10 cases (${cases.length})`, cases.length >= 8 && cases.length <= 10);
+  check("case ids are unique", new Set(cases.map((c) => c.id)).size === cases.length);
+  check("every case has at least one check", cases.every((c) => c.checks.length > 0));
+
+  // ---- nothing runs without confirmation ----
+  const refused = await dirs();
+  let llmCalls = 0;
+  const counting = {
+    chat: { completions: { create: async () => { llmCalls++; throw new Error("must not be called"); } } },
+  } as unknown as Pick<OpenAI, "chat">;
+  let shown = "";
+  const declined = await runEval({ label: "t", cases, llm: counting, log: quiet, ...refused, confirm: async (s) => ((shown = s), false) });
+  check("declining makes no LLM call and writes nothing", declined === null && llmCalls === 0 && (await readdir(refused.summaryDir)).length === 0);
+  check(
+    "the cost summary names the runs, the model, and 0 SerpApi searches",
+    /10 case\(s\), 11 agent run\(s\)/.test(shown) && /Model: /.test(shown) && /SerpApi searches: 0/.test(shown) && /Estimated tokens: about 292k prompt/.test(shown),
+    shown,
+  );
+
+  // ---- live providers are switched off ----
+  process.env.FLIGHT_PROVIDER = "serpapi";
+  process.env.SERPAPI_API_KEY = "test";
+  forceOfflineData();
+  check("eval runs use sample data and no SerpApi key, whatever .env.local says", process.env.FLIGHT_PROVIDER === "mock" && process.env.HOTEL_PROVIDER === "mock" && !process.env.SERPAPI_API_KEY);
+
+  // ---- grading: a good run passes, a bad one fails the right check ----
+  const good = await dirs();
+  const basic = await runEval({
+    label: "before",
+    cases: [byId("basic")],
+    // Mock ids: f003 is a $385 1-stop flight, h002 the $135/night Pike Place Inn.
+    llm: fakeLlm(plan({ destinations: ["Seattle"], departDate: "2026-12-11", returnDate: "2026-12-15", travelers: 2, budget: 2000 }, "SEA", ["2026-12-11", "2026-12-15"], [{ flightId: "f003", hotelId: "h002" }])),
+    log: quiet,
+    confirm: async () => true,
+    ...good,
+  });
+  const basicCase = basic?.cases[0];
+  check("a run that does everything right passes every check", basicCase?.passed === basicCase?.checks.length, JSON.stringify(basicCase?.checks.filter((c) => !c.pass)));
+
+  const bad = await runEval({
+    label: "before",
+    cases: [byId("relax-one-step")],
+    // f007 is the $310 2-stop flight: within budget, but it relaxes "nonstop" further than needed.
+    llm: fakeLlm(plan({ destinations: ["Seattle"], departDate: "2026-12-11", returnDate: "2026-12-15", travelers: 2, budget: 1150, preferences: ["nonstop"] }, "SEA", ["2026-12-11", "2026-12-15"], [{ flightId: "f007", hotelId: "h003" }])),
+    log: quiet,
+    confirm: async () => true,
+    ...good,
+  });
+  const failed = bad?.cases.find((c) => c.id === "relax-one-step")?.checks.filter((c) => !c.pass).map((c) => c.name);
+  check("relaxing nonstop to 2 stops fails only the 1-stop check", JSON.stringify(failed) === JSON.stringify(["best match has 1 stop"]), JSON.stringify(failed));
+  check("a second run for the same label keeps the first case in the summary", bad?.cases.map((c) => c.id).join() === "basic,relax-one-step", bad?.cases.map((c) => c.id).join());
+
+  // A case with a follow-up: the agent asks for the budget, then plans with the answer.
+  const asks: FakeTurn[] = [
+    { calls: [{ name: "recordRequest", args: request({ destinations: ["Portland, Oregon"], departDate: "2026-12-11", returnDate: "2026-12-14", travelers: 1, budget: null, question: "What's your total budget?" }) }] },
+    { text: "What's your total budget?" },
+    ...plan({ destinations: ["Portland, Oregon"], departDate: "2026-12-11", returnDate: "2026-12-14", travelers: 1, budget: 900 }, "PDX", ["2026-12-11", "2026-12-14"], [{ flightId: "f009", hotelId: "h010" }]),
+  ];
+  const twoTurns = await runEval({ label: "two", cases: [byId("missing-budget")], llm: fakeLlm(asks), log: quiet, confirm: async () => true, ...good });
+  const missing = twoTurns?.cases[0];
+  check(
+    "a question, then the answer: both turns are graded",
+    missing?.statuses.join() === "needs_input,done" && missing.passed === missing.checks.length,
+    JSON.stringify(missing?.checks.filter((c) => !c.pass)),
+  );
+
+  // A tool that doesn't exist yet fails its check, marked with the issue it needs.
+  const sights = byId("see-the-sights").checks.find((c) => c.check === "toolCalled");
+  check("the activities check says which issue it needs", sights?.needs === "Issue 045");
+
+  // ---- outputs ----
+  const raw = await readdir(path.join(good.resultsDir, "before"));
+  check("each case's runs are saved for inspection", raw.includes("basic.json") && raw.includes("relax-one-step.json"), raw.join(", "));
+  const doc = await readFile(good.docFile, "utf8");
+  check("the results document lists each case with its checks", doc.includes("| Simple trip that fits | 7/7 |") && doc.includes("best match has 1 stop: 2 stops"), doc);
+
+  const summary = (label: string, passed: number): EvalSummary => ({
+    label,
+    date: "2026-12-01",
+    model: "m",
+    provider: "p",
+    today: "2026-12-01",
+    cases: [{ id: "basic", title: "Simple trip", statuses: ["done"], checks: [{ name: "a", pass: passed > 0, detail: "" }], passed, usage: { llmCalls: 1, promptTokens: 10, completionTokens: 1 }, seconds: 1 }],
+  });
+  const compared = renderDoc([summary("before", 0), summary("after", 1)]);
+  check("with before and after, the document starts with a comparison", compared.includes("## Before and after") && compared.includes("| Simple trip | 0/1 | 1/1 |"), compared);
+
+  const unused: EvalCase[] = [];
+  check("an empty case list costs nothing", (await runEval({ label: "e", cases: unused, llm: counting, log: quiet, confirm: async () => true, ...(await dirs()) }))?.cases.length === 0 && llmCalls === 0);
+
+  console.log(failures ? `\n${failures} check(s) failed` : "\nAll evaluation checks passed");
+  process.exit(failures ? 1 : 0);
+}
+
+main();

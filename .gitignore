@@ -57,3 +57,6 @@ docs/m2-plan.md
 docs/m2-planning-brief.md
 docs/m2-implementation.md
 docs/m3-planning-brief.md
+
+# Raw evaluation runs (npm run eval); the summaries in data/eval/ and docs/eval-results.md are kept
+/data/eval/results/
