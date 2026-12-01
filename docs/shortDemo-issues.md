@@ -16,6 +16,7 @@ in order.
 | 043 | Price-level badge on the results rows and the trip page | tools | 466 |
 | 044 | validateItinerary checks every plan before trips are shown | tools, reasoning | 490 |
 | 045 | searchActivities (Google Maps) and the daily activity allowance | tools | 516 |
+| 046 | Activities on the trip page and the results rows | tools | 528 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -256,3 +257,41 @@ Files: `mcp-server/lib/activityProviders.ts` (new), `mcp-server/tools/searchActi
 `agent/systemPrompt.ts`, `data/eval/cases.json`, `scripts/eval.ts`, `scripts/eval-checks.ts`,
 `mcp-server/test-activities.ts` (new), `mcp-server/test-client.ts`, `agent/test-agent.ts`, `scripts/test-eval.ts`,
 `package.json`.
+
+## Issue 046: Show activities on the trip page
+
+**What.** A trip with activities shows a "Things to do" section on the trip page (each place with its type, rating,
+review count, straight-line distance from downtown, and short description, plus the source badge), and a "Things to
+do" line on its results row. The cost line explains the allowance ("$40 per person per day × 2 travelers × 4 nights"),
+the assumptions say it is an allowance rather than ticket prices and that the places come from a saved Google Maps
+search, and the agent steps summarize an activity search as "8 places found". A new seeded run (`…0010`) shows the
+Dec 11-15 Seattle trip from saved flights, hotels and activities, so one page shows the price badge, the activities
+and the allowance together.
+
+**Why.** The visible half of Issue 045, for the demo.
+
+**Tricky.**
+- The daily amount isn't saved; it is worked out from the saved total (allowance ÷ travelers ÷ nights), so no new
+  field was needed and older runs still render.
+- `tripDetail.ts` imports from `tripRow.ts`, so the row's summary helper lives in `tripRow.ts` to avoid a circular
+  import.
+- The first seeded reason for trip 2 said "Nonstop morning flight", but that flight is a 10:15 AM 1-stop. The
+  screenshot showed it and the seed's wording was fixed. Seeded reasons are written by hand, so they can be wrong in a
+  way real runs can't (the agent reads the tool results).
+- The seeded Seattle trips still show "Weather not found" (see Issue 040).
+
+Files: `lib/tripDetail.ts`, `lib/tripRow.ts`, `components/trip/TripSections.tsx`, `components/results/TripRow.tsx`,
+`app/results/[runId]/[tripId]/page.tsx`, `scripts/seed-runs.ts`, `lib/test-results.ts`.
+
+## Fixes after Issue 046
+
+**Seeded Seattle trips showed "Weather not found".** Weather uses the forecast for days up to 16 days ahead, and from
+late November Dec 11-15 fell inside that window, where no forecast is saved. The five Seattle Dec 11-15 seeds (runs 2,
+7, 8, 9, 10) now run with "today" pinned to 2026-11-20, so those dates use last year's actual weather, which is saved
+and labelled "last year" on screen. Runs 1 and 3 never had weather (no saved weather for those places and dates) and
+are unchanged. File: `scripts/seed-runs.ts`.
+
+**The evaluation runner recorded a fake baseline when the gateway was unreachable.** It now stops the whole run on a
+connection error or timeout (as it already did for 429, 402 and 401), doesn't count a case that never reached the
+model, and saves no summary or document when no case did. A check with no run says "no run" instead of "no turn
+undefined". Files: `scripts/eval.ts`, `scripts/eval-checks.ts`, `scripts/test-eval.ts` (533 checks after).

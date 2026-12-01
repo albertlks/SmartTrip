@@ -2,7 +2,7 @@ import { SourceBadge } from "@/components/SourceBadge";
 import { Badge } from "@/components/ui/Badge";
 import { traceSource } from "@/lib/freshness";
 import { formatMoney, plural } from "@/lib/format";
-import { assumptions, costLines, traceArgs, traceSummary } from "@/lib/tripDetail";
+import { activityView, assumptions, costLines, traceArgs, traceSummary } from "@/lib/tripDetail";
 import { budgetLabel, type PublicRun, type PublicTrip } from "@/lib/tripRow";
 
 // The trip page's smaller sections. Each one only displays saved fields, through the helpers in lib/tripDetail.ts.
@@ -28,6 +28,32 @@ export function HotelCard({ hotel }: { hotel: PublicTrip["hotel"] }) {
       <p className="mt-1 text-muted">{facts.join(" · ")}</p>
       {hotel.notes && <p className="mt-1 text-muted">{hotel.notes}</p>}
     </div>
+  );
+}
+
+/** The places the agent chose for the trip, best first, with why they're worth it. */
+export function ActivityList({ activities }: { activities: PublicTrip["activities"] }) {
+  return (
+    <ul className="space-y-3 text-sm">
+      {activities.map((a) => {
+        const view = activityView(a);
+        return (
+          <li key={a.id}>
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-ink">{view.name}</span>
+              {view.priceLevel && (
+                <Badge title="Google Maps price level, not a ticket price">
+                  <span className="sr-only">Price level </span>
+                  {view.priceLevel}
+                </Badge>
+              )}
+            </p>
+            <p className="text-muted">{view.facts}</p>
+            {view.description && <p className="text-muted">{view.description}</p>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

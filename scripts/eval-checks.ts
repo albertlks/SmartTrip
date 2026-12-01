@@ -68,7 +68,7 @@ export function checkName(c: Check): string {
 export function grade(c: Check, turns: AgentResult[]): CheckResult {
   const run = runFor(c, turns);
   const result = (pass: boolean, detail: string): CheckResult => ({ name: checkName(c), pass, detail, ...(c.needs ? { needs: c.needs } : {}) });
-  if (!run) return result(false, `no turn ${c.turn}`);
+  if (!run) return result(false, c.turn ? `no turn ${c.turn}` : "no run");
   const trips = run.trips ?? [];
   const best = trips[0];
   switch (c.check) {

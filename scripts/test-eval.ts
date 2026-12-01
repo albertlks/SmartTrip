@@ -4,10 +4,10 @@
 import { mkdtemp, readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type OpenAI from "openai";
+import OpenAI from "openai";
 import { fakeLlm, type FakeTurn } from "../agent/fakeLlm";
 import { loadCases, renderDoc, runEval, forceOfflineData, type EvalSummary } from "./eval";
-import type { EvalCase } from "./eval-checks";
+import { grade, type EvalCase } from "./eval-checks";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -146,7 +146,45 @@ async function main() {
   check("with before and after, the document starts with a comparison", compared.includes("## Before and after") && compared.includes("| Simple trip | 0/1 | 1/1 |"), compared);
 
   const unused: EvalCase[] = [];
-  check("an empty case list costs nothing", (await runEval({ label: "e", cases: unused, llm: counting, log: quiet, confirm: async () => true, ...(await dirs()) }))?.cases.length === 0 && llmCalls === 0);
+  const empty = await dirs();
+  check(
+    "an empty case list costs nothing and saves nothing",
+    (await runEval({ label: "e", cases: unused, llm: counting, log: quiet, confirm: async () => true, ...empty })) === null &&
+      llmCalls === 0 &&
+      !(await readdir(empty.summaryDir)).some((f) => f.startsWith("summary-") || f.endsWith(".md")),
+  );
+
+  // ---- an unreachable gateway stops the run, and a run that never reached the model saves nothing ----
+  let attempts = 0;
+  const unreachable = {
+    chat: {
+      completions: {
+        create: async () => {
+          attempts++;
+          throw new OpenAI.APIConnectionTimeoutError();
+        },
+      },
+    },
+  } as unknown as Pick<OpenAI, "chat">;
+  const offline = await dirs();
+  const lines: string[] = [];
+  const stopped = await runEval({ label: "before", cases, llm: unreachable, log: (l) => lines.push(l), confirm: async () => true, ...offline });
+  check("an unreachable gateway stops after the first case", stopped === null && attempts === 1, `${attempts} attempts`);
+  check(
+    "and nothing is saved: no summary, no results document",
+    !(await readdir(offline.summaryDir)).some((f) => f.startsWith("summary-") || f.endsWith(".md")),
+  );
+  check("the log says why it stopped and that nothing was saved", lines.some((l) => /stopped: Can't reach/.test(l)) && lines.at(-1) === "No case reached the model, so nothing was saved.", lines.join(" | "));
+
+  const failing = {
+    chat: { completions: { create: async () => { throw new Error("unexpected"); } } },
+  } as unknown as Pick<OpenAI, "chat">;
+  const brokenDirs = await dirs();
+  check(
+    "a case whose model call failed some other way isn't counted as a failure",
+    (await runEval({ label: "x", cases: [byId("basic")], llm: failing, log: quiet, confirm: async () => true, ...brokenDirs })) === null,
+  );
+  check("a check with no run says so", grade({ check: "bestMatchFits" }, []).detail === "no run");
 
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll evaluation checks passed");
   process.exit(failures ? 1 : 0);

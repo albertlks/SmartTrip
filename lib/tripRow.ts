@@ -49,7 +49,16 @@ export type RowView = FlightSummary & {
   reason: string;
   /** Google's price level for the trip's dates, or null when Google gave none (sample data, older runs). */
   priceLevel: PriceLevelView | null;
+  /** "Kerry Park, Discovery Park, Volunteer Park", or null when the trip has no activities. */
+  activities: string | null;
 };
+
+/** The first few chosen places by name, for the results row; "+2 more" past three. Null without activities. */
+export function activitySummary(trip: Pick<PublicTrip, "activities">): string | null {
+  const names = (trip.activities ?? []).map((a) => a.name);
+  if (names.length === 0) return null;
+  return names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3} more` : names.join(", ");
+}
 
 /** Google Flights' verdict on fares for the trip's dates, as the row and the trip page show it. */
 export type PriceLevelView = {
@@ -158,6 +167,7 @@ export function toRowView(trip: PublicTrip, request: TripRequest | null, cityNam
     budget: budgetLabel(trip.withinBudget, totals.difference),
     reason: trip.reason,
     priceLevel: priceLevelView(flight.priceInsights),
+    activities: activitySummary(trip),
   };
 }
 

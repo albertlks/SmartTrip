@@ -9,6 +9,7 @@ import { fakeLlm, type FakeTurn } from "../agent/fakeLlm";
 import { getRun, saveRun } from "../agent/runStore";
 import { prepareRun, runStream, type RunEvent } from "../agent/runService";
 import { findFlights } from "../mcp-server/lib/flightProviders";
+import { findActivities } from "../mcp-server/lib/activityProviders";
 import { findHotels } from "../mcp-server/lib/hotelProviders";
 import { projectRoot } from "../mcp-server/lib/projectRoot";
 import { newRunContext } from "../mcp-server/lib/runContext";
@@ -24,6 +25,8 @@ type Seed = {
   /** Data sources for searchFlights and searchHotels in this run. */
   flights?: "mock" | "fixture";
   hotels?: "mock" | "fixture";
+  /** Activities come only from saved searches (there are no sample activities). */
+  activities?: "fixture";
   /** "Today" for the run, so the saved fixture's dates still count as future. */
   today?: string;
   /** The seeded run this one refines (its number), continuing that conversation. */
@@ -33,6 +36,11 @@ type Seed = {
 };
 
 const seedId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+// "Today" for the Seattle Dec 11-15 seeds. Weather uses the forecast for days up to 16 days ahead, and no forecast is
+// saved for those dates, so from late November the trips showed "Weather not found". From this date, Dec 11-15 is
+// beyond the forecast window and uses last year's actual weather, which is saved (and labelled as such on screen).
+const SEATTLE_DEC_TODAY = "2026-11-20";
 
 const request = (r: Record<string, unknown>) => ({
   destinationsFromIdeas: false,
@@ -61,9 +69,16 @@ async function fixtureHotelIds(): Promise<string[]> {
   return (await findHotels(search, newRunContext())).results.map((h) => h.id);
 }
 
+/** The ids the saved Google Maps search gives (things to do in Seattle), best first. */
+async function fixtureActivityIds(): Promise<string[]> {
+  process.env.ACTIVITY_PROVIDER = "fixture";
+  return (await findActivities({ destination: "SEA", query: "things to do" }, newRunContext())).results.map((a) => a.id);
+}
+
 async function seeds(): Promise<Seed[]> {
   const fixture = await fixtureFlightIds();
   const liveHotels = await fixtureHotelIds();
+  const places = await fixtureActivityIds();
   return [
     {
       id: seedId(1),
@@ -114,6 +129,7 @@ async function seeds(): Promise<Seed[]> {
     },
     {
       id: seedId(2),
+      today: SEATTLE_DEC_TODAY,
       title: "Tight budget: one trip over budget",
       message: "2 of us, Honolulu to Seattle Dec 11-15, $1,900. Nice hotel downtown if possible.",
       turns: [
@@ -262,6 +278,7 @@ async function seeds(): Promise<Seed[]> {
     },
     {
       id: seedId(7),
+      today: SEATTLE_DEC_TODAY,
       title: "Refined from run 2: cheaper hotel",
       message: "cheaper hotel",
       parent: 2,
@@ -309,6 +326,7 @@ async function seeds(): Promise<Seed[]> {
     },
     {
       id: seedId(8),
+      today: SEATTLE_DEC_TODAY,
       title: "Dec 11-15 SerpApi fixtures (flights and hotels): trip 1 has saved return flights",
       message: "2 of us, Honolulu to Seattle Dec 11-15, $2,000.",
       flights: "fixture",
@@ -356,6 +374,7 @@ async function seeds(): Promise<Seed[]> {
     },
     {
       id: seedId(9),
+      today: SEATTLE_DEC_TODAY,
       title: "Stopped early after choosing trips: shown, marked unconfirmed",
       message: "Just me, Honolulu to Seattle Dec 11-15, $1,500.",
       maxSteps: 5,
@@ -401,6 +420,66 @@ async function seeds(): Promise<Seed[]> {
       ],
     },
     {
+      id: seedId(10),
+      today: SEATTLE_DEC_TODAY,
+      title: "Dec 11-15 saved searches with things to do: price badge, activities, and the allowance",
+      message: "2 of us, Honolulu to Seattle Dec 11-15, $2,400 total. We want to see the sights.",
+      flights: "fixture",
+      hotels: "fixture",
+      activities: "fixture",
+      turns: [
+        {
+          calls: [
+            {
+              name: "recordRequest",
+              args: request({
+                origin: "Honolulu",
+                destinations: ["Seattle"],
+                departDate: "2026-12-11",
+                returnDate: "2026-12-15",
+                travelers: 2,
+                budget: 2400,
+                preferences: ["see the sights"],
+              }),
+            },
+          ],
+        },
+        {
+          calls: [
+            { name: "searchFlights", args: { origin: "HNL", destination: "SEA", departDate: "2026-12-11", returnDate: "2026-12-15" } },
+            { name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15", travelers: 2 } },
+            { name: "searchActivities", args: { destination: "SEA" } },
+          ],
+        },
+        {
+          calls: [
+            {
+              name: "presentTrips",
+              args: {
+                budget: 2400,
+                travelers: 2,
+                trips: [
+                  {
+                    flightId: "f-1444-01",
+                    hotelId: liveHotels[0],
+                    activityIds: places.slice(0, 3),
+                    reason: "Cheapest fare and hotel, with the three best-rated parks and viewpoints.",
+                  },
+                  {
+                    flightId: "f-1444-02",
+                    hotelId: liveHotels[1],
+                    activityIds: places.slice(3, 6),
+                    reason: "Mid-morning flight and a different hotel, with Chihuly Garden and Glass and two more top sights.",
+                  },
+                ],
+              },
+            },
+          ],
+        },
+        { text: "Both trips fit your budget, with a daily allowance for the sights." },
+      ],
+    },
+    {
       id: seedId(6),
       title: "Error: the LLM gateway is unreachable",
       message: "Honolulu to Los Angeles Dec 11-15, one traveler, $1,500.",
@@ -423,6 +502,7 @@ const unreachableLlm = {
 async function seed(s: Seed): Promise<string> {
   process.env.FLIGHT_PROVIDER = s.flights ?? "mock";
   process.env.HOTEL_PROVIDER = s.hotels ?? "mock";
+  process.env.ACTIVITY_PROVIDER = s.activities ?? "mock";
   const llm = s.turns === "unreachable" ? unreachableLlm : fakeLlm(s.turns);
   const steps = process.env.AGENT_MAX_STEPS;
   if (s.maxSteps) process.env.AGENT_MAX_STEPS = String(s.maxSteps);

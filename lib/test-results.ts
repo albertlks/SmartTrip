@@ -8,8 +8,8 @@ import { formatDay, formatDayRange, formatDuration, formatMoney, formatTime } fr
 import { editMessage, editStart, parseEdit, toChips } from "./requestChips";
 import { ago, freshness, traceSource, weatherFreshness } from "./freshness";
 import { iconFor, weatherHint, weatherView } from "./weatherView";
-import { assumptions, costLines, returnMode, returnPriceLabel, traceArgs, traceSummary } from "./tripDetail";
-import { priceLevelView, shownTrips, toRowView, type PublicRun, type PublicTrip } from "./tripRow";
+import { activitiesOf, activityView, allowancePerDay, assumptions, costLines, returnMode, returnPriceLabel, traceArgs, traceSummary } from "./tripDetail";
+import { activitySummary, priceLevelView, shownTrips, toRowView, type PublicRun, type PublicTrip } from "./tripRow";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -234,6 +234,50 @@ same("invalid arguments are shown as sent", traceArgs({ ...entry("x", ""), args:
 same("the return at the included fare is included", returnPriceLabel({ price: 421 }, 421), { text: "Included in your total", included: true });
 same("a dearer return shows the extra per person", returnPriceLabel({ price: 472 }, 421), { text: "+$51 per person", included: false });
 same("a cheaper return says so", returnPriceLabel({ price: 400 }, 421), { text: "$21 less per person", included: false });
+
+// ---- activities ----
+type Activity = PublicTrip["activities"][number];
+const place = (name: string, over: Partial<Activity> = {}): Activity => ({
+  kind: "activity",
+  id: `a-${name}`,
+  source: "fixture",
+  destination: "LAS",
+  name,
+  type: "Tourist attraction",
+  rating: 4.8,
+  reviews: 19988,
+  latitude: 36.1,
+  longitude: -115.1,
+  milesFromCenter: 1.4,
+  ...over,
+});
+// 2 travelers x 3 nights at $40 a day.
+const withPlaces: PublicTrip = {
+  ...redEye,
+  activities: [place("Fountains"), place("Strip"), place("Canyon", { priceLevel: "$$" }), place("Museum")],
+  totals: { ...redEye.totals, activityAllowance: 240, total: redEye.totals.total + 240 },
+};
+same("a place reads with its type, rating, reviews, and distance", activityView(place("Fountains")).facts, "Tourist attraction · 4.8 ★ (19,988 reviews) · 1.4 mi from downtown (straight line)");
+same("without a distance, the place still reads", activityView(place("Far", { milesFromCenter: undefined })).facts, "Tourist attraction · 4.8 ★ (19,988 reviews)");
+same("a price level shows only when Google gave one", [activityView(place("A")).priceLevel, activityView(place("B", { priceLevel: "$$" })).priceLevel], [null, "$$"]);
+same("the daily allowance is worked out from the saved total", allowancePerDay(withPlaces), 40);
+same("no allowance, no daily amount", allowancePerDay(redEye), null);
+same(
+  "the cost line says how the allowance adds up",
+  costLines(withPlaces).at(-1),
+  { label: "Activities", detail: "$40 per person per day × 2 travelers × 3 nights", amount: 240, estimate: true },
+);
+const placeNotes = assumptions(withPlaces, request);
+check(
+  "with activities, the assumptions explain the allowance and the saved search",
+  placeNotes.some((a) => a === "Activities use an allowance of $40 per person per day, not ticket prices: Google Maps doesn't list prices.") &&
+    placeNotes.some((a) => /saved Google Maps search/.test(a)),
+);
+check("without activities, no allowance assumption", !assumptions(redEye, request).some((a) => /Activities/.test(a)));
+same("the row names the first three places and counts the rest", toRowView(withPlaces, request).activities, "Fountains, Strip, Canyon +1 more");
+same("a row without activities has no activities line", toRowView(redEye, request).activities, null);
+same("a trip saved before activities existed has none", [activitiesOf({ ...redEye, activities: undefined as never }).length, activitySummary({ activities: undefined as never })], [0, null]);
+same("the agent steps summarize an activity search", traceSummary(entry("searchActivities", '{"source":"fixture","count":8,"results":[]}')), "8 places found");
 
 // ---- Google's price level for the dates ----
 same(

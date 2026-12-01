@@ -87,6 +87,12 @@ export function TripRow({ row, href }: { row: RowView; href: string }) {
           {row.weather && <span className="whitespace-nowrap text-muted"> · {row.weather}</span>}{" "}
           <SourceBadge freshness={row.sources.hotel} />
         </p>
+        {row.activities && (
+          <p className="mt-1">
+            <span className="text-muted">Things to do: </span>
+            <span className="text-ink">{row.activities}</span>
+          </p>
+        )}
         <p className="mt-1 text-muted">{row.reason}</p>
       </div>
     </Link>

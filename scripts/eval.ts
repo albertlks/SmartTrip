@@ -99,7 +99,11 @@ export async function runCase(c: EvalCase, llm?: Pick<OpenAI, "chat">): Promise<
       turns.push(result);
     }
   } catch (err) {
-    if (err instanceof OpenAI.APIError && (err.status === 429 || err.status === 402 || err.status === 401)) {
+    // An unreachable gateway (no VPN, a timeout), a used-up budget, or a bad key would fail every case the same way.
+    if (
+      err instanceof OpenAI.APIConnectionError ||
+      (err instanceof OpenAI.APIError && (err.status === 429 || err.status === 402 || err.status === 401))
+    ) {
       throw new StopEval(describeLlmError(err, llmProvider()) ?? err.message);
     }
     error = describeLlmError(err, llmProvider()) ?? (err instanceof Error ? err.message : String(err));
@@ -134,7 +138,7 @@ export type EvalOptions = {
   docFile?: string;
 };
 
-/** Runs the cases, saves the raw runs and a summary, and rewrites the results document. Null if not confirmed. */
+/** Runs the cases, saves the raw runs and a summary, and rewrites the results document. Null, with nothing saved, if not confirmed or if no case reached the model. */
 export async function runEval(opts: EvalOptions): Promise<EvalSummary | null> {
   const { label, cases, confirm, log = console.log, llm } = opts;
   const summaryDir = opts.summaryDir ?? SUMMARY_DIR;
@@ -153,6 +157,11 @@ export async function runEval(opts: EvalOptions): Promise<EvalSummary | null> {
     log(`- ${c.id}: ${c.title}`);
     try {
       const { outcome, turns } = await runCase(c, llm);
+      // A case that never reached the model measured nothing; counting it would record a fake failure.
+      if (outcome.usage.llmCalls === 0) {
+        log(`  not counted, the model was never called${outcome.error ? `: ${outcome.error}` : ""}`);
+        continue;
+      }
       outcomes.push(outcome);
       await writeFile(path.join(resultsDir, label, `${c.id}.json`), JSON.stringify({ outcome, turns }, null, 2));
       log(`  ${outcome.passed}/${outcome.checks.length} checks, ${outcome.usage.llmCalls} LLM calls, ${thousands(outcome.usage.promptTokens)} prompt tokens, ${outcome.seconds}s${outcome.error ? `, error: ${outcome.error}` : ""}`);
@@ -161,6 +170,11 @@ export async function runEval(opts: EvalOptions): Promise<EvalSummary | null> {
       log(`  stopped: ${err.message}`);
       break;
     }
+  }
+
+  if (outcomes.length === 0) {
+    log("No case reached the model, so nothing was saved.");
+    return null;
   }
 
   // A partial run (--only) replaces just its cases in the saved summary for this label.
@@ -277,7 +291,7 @@ async function main() {
   };
   const summary = await runEval({ label, cases, confirm });
   if (!summary) {
-    console.log("Nothing was run.");
+    console.log("Nothing was saved.");
     return;
   }
   console.log(

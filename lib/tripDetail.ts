@@ -16,10 +16,41 @@ export function costLines(trip: PublicTrip): CostLine[] {
     { label: "Airport rides", detail: "Rideshare to and from the hotel", amount: totals.transport, estimate: true },
   ];
   if (totals.activityAllowance > 0) {
-    lines.push({ label: "Activities", detail: "Daily allowance", amount: totals.activityAllowance, estimate: true });
+    const perDay = allowancePerDay(trip);
+    lines.push({
+      label: "Activities",
+      detail: `${perDay === null ? "Daily allowance" : `${formatMoney(perDay)} per person per day`} × ${plural(travelers, "traveler")} × ${plural(hotel.nights, "night")}`,
+      amount: totals.activityAllowance,
+      estimate: true,
+    });
   }
   return lines;
 }
+
+/**
+ * The daily amount behind a trip's activity allowance, worked out from the saved total (allowance = per day x travelers
+ * x nights), so nothing new needs saving. Null when there is no allowance.
+ */
+export function allowancePerDay(trip: PublicTrip): number | null {
+  const { totals, travelers, hotel } = trip;
+  if (totals.activityAllowance <= 0 || travelers < 1 || hotel.nights < 1) return null;
+  return Math.round((totals.activityAllowance / (travelers * hotel.nights)) * 100) / 100;
+}
+
+type Activity = PublicTrip["activities"][number];
+
+/** How one place reads on the trip page. Every value comes from the saved record; the price level only if Google gave one. */
+export function activityView(a: Activity): { name: string; facts: string; priceLevel: string | null; description: string | null } {
+  const facts = [
+    a.type,
+    `${a.rating.toFixed(1)} ★ (${a.reviews.toLocaleString("en-US")} reviews)`,
+    a.milesFromCenter !== undefined && `${a.milesFromCenter} mi from downtown (straight line)`,
+  ].filter(Boolean);
+  return { name: a.name, facts: facts.join(" · "), priceLevel: a.priceLevel ?? null, description: a.description ?? null };
+}
+
+/** A trip's activities; trips saved before activities existed may not have the field. */
+export const activitiesOf = (trip: PublicTrip): Activity[] => trip.activities ?? [];
 
 /** Plain statements of what the total takes for granted. Each comes from a field, never from the agent's text. */
 export function assumptions(trip: PublicTrip, request: TripRequest | null): string[] {
@@ -35,6 +66,11 @@ export function assumptions(trip: PublicTrip, request: TripRequest | null): stri
   if (trip.sources.flight === "fixture") list.push("Flights come from a saved Google Flights search, not today's prices.");
   if (trip.sources.hotel === "mock") list.push("Hotels are sample data, not live prices.");
   if (trip.sources.hotel === "fixture") list.push("Hotels come from a saved Google Hotels search, not today's prices.");
+  const perDay = allowancePerDay(trip);
+  if (perDay !== null) {
+    list.push(`Activities use an allowance of ${formatMoney(perDay)} per person per day, not ticket prices: Google Maps doesn't list prices.`);
+  }
+  if (activitiesOf(trip)[0]?.source === "fixture") list.push("Activities come from a saved Google Maps search, not today's results.");
   return list;
 }
 
@@ -62,6 +98,8 @@ export function traceSummary(entry: TraceEntry): string {
       return plural(Number(result.count ?? count("results") ?? 0), "flight") + " found";
     case "searchHotels":
       return plural(Number(result.count ?? count("results") ?? 0), "hotel") + " found";
+    case "searchActivities":
+      return plural(Number(result.count ?? count("results") ?? 0), "place") + " found";
     case "lookupAirport":
       return plural(count("results") ?? 0, "airport") + " found";
     case "presentTrips":

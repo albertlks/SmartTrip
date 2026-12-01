@@ -11,13 +11,13 @@ import { ReturnFlights } from "@/components/trip/ReturnFlights";
 import { WeatherStrip } from "@/components/trip/WeatherStrip";
 import { SourceBadge } from "@/components/SourceBadge";
 import { freshness, weatherFreshness, type Freshness } from "@/lib/freshness";
-import { AgentTrace, Assumptions, CostBreakdown, HotelCard } from "@/components/trip/TripSections";
+import { ActivityList, AgentTrace, Assumptions, CostBreakdown, HotelCard } from "@/components/trip/TripSections";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WarningNote } from "@/components/ui/States";
 import { formatDay, formatDayRange, formatMoney, plural } from "@/lib/format";
-import { returnMode } from "@/lib/tripDetail";
+import { activitiesOf, returnMode } from "@/lib/tripDetail";
 import { budgetLabel, placeName, priceLevelView, shownTrips } from "@/lib/tripRow";
 
 export const metadata: Metadata = { title: "Trip details" };
@@ -49,6 +49,7 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
   const place = placeName(shown, (await getAirport(shown.destination))?.city);
   const budget = budgetLabel(shown.withinBudget, shown.totals.difference);
   const priceLevel = priceLevelView(shown.flight.priceInsights);
+  const activities = activitiesOf(shown);
   const returnDate = shown.flight.returnDate ?? run.request?.returnDate ?? shown.hotel.checkOut;
 
   return (
@@ -113,6 +114,14 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
           >
             <HotelCard hotel={shown.hotel} />
           </Section>
+          {activities.length > 0 && (
+            <Section
+              title={`Things to do · ${plural(activities.length, "place")}`}
+              source={freshness(activities[0].source, activities[0].cache, activities[0].fetchedAt, now)}
+            >
+              <ActivityList activities={activities} />
+            </Section>
+          )}
         </div>
         <div className="space-y-4 lg:sticky lg:top-6 lg:self-start">
           <Section title="Cost">
