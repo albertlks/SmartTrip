@@ -55,12 +55,19 @@ const readCsv = (file: string) => parseCsv(readFileSync(path.join(RAW_DIR, file)
 // Names people type that OurAirports' city and keywords don't cover. Keep this short and add only real gaps.
 const ALIASES: Record<string, string[]> = {
   OGG: ["Maui"],
-  KOA: ["Big Island"],
+  KOA: ["Big Island", "Kona"],
   ITO: ["Big Island"],
+  LAX: ["LA"],
+  SFO: ["SF"],
+  DCA: ["DC"],
+  LAS: ["Vegas"],
+  // DFW's city is "Dallas-Fort Worth", so without this only Love Field (DAL) matches "Dallas" exactly.
+  DFW: ["Dallas"],
 };
 
-// Main airport of a city where two large airports would otherwise tie (alphabetical order puts MDW before ORD).
-const MAIN_AIRPORTS = new Set(["ORD", "JFK", "LHR"]);
+// Main airport of a city where two large airports would otherwise tie (alphabetical order puts MDW before ORD), or
+// where the alphabetically first one is the secondary airport (CIA before FCO, GMP before ICN, WSI before SYD).
+const MAIN_AIRPORTS = new Set(["ORD", "JFK", "LHR", "SYD", "FCO", "DFW", "IAH", "ICN", "KIX"]);
 
 /** About 11 m of precision: plenty for distances and map pins, and keeps the file small. */
 const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
