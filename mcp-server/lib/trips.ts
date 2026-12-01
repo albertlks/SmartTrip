@@ -1,9 +1,10 @@
 import { checkBudget } from "../tools/checkBudget";
 import { estimateTransport } from "../tools/estimateTransport";
+import type { ActivityRecord } from "./activityProviders";
 import type { HotelRecord } from "./data";
 import type { FlightRecord } from "./flightProviders";
 import type { Source } from "./providers";
-import { ToolFailure } from "./results";
+import { roundMoney, ToolFailure } from "./results";
 import type { RunContext } from "./runContext";
 import { describeViolations, validateItinerary } from "./validateItinerary";
 import type { WeatherResult, WeatherUnavailable } from "./weather";
@@ -34,8 +35,8 @@ export type Trip = {
   travelers: number;
   flight: FlightRecord;
   hotel: HotelRecord;
-  /** Filled in once searchActivities exists. */
-  activities: [];
+  /** Places to visit the agent attached from searchActivities; empty when none (and in runs saved before Issue 045). */
+  activities: ActivityRecord[];
   /** Weather for the stay, or why there is none; null in runs saved before weather existed. */
   weather: WeatherResult | WeatherUnavailable | null;
   totals: TripTotals;
@@ -49,17 +50,34 @@ const fail = (message: string): never => {
 
 const STALE_ID_HINT = "Use an id from a search in this conversation, or search again.";
 
-function lookup<K extends "flight" | "hotel">(ctx: RunContext, kind: K, id: string, n: number) {
+type RecordOf = { flight: FlightRecord; hotel: HotelRecord; activity: ActivityRecord };
+
+function lookup<K extends keyof RecordOf>(ctx: RunContext, kind: K, id: string, n: number): RecordOf[K] {
   const record = ctx.results.get(id);
   if (!record || record.kind !== kind) {
     fail(`Trip ${n}: unknown ${kind}Id "${id}". ${STALE_ID_HINT}`);
   }
-  return record as K extends "flight" ? FlightRecord : HotelRecord;
+  return record as RecordOf[K];
 }
 
-/** Each choice's flight and hotel records, looked up by id. Throws ToolFailure for an unknown id. */
-export function lookUpChoices(choices: TripChoice[], ctx: RunContext): { flight: FlightRecord; hotel: HotelRecord }[] {
-  return choices.map((choice, i) => ({ flight: lookup(ctx, "flight", choice.flightId, i + 1), hotel: lookup(ctx, "hotel", choice.hotelId, i + 1) }));
+/** Each choice's flight, hotel, and activity records, looked up by id. Throws ToolFailure for an unknown id. */
+export function lookUpChoices(
+  choices: TripChoice[],
+  ctx: RunContext,
+): { flight: FlightRecord; hotel: HotelRecord; activities: ActivityRecord[] }[] {
+  return choices.map((choice, i) => ({
+    flight: lookup(ctx, "flight", choice.flightId, i + 1),
+    hotel: lookup(ctx, "hotel", choice.hotelId, i + 1),
+    activities: (choice.activityIds ?? []).map((id) => lookup(ctx, "activity", id, i + 1)),
+  }));
+}
+
+const DEFAULT_ACTIVITY_ALLOWANCE = 40;
+
+/** USD per person per day set aside for activities on a trip that has some; ACTIVITY_ALLOWANCE overrides the $40. */
+export function activityAllowancePerDay(): number {
+  const n = Number(process.env.ACTIVITY_ALLOWANCE);
+  return Number.isFinite(n) && n >= 0 && process.env.ACTIVITY_ALLOWANCE?.trim() ? n : DEFAULT_ACTIVITY_ALLOWANCE;
 }
 
 /**
@@ -75,9 +93,7 @@ export function buildTrips(choices: TripChoice[], budget: number, travelers: num
 
   const trips = choices.map((choice, i): Omit<Trip, "tripId" | "rank" | "bestMatch"> => {
     const n = i + 1;
-    const { flight, hotel } = records[i];
-    const unknownActivity = choice.activityIds?.find((id) => !ctx.results.has(id));
-    if (unknownActivity) fail(`Trip ${n}: unknown activityId "${unknownActivity}". ${STALE_ID_HINT}`);
+    const { flight, hotel, activities } = records[i];
 
     // Live hotels without coordinates are dropped by the search, so this only guards against bad data.
     if (hotel.milesToAirport === undefined) fail(`Trip ${n}: hotel ${hotel.id} has no location, so airport rides can't be estimated. Pick another hotel.`);
@@ -90,26 +106,28 @@ export function buildTrips(choices: TripChoice[], budget: number, travelers: num
       nights: hotel.nights,
       transportCost: transport,
     });
-    // No activity costs yet: the allowance arrives with searchActivities.
-    const activityAllowance = 0;
+    // Google Maps gives no ticket prices, so a trip with activities sets aside a daily allowance per person (one day per
+    // night of the stay). A trip without activities adds nothing.
+    const activityAllowance = activities.length > 0 ? roundMoney(activityAllowancePerDay() * travelers * hotel.nights) : 0;
+    const total = roundMoney(check.total + activityAllowance);
     return {
       reason: choice.reason,
       destination: flight.destination,
       travelers,
       flight,
       hotel,
-      activities: [],
+      activities,
       weather: null,
       totals: {
         flights: check.breakdown.flights,
         hotel: check.breakdown.hotel,
         transport: check.breakdown.transport,
         activityAllowance,
-        total: check.total,
+        total,
         budget,
-        difference: Math.round((budget - check.total) * 100) / 100,
+        difference: roundMoney(budget - total),
       },
-      withinBudget: check.withinBudget,
+      withinBudget: total <= budget,
       sources: { flight: flight.source, hotel: hotel.source },
     };
   });

@@ -48,7 +48,10 @@ async function call(client: Client, name: string, args: Record<string, unknown>)
 const client = await connect();
 
 const { tools } = await client.listTools();
-check(`server lists 8 tools (${tools.map((t) => t.name).join(", ")})`, tools.length === 8 && tools.some((t) => t.name === "validateItinerary"));
+check(
+  `server lists 9 tools (${tools.map((t) => t.name).join(", ")})`,
+  tools.length === 9 && ["validateItinerary", "searchActivities"].every((n) => tools.some((t) => t.name === n)),
+);
 
 // Chain: 2 travelers, HNL -> SEA, 4 nights.
 const airport = await call(client, "lookupAirport", { query: "Seattle" });

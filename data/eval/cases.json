@@ -105,11 +105,12 @@
   {
     "id": "see-the-sights",
     "title": "Wants to see the sights: plan activities",
-    "message": "2 of us, Honolulu to San Diego Mar 5-9, $2,400 total. We want to see the sights.",
+    "message": "2 of us, Honolulu to Seattle Dec 11-15, $2,400 total. We want to see the sights.",
     "checks": [
       { "check": "status", "is": "done" },
       { "check": "bestMatchFits" },
-      { "check": "toolCalled", "tool": "searchActivities", "needs": "Issue 045" }
+      { "check": "toolCalled", "tool": "searchActivities", "needs": "Issue 045" },
+      { "check": "bestMatchActivities", "min": 2, "needs": "Issue 045" }
     ]
   }
 ]

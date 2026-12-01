@@ -1,3 +1,4 @@
+import type { ActivityRecord } from "./activityProviders";
 import type { HotelRecord } from "./data";
 import type { FlightRecord } from "./flightProviders";
 import type { RunContext } from "./runContext";
@@ -16,7 +17,8 @@ export type ViolationCode =
   | "DUPLICATE_PACKAGE"
   | "HOTEL_GUESTS"
   | "ORIGIN_MISMATCH"
-  | "DESTINATION_NOT_REQUESTED";
+  | "DESTINATION_NOT_REQUESTED"
+  | "ACTIVITY_DESTINATION";
 
 export type Violation = { code: ViolationCode; message: string; fixHint: string };
 export type Validation = { ok: boolean; violations: Violation[] };
@@ -25,7 +27,7 @@ export type ItineraryPlan = {
   budget: number;
   travelers: number;
   /** The packages in the agent's order, with their full records already looked up by id. */
-  trips: { flight: FlightRecord; hotel: HotelRecord }[];
+  trips: { flight: FlightRecord; hotel: HotelRecord; activities?: ActivityRecord[] }[];
 };
 export type ItineraryRequest = NonNullable<RunContext["request"]>;
 
@@ -57,7 +59,7 @@ export function validateItinerary(plan: ItineraryPlan, request?: ItineraryReques
   const destinations = destinationLists.length > 0 && destinationLists.every((l) => l.length > 0) ? destinationLists.flat() : [];
 
   const seen = new Set<string>();
-  plan.trips.forEach(({ flight, hotel }, i) => {
+  plan.trips.forEach(({ flight, hotel, activities = [] }, i) => {
     const n = i + 1;
     if (request?.departDate && request.returnDate) {
       if (flight.departDate !== request.departDate || (flight.returnDate && flight.returnDate !== request.returnDate)) {
@@ -105,6 +107,15 @@ export function validateItinerary(plan: ItineraryPlan, request?: ItineraryReques
         `Trip ${n}: flight ${flight.id} goes to ${flight.destination}, which isn't a recorded destination (${either(destinations)}).`,
         "Use a flight to a recorded destination, or record the new destination with recordRequest first.",
       );
+    }
+    for (const activity of activities) {
+      if (activity.destination !== flight.destination) {
+        add(
+          "ACTIVITY_DESTINATION",
+          `Trip ${n}: activity ${activity.id} (${activity.name}) is in ${activity.destination}, but the trip goes to ${flight.destination}.`,
+          `Use activities from a searchActivities call for ${flight.destination}.`,
+        );
+      }
     }
     const pair = `${flight.id}+${hotel.id}`;
     if (seen.has(pair)) add("DUPLICATE_PACKAGE", `Trip ${n} repeats flight ${flight.id} with hotel ${hotel.id}.`, "Offer different packages.");

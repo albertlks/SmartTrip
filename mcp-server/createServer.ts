@@ -6,6 +6,7 @@ import { registerGetWeather } from "./tools/getWeather";
 import { registerLookupAirport } from "./tools/lookupAirport";
 import { registerPresentTrips } from "./tools/presentTrips";
 import { registerSearchFlights } from "./tools/searchFlights";
+import { registerSearchActivities } from "./tools/searchActivities";
 import { registerSearchHotels } from "./tools/searchHotels";
 import { registerValidateItinerary } from "./tools/validateItinerary";
 
@@ -18,6 +19,7 @@ export function createServer(ctx: RunContext) {
   registerLookupAirport(server);
   registerSearchFlights(server, ctx);
   registerSearchHotels(server, ctx);
+  registerSearchActivities(server, ctx);
   registerEstimateTransport(server);
   registerCheckBudget(server);
   registerGetWeather(server, ctx);

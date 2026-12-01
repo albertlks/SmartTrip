@@ -14,6 +14,7 @@ export type Check = Turn &
     | { check: "cheapestFirst" }
     | { check: "tripsTravelers"; equals: number }
     | { check: "bestMatchHotelMiles"; max: number }
+    | { check: "bestMatchActivities"; min: number }
     | { check: "toolCalled"; tool: string; withArgs?: Record<string, unknown> }
     | { check: "toolNotCalled"; tool: string }
   );
@@ -54,6 +55,8 @@ export function checkName(c: Check): string {
       return `trips are for ${c.equals} travelers${turn}`;
     case "bestMatchHotelMiles":
       return `best match hotel within ${c.max} mi of downtown${turn}`;
+    case "bestMatchActivities":
+      return `best match has at least ${c.min} activities${turn}`;
     case "toolCalled":
       return `calls ${c.tool}${c.withArgs ? ` with ${JSON.stringify(c.withArgs)}` : ""}${turn}`;
     case "toolNotCalled":
@@ -92,6 +95,11 @@ export function grade(c: Check, turns: AgentResult[]): CheckResult {
     }
     case "tripsTravelers":
       return result(trips.length > 0 && trips.every((t) => t.travelers === c.equals), trips.map((t) => t.travelers).join(", ") || "no trips");
+    case "bestMatchActivities": {
+      // Runs saved before Issue 045 have no activities field on their trips' records at all.
+      const count = (best?.activities as unknown[] | undefined)?.length ?? 0;
+      return result(count >= c.min, best ? `${count} activities` : "no trips");
+    }
     case "bestMatchHotelMiles": {
       const miles = best?.hotel.milesToDowntown;
       return result(miles !== undefined && miles <= c.max, best ? `${miles ?? "unknown"} mi (${best.hotel.name})` : "no trips");

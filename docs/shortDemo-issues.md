@@ -15,6 +15,7 @@ in order.
 | 042 | Google Flights price insights kept on flight results | tools | 458 |
 | 043 | Price-level badge on the results rows and the trip page | tools | 466 |
 | 044 | validateItinerary checks every plan before trips are shown | tools, reasoning | 490 |
+| 045 | searchActivities (Google Maps) and the daily activity allowance | tools | 516 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -217,3 +218,41 @@ Files: `mcp-server/lib/validateItinerary.ts` (new), `mcp-server/tools/validateIt
 `mcp-server/lib/runContext.ts`, `mcp-server/createServer.ts`, `agent/runAgent.ts`, `agent/systemPrompt.ts`,
 `mcp-server/test-validate.ts` (new), `mcp-server/test-client.ts`, `agent/test-agent.ts`, `agent/test-runs.ts`,
 `mcp-server/test-weather.ts`, `scripts/seed-runs.ts`, `package.json`.
+
+## Issue 045: Add searchActivities and the daily activity allowance
+
+**What.** A new `searchActivities` tool finds well-reviewed places to visit at a destination from Google Maps (SerpApi
+`engine=google_maps`, `type=search`, `q="<query> in <city>"`, centred on the city). Places with fewer than 20 reviews
+are dropped, the rest are ranked by a review-weighted rating (a Bayesian average, so a 4.9 from 30 reviews doesn't beat
+a 4.7 from 25,000), and the best 8 are kept. The agent attaches 2 to 3 per day to a trip as `activityIds`; a trip with
+activities gets a daily allowance of $40 per person per night of the stay (`ACTIVITY_ALLOWANCE` changes it) in its
+total. A new `ACTIVITY_DESTINATION` check in validateItinerary catches an activity from another city. The saved
+Seattle search is `data/fixtures/serpapi-maps-SEA-things-to-do.json`.
+
+**Why.** The brief's `searchActivities` tool, needed before the activity-planning skill (Issue 055). Totals had an
+`activityAllowance` field that was always $0.
+
+**Tricky.**
+- Google Maps gives no ticket prices, so no activity ever has a price: the total uses a stated allowance, and the
+  agent is told never to state what an activity costs. Google's "$" to "$$$$" price level is kept only when it is
+  exactly that; the Seattle search has none.
+- The allowance is added only to trips that have activities, so every other total, and the evaluation budgets, stay
+  the same.
+- The first capture (`copiedSearch.json`) was SerpApi's documentation example: museums in New York. The second was
+  "seattle things to do", but its `ll` was still the New York coordinates; the words decided the results (20 real
+  Seattle places), so the data is fine, but it isn't exactly the search the app sends live. Fixture mode finds files by
+  destination, so it doesn't matter there. A different query for the same destination uses its saved search and
+  reports which search that was (`savedQuery`), so nothing claims to be a search that wasn't made.
+- There are no sample activities. Sample mode returns a clear error instead of inventing places, and the evaluation
+  uses the saved activity searches.
+- Every saved place has at least 1,654 reviews, so the "fewer than 20 reviews" rule is only tested with made-up places.
+- Evaluation case 10 ("see the sights") was moved from San Diego to Seattle, where a saved activity search exists, and
+  gained a check that the best match has at least 2 activities. This was done before any baseline was recorded, so the
+  before/after stays fair.
+
+Files: `mcp-server/lib/activityProviders.ts` (new), `mcp-server/tools/searchActivities.ts` (new),
+`data/fixtures/serpapi-maps-SEA-things-to-do.json` (new), `mcp-server/lib/trips.ts`, `mcp-server/lib/validateItinerary.ts`,
+`mcp-server/lib/runContext.ts`, `mcp-server/createServer.ts`, `mcp-server/tools/presentTrips.ts`, `agent/runAgent.ts`,
+`agent/systemPrompt.ts`, `data/eval/cases.json`, `scripts/eval.ts`, `scripts/eval-checks.ts`,
+`mcp-server/test-activities.ts` (new), `mcp-server/test-client.ts`, `agent/test-agent.ts`, `scripts/test-eval.ts`,
+`package.json`.

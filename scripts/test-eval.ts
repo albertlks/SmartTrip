@@ -78,7 +78,10 @@ async function main() {
   process.env.FLIGHT_PROVIDER = "serpapi";
   process.env.SERPAPI_API_KEY = "test";
   forceOfflineData();
-  check("eval runs use sample data and no SerpApi key, whatever .env.local says", process.env.FLIGHT_PROVIDER === "mock" && process.env.HOTEL_PROVIDER === "mock" && !process.env.SERPAPI_API_KEY);
+  check(
+    "eval runs use sample flights and hotels, saved activity searches, and no SerpApi key, whatever .env.local says",
+    process.env.FLIGHT_PROVIDER === "mock" && process.env.HOTEL_PROVIDER === "mock" && process.env.ACTIVITY_PROVIDER === "fixture" && !process.env.SERPAPI_API_KEY,
+  );
 
   // ---- grading: a good run passes, a bad one fails the right check ----
   const good = await dirs();

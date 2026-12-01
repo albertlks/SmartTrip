@@ -24,7 +24,10 @@ export const presentTripsInput = z.object({
       z.object({
         flightId: z.string().trim().min(1).describe("id of a flight from this conversation's searchFlights results, searched for the request's dates."),
         hotelId: z.string().trim().min(1).describe("id of a hotel from this conversation's searchHotels results for the request's dates, in the same destination."),
-        activityIds: z.array(z.string().trim().min(1)).optional().describe("ids of activities from this conversation's results. Omit if none."),
+        activityIds: z
+          .array(z.string().trim().min(1))
+          .optional()
+          .describe("ids from this conversation's searchActivities results for this trip's destination. The server adds a daily activity allowance per person to the trip's total. Omit if none."),
         reason: z
           .string()
           .trim()

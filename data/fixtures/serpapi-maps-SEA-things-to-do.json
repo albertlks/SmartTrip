@@ -1,0 +1,1009 @@
+{
+  "search_parameters": {
+    "engine": "google_maps",
+    "type": "search",
+    "q": "seattle things to do",
+    "ll": "@40.7455096,-74.0083012,14z",
+    "google_domain": "google.com",
+    "hl": "en"
+  },
+  "search_information": {
+    "local_results_state": "Results for exact spelling",
+    "query_displayed": "seattle things to do"
+  },
+  "local_results": [
+    {
+      "position": 1,
+      "title": "Space Needle",
+      "place_id": "ChIJ-bfVTh8VkFQRDZLQnmioK9s",
+      "data_id": "0x5490151f4ed5b7f9:0xdb2ba8689ed0920d",
+      "data_cid": "15792901685599310349",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x5490151f4ed5b7f9%3A0xdb2ba8689ed0920d&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x5490151f4ed5b7f9%3A0xdb2ba8689ed0920d&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.620506299999995,
+        "longitude": -122.34927739999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJ-bfVTh8VkFQRDZLQnmioK9s",
+      "provider_id": "/m/01k7v7",
+      "rating": 4.6,
+      "reviews": 60272,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Observation deck"
+      ],
+      "address": "400 Broad St, Seattle, WA 98109",
+      "country": "United States",
+      "open_state": "Closed · Opens 11 AM",
+      "hours": "Closed · Opens 11 AM",
+      "operating_hours": {
+        "tuesday": "11 AM–7 PM",
+        "wednesday": "11 AM–7 PM",
+        "thursday": "11 AM–7 PM",
+        "friday": "10:30 AM–7:30 PM",
+        "saturday": "9:30 AM–8:30 PM",
+        "sunday": "9:30 AM–7:30 PM",
+        "monday": "11 AM–7 PM"
+      },
+      "phone": "(206) 905-2100",
+      "website": "https://www.spaceneedle.com/",
+      "description": "Landmark modern spire with city vistas. Iconic, 605-ft-tall spire at the Seattle Center, with an observation deck & a rotating restaurant.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom",
+            "Wheelchair accessible seating"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLfCKaW0OBvnNwOVo54ucCsqgXvRfkFXxeUHe6f7NEmEp-6U9x5hY4SJCzeTUgP_mhCII1BWvbtpyfSxBmRJ-FkoEcw0c8DH0td5QPtj62gjRWC_myPawR1yPwrK9gzETCJ1TK-axA=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/RbZohnicHcRdDoIgAADgE5FYaj9bD0q20lZmmvXUjBCWISYk2g07Qrdp63v4vh-mVC1nhvFgowEVgj7IS5IGi0qRSg2w4AZtcikBlobreiXfFCjMM7jz2mqrd0dhWy-M5JOe2rgol6eOpCviFOOtz_0aOOm0s9nZOgToTZKURhfO0Hptell7VXVfHDqPxwFYlsLHGuLJYgXVzd5H6u4M6T3O0IX3Ua5js490E07p209QYCYhyDt3rk0IIWD_Mah-NKxFsw"
+    },
+    {
+      "position": 2,
+      "title": "Chihuly Garden and Glass",
+      "place_id": "ChIJVTtr1kUVkFQRh-YAfijbQXs",
+      "data_id": "0x54901545d66b3b55:0x7b41db287e00e687",
+      "data_cid": "8881620907110491783",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54901545d66b3b55%3A0x7b41db287e00e687&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54901545d66b3b55%3A0x7b41db287e00e687&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.620559899999996,
+        "longitude": -122.3504476
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJVTtr1kUVkFQRh-YAfijbQXs",
+      "provider_id": "/m/0ngt0xz",
+      "rating": 4.7,
+      "reviews": 25500,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Art museum"
+      ],
+      "address": "305 Harrison St, Seattle, WA 98109",
+      "country": "United States",
+      "open_state": "Closed · Opens 11 AM",
+      "hours": "Closed · Opens 11 AM",
+      "operating_hours": {
+        "tuesday": "11 AM–5 PM",
+        "wednesday": "11 AM–5 PM",
+        "thursday": "11 AM–5 PM",
+        "friday": "11 AM–5 PM",
+        "saturday": "10 AM–6 PM",
+        "sunday": "10 AM–5 PM",
+        "monday": "10 AM–5 PM"
+      },
+      "phone": "(206) 753-4940",
+      "website": "https://www.chihulygardenandglass.com/",
+      "description": "Indoor & outdoor works by Dale Chihuly. Art museum & sculpture garden showcasing Dale Chihuly's large, colorful glass works.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom",
+            "Wheelchair accessible seating"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLceZYdgpICdxpLAPCEQwpfFMQEBVaLTEJkZEI0NumZgEBEaAGxPp97Vu5ntXH3cUGVyJYzDQ9YkFmJLADLWvLa-ktdoH8XGPeFycCCHo0A0-v6JXR_QdXC7Bl1kUB0xzOHGsjf2=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/24sPLHicHcTdroIgAADgJyLptP7Odi6AUHNU2srUm-aQcKHCAst6wZ6htzlb38X3edfOGfvreU09GUmtZSN6K25cd050bsR168lbaS3g1kMIq5ZxUeSVNGtSDYahmNDkYS7-JqE4LdmBRqqga7jt20JSTEsUDLFZztN-2rksnPBjkD6j_LVKlrny24ihFTvdWQmUq3S4yIJY-E9OSKghguA-i7L9OakyMsfNWB0xHF67MLDXy8_fYwwhBPV3Drp_XJ9D2Q"
+    },
+    {
+      "position": 3,
+      "title": "Seattle Aquarium",
+      "place_id": "ChIJQ_oEiK1qkFQRg3bU4l3mmWs",
+      "data_id": "0x54906aad8804fa43:0x6b99e65de2d47683",
+      "data_cid": "7753481524406941315",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54906aad8804fa43%3A0x6b99e65de2d47683&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54906aad8804fa43%3A0x6b99e65de2d47683&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.6074002,
+        "longitude": -122.3429558
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJQ_oEiK1qkFQRg3bU4l3mmWs",
+      "provider_id": "/m/02xg6w",
+      "rating": 4.3,
+      "reviews": 24125,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Aquarium",
+        "Zoo"
+      ],
+      "address": "1483 Alaskan Way Pier 59, Seattle, WA 98101",
+      "country": "United States",
+      "open_state": "Open · Closes 6 PM",
+      "hours": "Open · Closes 6 PM",
+      "operating_hours": {
+        "tuesday": "9:30 AM–6 PM",
+        "wednesday": "9:30 AM–6 PM",
+        "thursday": "9:30 AM–6 PM",
+        "friday": "9:30 AM–6 PM",
+        "saturday": "9:30 AM–6 PM",
+        "sunday": "9:30 AM–6 PM",
+        "monday": "9:30 AM–6 PM"
+      },
+      "phone": "(206) 386-4300",
+      "website": "https://www.seattleaquarium.org/",
+      "description": "Bayside facility with hands-on exhibits. Popular waterfront aquarium with interactive exhibits, a cafe & virtual reality shows.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom",
+            "Wheelchair accessible seating"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLdTttLEWgF4xfBzbZZeP5ywm2HLcsLVG0v9bvXjNw1ny-D-b_uYQjkRLogatC7YIs5fu_cSy13Tp8faNSCYIr0xOC8ULcXkK2iiPWLAz6wuefB69S9gV7wEXZZgdbGseknSqCX0=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/svqrL3icHcRJDoIwAADAF1WKCoqJB0BcYuOGsl0I1FIUaZUWK37QN_gbE-cw308p5V1MNO1WDnqUc3ojrSAN5kwSJnuY1xptMiEAFpptO1WNzkcpkRfS-fBVOO88ScjO6FTdXyIsULCATyt_RteN0lkHZiBP23h_rQ6I00y6o3gljKJNsd_pg-N9XGQb341XDXxt3fEJ4aha9y-XXYjst6laUjim5Vs0GCkvShJ6zheCVMx_uBGcKh1CCMr_GLAf3eJFlw"
+    },
+    {
+      "position": 4,
+      "title": "Museum of Pop Culture",
+      "place_id": "ChIJY8p6-EYVkFQREthJEc0p6dE",
+      "data_id": "0x54901546f87aca63:0xd1e929cd1149d812",
+      "data_cid": "15125666784235608082",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54901546f87aca63%3A0xd1e929cd1149d812&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54901546f87aca63%3A0xd1e929cd1149d812&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.6214824,
+        "longitude": -122.3481245
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJY8p6-EYVkFQREthJEc0p6dE",
+      "provider_id": "/m/0pxmn",
+      "rating": 4.5,
+      "reviews": 19522,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Art center",
+        "Art gallery",
+        "Arts organization",
+        "Museum",
+        "Non-profit organization",
+        "Art museum"
+      ],
+      "address": "325 5th Ave N, Seattle, WA 98109",
+      "country": "United States",
+      "open_state": "Open · Closes 5 PM",
+      "hours": "Open · Closes 5 PM",
+      "operating_hours": {
+        "tuesday": "10 AM–5 PM",
+        "wednesday": "10 AM–5 PM",
+        "thursday": "Closed",
+        "friday": "10 AM–5 PM",
+        "saturday": "10 AM–5 PM",
+        "sunday": "10 AM–5 PM",
+        "monday": "10 AM–5 PM"
+      },
+      "phone": "(206) 770-2700",
+      "website": "https://www.mopop.org/",
+      "description": "Cool exhibits in a striking venue. Inspired by Jimi Hendrix, the museum includes items from icons ranging from Bo Diddley to Bob Dylan.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom",
+            "Wheelchair accessible seating"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLfYQJKsoZ6Xn8QwSSziWsEF8FgC08gF49I9EXFzETtwb-Jimf2hGb5FCQqnwrNBVuBNyN5EZzT15vfblrkt_98v0Yx0z6E0sXL05nLp5i-ZEe9fNK0Heyxa5EXlEc-AYN63JBWtRw=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/QrBq-3icHcRRboIwGADgExV-pyWwZA9gWhVJE6aZwIuRphQCtEqrVW64I-w2S_wevr_f1tqr-fT9oV16Ums5iLsRE9fKCmU9rkdfThdjEDd-HCf9mDVlnu6NroJChbk7HObuZAgNqVxDKOkq2kWkoDM5WlejtBubj3ZTY7rOb8pNLPm5J-zFMKnm4wI_mnqYenuOwgeUT5gDAqbIAKvsijtUERE1bA9b8XpeMCkGwlFcsmCZJif77b7cAgBQ-54j9Q_I9kRO"
+    },
+    {
+      "position": 5,
+      "title": "The Seattle Great Wheel",
+      "place_id": "ChIJUX-M-a1qkFQRxtrx3nOQIKU",
+      "data_id": "0x54906aadf98c7f51:0xa5209073def1dac6",
+      "data_cid": "11898669042848881350",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54906aadf98c7f51%3A0xa5209073def1dac6&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54906aadf98c7f51%3A0xa5209073def1dac6&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.6061342,
+        "longitude": -122.34252459999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJUX-M-a1qkFQRxtrx3nOQIKU",
+      "provider_id": "/m/0k2k2n2",
+      "rating": 4.6,
+      "reviews": 12760,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Amusement park ride",
+        "Ferris wheel"
+      ],
+      "address": "1301 Alaskan Wy, Seattle, WA 98101",
+      "country": "United States",
+      "open_state": "Closed · Opens 11 AM",
+      "hours": "Closed · Opens 11 AM",
+      "operating_hours": {
+        "tuesday": "11 AM–9 PM",
+        "wednesday": "11 AM–9 PM",
+        "thursday": "11 AM–9 PM",
+        "friday": "11 AM–9 PM",
+        "saturday": "11 AM–9 PM",
+        "sunday": "11 AM–9 PM",
+        "monday": "11 AM–9 PM"
+      },
+      "phone": "(206) 623-8607",
+      "website": "https://seattlegreatwheel.com/",
+      "description": "Iconic ride overlooking the waterfront. Giant Ferris wheel offering climate-controlled gondolas & a bird's-eye view of the city's landmarks.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom",
+            "Wheelchair accessible seating"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLfHk-Gv99fxvi_hf8Dxh4DFlqR99WyBYGNx8_BJCMb8d57Vv5EWDdIEHRdhvTePaSQGPXGivLLc7T3ZmEsF43Mv5pexsYGXVKnFZ58KMLpxhUFWDkrGBMilbScLW66whAADZxTZ=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/H3hV-XicHcRJDoIwAADAF7EYBMHEA1goajEuKMKFYCmUsEqx1hf6Bn9j4hzm-6HTNLClojRUk8u-LxvyZGTEfTeRbpJx3yrlmDEmYabYtlO3qPBrCXLLKgSvUlqYQNA58JrHybKitxPDvTBTZ7sO7mauL65cdyOQb1z_lFMekkN2PsLDDVYcIbwItaR1mTfXAq4PRLAY3q67zkt0cxegQdCLF4F6hE5QNfczRpFhvKhtg0SEyeo1U1VVov-x1P0APRVEFA"
+    },
+    {
+      "position": 6,
+      "title": "Discovery Park",
+      "place_id": "ChIJn0CO4fAVkFQRIGP6pMpCmFE",
+      "data_id": "0x549015f0e18e409f:0x519842caa4fa6320",
+      "data_cid": "5879522751650882336",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x549015f0e18e409f%3A0x519842caa4fa6320&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x549015f0e18e409f%3A0x519842caa4fa6320&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.6613197,
+        "longitude": -122.4171413
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJn0CO4fAVkFQRIGP6pMpCmFE",
+      "provider_id": "/m/03__fs",
+      "rating": 4.8,
+      "reviews": 8485,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Hiking area",
+        "Playground",
+        "Scenic spot",
+        "Park"
+      ],
+      "address": "Seattle, WA 98199",
+      "country": "United States",
+      "open_state": "Open · Closes 11 PM",
+      "hours": "Open · Closes 11 PM",
+      "operating_hours": {
+        "tuesday": "4:30 AM–11 PM",
+        "wednesday": "4:30 AM–11 PM",
+        "thursday": "4:30 AM–11 PM",
+        "friday": "4:30 AM–11 PM",
+        "saturday": "4:30 AM–11 PM",
+        "sunday": "4:30 AM–11 PM",
+        "monday": "4:30 AM–11 PM"
+      },
+      "phone": "(206) 684-4075",
+      "website": "https://www.seattle.gov/parks/allparks/discovery-park",
+      "description": "534-acres of wilderness. Seattle's largest green space features miles of rugged trails & beaches, plus views of the Sound.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible seating"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLeiU--YIMMCgFZKJOHybxt4RZoEd6IaMpFL8Fu-0gGD9eCIDaawbiOLvtSmfTJpgZ5_YipuNiOAFu-LGpbGgZW930EJ88BWP4WtjUoYYRYcFmQX1U2-fX7RqdF_w__LSNvOnlmo=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/MJiIvnicHcpLcoIwAADQE0Xipy064wLRUDCIogyGDQMxBioh0QSpJ_QM3qYdN2_1Xs_KGKVnltVU4wGXkjes0-xGZWtYawZUCovfCq0B1ZbjLC4CszoBgPhh6HKUrYPo-1H-mkmcydXp0y9ChbCNOgC5t5wy118WRV_WEb6bvTgfAsWzj5zUqtvUkfPfsKdKj2fpdAxXgW0v0u0kNT-JJCQmFIndcZiMwPn4FV9PKO_zHO8396hthJz3QwghqN5S0P4BKTFELQ"
+    },
+    {
+      "position": 7,
+      "title": "Olympic Sculpture Park",
+      "place_id": "ChIJc88dJ1AVkFQRmZ_S-xv-_Hs",
+      "data_id": "0x54901550271dcf73:0x7bfcfe1bfbd29f99",
+      "data_cid": "8934295156938678169",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54901550271dcf73%3A0x7bfcfe1bfbd29f99&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54901550271dcf73%3A0x7bfcfe1bfbd29f99&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.616602799999995,
+        "longitude": -122.35531669999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJc88dJ1AVkFQRmZ_S-xv-_Hs",
+      "provider_id": "/m/01xmh40",
+      "rating": 4.5,
+      "reviews": 9615,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Art museum",
+        "Museum",
+        "Sculpture museum",
+        "Park"
+      ],
+      "address": "2901 Western Ave, Seattle, WA 98121",
+      "country": "United States",
+      "open_state": "Open now",
+      "phone": "(206) 654-3100",
+      "website": "https://www.seattleartmuseum.org/visit/olympic-sculpture-park/",
+      "description": "Numerous sculptures in a 9-acre park. An offshoot of the Seattle Art Museum, this park features numerous sculptures spread over 9 acres.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLeENxt_j2byt6KqJN5n65DbWkhHAxlNcgurO13p0ncQ0Hsl_XStmeVQT-bQG0pMIICGVXU85rK_pY2cCJyNbWxVbCxSEWAvLku97JDyhGlzD7p0P44-pEjOvsKS6-W2f9dnwBE=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/vnWHqnicHcRdDoIgAADgE6FkaT9bD6ZO07KcpfXkgkiWiCRY2gG7Q7dp63v4vh-qlJALXWd0rJVNUzLSSdLihivClYabWi_bi5QAS922V1W9IV7cq-JuoEFZ0SOMTW6ZLsorGtg9i3HZtbvRWECOExhIVpxSVZMsOQCU-FBs12vHz07HmdlGhTgb2AmHGOV9hpw-9XL7uam6-TR0B-qztzsVcD-ZAOHdd08ZpRbIjdv8yl8rb_kaQQgB_Y8B_wFAK0P8"
+    },
+    {
+      "position": 8,
+      "title": "Smith Tower",
+      "place_id": "ChIJ6x3yk7pqkFQRW2zXQJUlScA",
+      "data_id": "0x54906aba93f21deb:0xc049259540d76c5b",
+      "data_cid": "13855647051550256219",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54906aba93f21deb%3A0xc049259540d76c5b&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54906aba93f21deb%3A0xc049259540d76c5b&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.601852799999996,
+        "longitude": -122.3318583
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJ6x3yk7pqkFQRW2zXQJUlScA",
+      "provider_id": "/m/01r0v3",
+      "rating": 4.6,
+      "reviews": 3338,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Bar",
+        "Event venue",
+        "Observation deck",
+        "Historical landmark",
+        "Wedding venue"
+      ],
+      "address": "506 2nd Ave, Seattle, WA 98104",
+      "country": "United States",
+      "open_state": "Closed · Opens 12 PM",
+      "hours": "Closed · Opens 12 PM",
+      "operating_hours": {
+        "tuesday": "12–7 PM",
+        "wednesday": "12–2 PM",
+        "thursday": "12–2 PM",
+        "friday": "12–2 PM",
+        "saturday": "12–2 PM",
+        "sunday": "12–8 PM",
+        "monday": "12–2 PM"
+      },
+      "phone": "(206) 624-0414",
+      "website": "http://www.smithtower.com/",
+      "description": "Historic site with views & a vintage bar. Iconic 1914 office tower featuring a speakeasy-style cocktail bar & a 35th-floor observatory.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLeZAsh20gzpp3VCIo566QbBTaxOgbnyuXF4WAg1Z88Xq8klbd6tQ4KhhOZNAQBhuWCS5t8jiU-cdwx9MxIus8hMvoSo3cvxegZTBnS_zBkVQaYE3cGPyBhcaIkYUQGVBvj95QkbNQNHw-kK=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/bYouTHicHcRJbsIwFADQE5kEMsggdWEjhogSagUCZIMSY_kXBzvFzgCX7JrbVOpbvPcvONfYmefVEIykMbIWrRUPbrQT2o24uXvyUVqLuPUIoer-KQpiYeLLV9ME-TwxURyziu7LYScr_WxPy_BI5LjA-PSDVV1dY8fCDcCuSAmj0B7nWeTw7fuA-LUfptshaS2GbWcyE_BuELLYU51dXlTlrDwvAr76elLgZaLOB7bKaXebRkxVKUvXPVKbj37s-z6C_znSf-9sSCs"
+    },
+    {
+      "position": 9,
+      "title": "Kerry Park",
+      "place_id": "ChIJUS2ELmoVkFQRjrUkJB5o9zM",
+      "data_id": "0x5490156a2e842d51:0x33f7681e2424b58e",
+      "data_cid": "3744576093846549902",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x5490156a2e842d51%3A0x33f7681e2424b58e&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x5490156a2e842d51%3A0x33f7681e2424b58e&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.629469199999996,
+        "longitude": -122.35992239999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJUS2ELmoVkFQRjrUkJB5o9zM",
+      "provider_id": "/m/03dc09",
+      "rating": 4.8,
+      "reviews": 19988,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "City park",
+        "Park"
+      ],
+      "address": "211 W Highland Dr, Seattle, WA 98119",
+      "country": "United States",
+      "open_state": "Open · Closes 10 PM",
+      "hours": "Open · Closes 10 PM",
+      "operating_hours": {
+        "tuesday": "6 AM–10 PM",
+        "wednesday": "6 AM–10 PM",
+        "thursday": "6 AM–10 PM",
+        "friday": "6 AM–10 PM",
+        "saturday": "6 AM–10 PM",
+        "sunday": "6 AM–10 PM",
+        "monday": "6 AM–10 PM"
+      },
+      "phone": "(206) 684-4075",
+      "website": "https://www.seattle.gov/parks/find/parks/kerry-park",
+      "description": "Green spot with sweeping skyline views. Panoramic views of Downtown & the Space Needle draw visitors to this small neighborhood park.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible restroom"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLcOV_XAN58zYMnaSwSMZ215R1-JR5uU5t2hXh9qh0zadnPPChoUdhPOvLoZLWjQLwSnG10_TQ6NpKey-1lC_A0jS7q97QBOX5mCbw6W4ddmc4LBaY-FoD3t2KOo3GwYbKftW0_M=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/o8osZnicHcRdDoIgAADgE5GgYj9bD2rLLTE1K7UXZ2iyUqigWF2wM3Sbtr6H7_thSl3lzDB6Zo06Ibq-fcj2TgVXLVcjKgaju9dSAioN1_UuA6HxvircNZ68y4jXmc6ig4nwBoHVBj92WJmsYNMbg--64UniM7FrWBI_iTiQ_JwSnfEAwWqbOutr2L4A6v3KhedsfJuOUy8u8OAftZPbTTNQm3h1CZZiYSkzjIUV6PIYnlQOq2iuEYQQsP8U8B8Ax0Mi"
+    },
+    {
+      "position": 10,
+      "title": "Gas Works Park",
+      "place_id": "ChIJf7BbsgIVkFQRlmFJ7KtVbh4",
+      "data_id": "0x54901502b25bb07f:0x1e6e55abec496196",
+      "data_cid": "2192784265468010902",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54901502b25bb07f%3A0x1e6e55abec496196&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54901502b25bb07f%3A0x1e6e55abec496196&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.6456308,
+        "longitude": -122.3343532
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJf7BbsgIVkFQRlmFJ7KtVbh4",
+      "provider_id": "/m/038sy3",
+      "rating": 4.7,
+      "reviews": 11837,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Historical landmark",
+        "Picnic ground",
+        "Playground",
+        "Scenic spot",
+        "City park"
+      ],
+      "address": "2101 N Northlake Way, Seattle, WA 98103",
+      "country": "United States",
+      "open_state": "Open · Closes 10 PM",
+      "hours": "Open · Closes 10 PM",
+      "operating_hours": {
+        "tuesday": "6 AM–10 PM",
+        "wednesday": "6 AM–10 PM",
+        "thursday": "6 AM–10 PM",
+        "friday": "6 AM–10 PM",
+        "saturday": "6 AM–10 PM",
+        "sunday": "6 AM–10 PM",
+        "monday": "6 AM–10 PM"
+      },
+      "phone": "(206) 684-4075",
+      "website": "https://www.seattle.gov/parks/allparks/gas-works-park",
+      "description": "Sweeping city views from a picnic spot. Former site of an oil plant is now a 20-acre park with picnic facilities & dramatic city views.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLewybNIQuay9kgukA_PtlwoT7q05qEds-isIGqnIbdI8GF0a9Qsoo8-DN3tP91JCn6izC35EUfK-J1RtOsKO8yiXRyos_DwaSEgN2osmCw9hQNmxHgaB8rXTx8-5Oc7RijzTHW8vg=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/4o0O33icHcTRboIwFADQL6qUEWZZ4gMiU3QBQYy-mVpZYUCvcIsV_9BP2N-YeB7O_7PU-opfltWUzkQCyKYYsOgFKF0oPRHQWrLniESg5fvzuv0pzHiOo3Tgo1fLofZPW90YyKcddbvwgqTCaNmp6HyJ2PKbci9FAEYWsaO3nr0O1Gf1CBw33P9uyNrOdIKbhI3VMRsBTwvDd6GMPwDbwHhlGrf3leRz1h_zOyNuIqZZ9ffIVwd2kzNjU0pJ-V4Q9QJR6UXh"
+    },
+    {
+      "position": 11,
+      "title": "Fremont Troll",
+      "place_id": "ChIJvYSnKAEVkFQR35lxzvEE250",
+      "data_id": "0x5490150128a784bd:0x9ddb04f1ce7199df",
+      "data_cid": "11374690720451500511",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x5490150128a784bd%3A0x9ddb04f1ce7199df&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x5490150128a784bd%3A0x9ddb04f1ce7199df&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.6510628,
+        "longitude": -122.3474988
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJvYSnKAEVkFQR35lxzvEE250",
+      "provider_id": "/m/02mwlh",
+      "rating": 4.5,
+      "reviews": 11237,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Sculpture"
+      ],
+      "address": "North 36th Street, Troll Ave N, Seattle, WA 98103",
+      "country": "United States",
+      "open_state": "Open 24 hours",
+      "hours": "Open 24 hours",
+      "operating_hours": {
+        "tuesday": "Open 24 hours",
+        "wednesday": "Open 24 hours",
+        "thursday": "Open 24 hours",
+        "friday": "Open 24 hours",
+        "saturday": "Open 24 hours",
+        "sunday": "Open 24 hours",
+        "monday": "Open 24 hours"
+      },
+      "website": "https://seattlefremonttroll.com/en",
+      "description": "Colossal public sculpture under a bridge. Troll Under the Bridge is an interactive, 6.5-ton, mixed media statue made in 1990 by local artists.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLeAM2PMnpJdUEeKa-jriQyKfmFbTzrI0uWK6hBb-W_wQaY7pMtZMxg9QKhs2wOc6-p5FjoislBXeEEzy9qmbsZpMkmhHhBqylXSNUXUEblVBkh92gpKI3EvvF1yu2ECSEb9Gsrw=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/BchslnicHcRRTsMgGADgE7F2XZypiQ_FUJ2I2sy6bi9LQYStUBg_Xe0uuDN4GxO_h-_3qmP0cJckRi9myjll5AAyCNdH2ceZcDZRoQVAApKiwJ19kQXL3lnvn79qImmLjuFQTfTblvzjElbpsKFLjTna7Meq3d56FnfsR-UV1ZCNb2KJ_E15dAcwuJGEXKb8ZDnsPOusftL4NJlm_Vo3NeHmE3c6z5SnqwU5n8v5NGTkYU14_ghhvB_naZoi_b9A_R_xNkYt"
+    },
+    {
+      "position": 12,
+      "title": "Volunteer Park",
+      "place_id": "ChIJ3TTM_CcVkFQRtMStux6Hvyw",
+      "data_id": "0x54901527fccc34dd:0x2cbf871ebbadc4b4",
+      "data_cid": "3224444424288060596",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54901527fccc34dd%3A0x2cbf871ebbadc4b4&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54901527fccc34dd%3A0x2cbf871ebbadc4b4&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.6310836,
+        "longitude": -122.31637939999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJ3TTM_CcVkFQRtMStux6Hvyw",
+      "provider_id": "/m/0332fq",
+      "rating": 4.8,
+      "reviews": 5667,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Park",
+        "City park"
+      ],
+      "address": "1247 15th Ave E, Seattle, WA 98112",
+      "country": "United States",
+      "open_state": "Open · Closes 10 PM",
+      "hours": "Open · Closes 10 PM",
+      "operating_hours": {
+        "tuesday": "6 AM–10 PM",
+        "wednesday": "6 AM–10 PM",
+        "thursday": "6 AM–10 PM",
+        "friday": "6 AM–10 PM",
+        "saturday": "6 AM–10 PM",
+        "sunday": "6 AM–10 PM",
+        "monday": "6 AM–10 PM"
+      },
+      "phone": "(206) 684-4075",
+      "website": "http://www.seattle.gov/parks/find/parks/volunteer-park",
+      "description": "City landmark with conservatory & museum. Designated landmark includes a conservatory, a children's play area & the Seattle Asian Art Museum.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible parking lot"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLdses4vdsBPiz1JWpuDG9Kw85vDBMqDKV4RfaC13k3PKNiqFWShPmW_iORy5mAGcUkuX83zznjdmLk9WewbobrYpvsN0q7xWLHQ2IOWNmscqmdrgXO467xCW10gTxAm6IoIDBUtCQ=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/yJEBH3icHcRZcoIwGADgEyFBFpcZH1imloKAVI196mhIA2II8IdFbtgjeBtn_B6-538uZQ1rVb3n-owJwe60A9oSUUlayRkRXGXtBUAhoNq2U_IwAwpGn4GTFJP2hevO266CYWn2nrNrvOBkpH8XV9NLPQmiovnA33nC8W8Rpw-T21tyLLvzUp-m6pbxsFxhOlzFtf2pe4hQsxhx-Lmf-zGOOJCGZy07x4a1GF2sIXYYbW75wveco3T3m0FDCCn5e6JUL1trRjA"
+    },
+    {
+      "position": 13,
+      "title": "Waterfront Park",
+      "place_id": "ChIJL7yqjK1qkFQRDj6HS3N-GiA",
+      "data_id": "0x54906aad8caabc2f:0x201a7e734b873e0e",
+      "data_cid": "2313300392261664270",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54906aad8caabc2f%3A0x201a7e734b873e0e&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54906aad8caabc2f%3A0x201a7e734b873e0e&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.60704,
+        "longitude": -122.34182759999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJL7yqjK1qkFQRDj6HS3N-GiA",
+      "provider_id": "/m/04q1xjs",
+      "rating": 4.6,
+      "reviews": 3002,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Park",
+        "City park"
+      ],
+      "address": "1401 Alaskan Wy, Seattle, WA 98101",
+      "country": "United States",
+      "open_state": "Open · Closes 10 PM",
+      "hours": "Open · Closes 10 PM",
+      "operating_hours": {
+        "tuesday": "6 AM–10 PM",
+        "wednesday": "6 AM–10 PM",
+        "thursday": "6 AM–10 PM",
+        "friday": "6 AM–10 PM",
+        "saturday": "6 AM–10 PM",
+        "sunday": "6 AM–10 PM",
+        "monday": "6 AM–10 PM"
+      },
+      "phone": "(206) 684-4075",
+      "website": "http://www.seattle.gov/parks/find/parks/waterfront-park",
+      "description": "Sweeping views, sculptures & a boardwalk. Public park with a boardwalk & a pair of sculptures, plus views of the skyline & ships in drydock.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLeZ8d6JGORO6ZLnSlxwUsbWa34qgEdVhklZHveL5uciPfdf3FUypbH1jUzbrk0S264Haqv5AeR8CZFegEr6W-hickkIth6w9s3zLAQamijY5tCVDTODNjWiVT_Zxw6a-D-Oq80v=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/kCBxmnicHcTbDoIgAADQLyIpk1lbD5aVNZfd1MVLQyRQvKSQVj_YN_Q3bZ2H8_0Ire9qahiFMAe8rnnBHoq1tK40q_SA1qXBW6IUoMpwnLksfYbtFG3XwTFA2K9OxbMPVRITc9zwZRoJWWCvY771oNn-lt7MVfi6J94wD99JK-FphMYeaTrLYUd7gVeML1sUA5FRKTdaoH6izLfvHEiZ5RdLLyL3HLi7PM6i8xU_e0SAC4LGht2sH0IIgfhPQfUDuAVFIQ"
+    },
+    {
+      "position": 14,
+      "title": "Seattle Center",
+      "place_id": "ChIJsQLp1UUVkFQRUpflIwS6nYA",
+      "data_id": "0x54901545d5e902b1:0x809dba0423e59752",
+      "data_cid": "9267768135143233362",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54901545d5e902b1%3A0x809dba0423e59752&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54901545d5e902b1%3A0x809dba0423e59752&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.620597599999996,
+        "longitude": -122.3505055
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJsQLp1UUVkFQRUpflIwS6nYA",
+      "provider_id": "/m/0243mk",
+      "rating": 4.6,
+      "reviews": 48195,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Amphitheater",
+        "Concert hall",
+        "Historical landmark",
+        "Event venue"
+      ],
+      "address": "305 Harrison St, Seattle, WA 98109",
+      "country": "United States",
+      "phone": "(206) 684-7200",
+      "website": "https://www.seattlecenter.com/",
+      "description": "Giant complex housing the Space Needle. Huge community events complex with museums, theaters, restaurants & shops, plus the Space Needle.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom",
+            "Wheelchair accessible seating"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLdLk2YsP8P1F5JfHp8x_zwVWJSngATUFNW3cP2f4gpDaErYtoAcOsUejFsqp8of8fyZLqxJyjuaGZeycKiB6_0Y_xAcfMOYpc9uWahPDVjfT3NJHYtUG0rUq-aeGwu6rl8-hA7o=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/DSJZRXicHcTdboIwGADQJ6pU2Vy3ZBc1DgxjSjKR1BvSfPZHRFraEmAvuGfY25jsXJy_Xx2C9W9R1Op4oYxRrRi8cGC6ILqwAHOPlOPeI_ARpZvbPb_ktxXzBSmWyXMmd5ZM9c94qrLvTtFjmeyrGIqVfFJ2yz8cC4bCwZeiSXxviZFEzue8n7K5GXh6FjN8XjfrGrN6oiC_DszC61BxXWxPjTzG-2zHQpliV_aIi3Qc1q4lSNMX8z4uMcZI_w-oewDY2EXl"
+    },
+    {
+      "position": 15,
+      "title": "Beneath the Streets",
+      "place_id": "ChIJibaRDLBqkFQRfu7LzHZRVas",
+      "data_id": "0x54906ab00c91b689:0xab555176cccbee7e",
+      "data_cid": "12345863524189990526",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54906ab00c91b689%3A0xab555176cccbee7e&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54906ab00c91b689%3A0xab555176cccbee7e&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.6028497,
+        "longitude": -122.33409309999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJibaRDLBqkFQRfu7LzHZRVas",
+      "provider_id": "/g/1jglwhm2m",
+      "rating": 4.6,
+      "reviews": 2390,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction"
+      ],
+      "address": "102 Cherry St, Seattle, WA 98104",
+      "country": "United States",
+      "open_state": "Opens soon · 10:30 AM",
+      "hours": "Opens soon · 10:30 AM",
+      "operating_hours": {
+        "tuesday": "10:30 AM–4:30 PM",
+        "wednesday": "10:30 AM–4:30 PM",
+        "thursday": "10:30 AM–4:30 PM",
+        "friday": "10:30 AM–6:30 PM",
+        "saturday": "10:30 AM–6:30 PM",
+        "sunday": "10:30 AM–6:30 PM",
+        "monday": "10:30 AM–5 PM"
+      },
+      "phone": "(206) 624-1237",
+      "website": "http://www.beneath-the-streets.com/",
+      "description": "Tours of Seattle's underground city. The historic underground passageways of Seattle’s original neighborhood, Pioneer Square.",
+      "unsupported_extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLdklOsqgghOrZlLJR2CwlNtJgYKUzgNL2YLBmLVhAFp7qrb3vI1s5m5JLJ6sQ3wlGTi1WAlPDQE2qJRqTdqy9jnzp2O2heOaDowPNwxtUd6r7WXSbs92Ss8aDOWuqi6oEYpqlc=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/93v243icHcTdboIwGADQJ0KgRFCTXeBwi7Wh_g7xDgpp1UJpv7puPqDv4NuYeC7O8yGsHWDm-1JEI64Ul-0NWsNUb9vejpjqfG4qAI-Bn6bza0eaq6SgORfUnCTBW_TpZG4xL1eHO88JKsm8Iz8i_RoSberodxnCuBtjgmPYRE5-789hkcp1tlkgjbd63-j_6aW_D4gi0dIqU26duz97aGKTFMddDVO0g0mV0eKmz7FalIOW7MOFQRB44j3z-hekrEXF"
+    },
+    {
+      "position": 16,
+      "title": "Seattle Public Library - Central Library",
+      "place_id": "ChIJ55fLWVtBkFQR0v31eadEoLM",
+      "data_id": "0x5490415b59cb97e7:0xb3a044a779f5fdd2",
+      "data_cid": "12943420815159197138",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x5490415b59cb97e7%3A0xb3a044a779f5fdd2&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x5490415b59cb97e7%3A0xb3a044a779f5fdd2&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.6067659,
+        "longitude": -122.3326438
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJ55fLWVtBkFQR0v31eadEoLM",
+      "provider_id": "/m/030xr8",
+      "rating": 4.6,
+      "reviews": 2372,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Library",
+        "Public library"
+      ],
+      "address": "1000 4th Ave, Seattle, WA 98104",
+      "country": "United States",
+      "open_state": "Open · Closes 8 PM",
+      "hours": "Open · Closes 8 PM",
+      "operating_hours": {
+        "tuesday": "10 AM–8 PM",
+        "wednesday": "10 AM–8 PM",
+        "thursday": "10 AM–8 PM",
+        "friday": "10 AM–6 PM",
+        "saturday": "10 AM–6 PM",
+        "sunday": "10 AM–6 PM",
+        "monday": "10 AM–6 PM"
+      },
+      "phone": "(206) 386-4636",
+      "website": "https://www.spl.org/hours-and-locations/central-library",
+      "description": "Striking, modern information repository. Dramatic, view-filled facility lending books, films & music, plus numerous public computers.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLedpEPdg6ggzLBJdXjIrzfprs_D9PCD157vAV6Kx9Hdn_YGgNhcQZj4uznVyJB3_IXydMeKcjNKvkz6-zuiLIHv-O4YcRnze4ykDKV5pMgeN3Q8YKEiZo3fUKsTyA1oJCZCsMDC=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/YoukZnicHcRJDoIwAADAF1UgLIqJBxajUMAlSoALMW0tgrSEAko_6Bv8jYlzmO-nGoZOrBXlWekLyjl9klGQHnE2EDYsEG8V2t-EAEgojuM2bURwtz1ialEqIzfEWR308t71ovTto-dr5nJyUgu-7T1mZb6jSYVORW2MkqVz6OplkM04JhDVCZwaaQE5PqJgP4GDkaMzk8SYGx-mZhdTkuinVQ63j4Lr9ysUl9nReOgVnoh9b_PSVFUF1X8E2A_fHUVk"
+    },
+    {
+      "position": 17,
+      "title": "Pier 55",
+      "place_id": "ChIJicF6GK5qkFQRD9rCmPWmqwg",
+      "data_id": "0x54906aae187ac189:0x8aba6f598c2da0f",
+      "data_cid": "624776547081050639",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54906aae187ac189%3A0x8aba6f598c2da0f&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54906aae187ac189%3A0x8aba6f598c2da0f&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.604746999999996,
+        "longitude": -122.339716
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJicF6GK5qkFQRD9rCmPWmqwg",
+      "provider_id": "/m/0gwynz0",
+      "rating": 4.6,
+      "reviews": 4959,
+      "unclaimed_listing": true,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction"
+      ],
+      "address": "1101 Alaskan Wy, Seattle, WA 98101",
+      "country": "United States",
+      "open_state": "Open · Closes 5 PM",
+      "hours": "Open · Closes 5 PM",
+      "operating_hours": {
+        "tuesday": "10 AM–5 PM",
+        "wednesday": "10 AM–5 PM",
+        "thursday": "10 AM–5 PM",
+        "friday": "10 AM–5 PM",
+        "saturday": "Closed",
+        "sunday": "Closed",
+        "monday": "10 AM–5 PM"
+      },
+      "phone": "(206) 623-1445",
+      "website": "https://www.argosycruises.com/parking-directions/",
+      "description": "Waterfront Seattle terminal & pier. Pier renumbered from World War Two & currently known as the point for Argosy Cruises terminal.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLeqpV3q_2V4DrQduuWM2NXmjzV7e3CpquxBL01kzBXOOde0ZyIClGuBx9cUSozkdt4-aiw-j9J-7v9Fzbf9liBm7-v43UsNX5RyS44E-EKXckh6v4b-mW5qUDhYkV_rWpjcdltgSw=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/W0O7iHicHcTdboIwGADQJ_qkSh3BxAuLbtnmNEr42W6Mlo5KWwq0BeUNfQTfZsnOxXk-uLWNWXie5P6k1LqUzBnWUV1bVtsJ1coru7MxQI23WhGhtqxtUr89zVK87g6Fc9nXbJerakwD5kdN625ki6ZiJPl-XzD0c3-P5Jsjt5AmsR5FYTGcrwNU4QcEffg6Xn5DeSUqgB77idnl8-M9xngDm8-cCv7S4wuobN4ma_4t0lOXNRUtpC3jYTlMEULA_6dQ_wEunkXr"
+    },
+    {
+      "position": 18,
+      "title": "Argosy Cruises - Seattle Waterfront",
+      "place_id": "ChIJYf8WJK5qkFQRMCUJj7i3nHk",
+      "data_id": "0x54906aae2416ff61:0x799cb7b88f092530",
+      "data_cid": "8763080978257749296",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54906aae2416ff61%3A0x799cb7b88f092530&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54906aae2416ff61%3A0x799cb7b88f092530&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.604884,
+        "longitude": -122.3399759
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJYf8WJK5qkFQRMCUJj7i3nHk",
+      "provider_id": "/g/1tj1m6d5",
+      "rating": 4.7,
+      "reviews": 9360,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Event venue",
+        "Sightseeing tour agency",
+        "Tour agency",
+        "Wedding venue"
+      ],
+      "address": "1101 Alaskan Wy Pier 55, #201, Seattle, WA 98101",
+      "country": "United States",
+      "open_state": "Open · Closes 5:25 PM",
+      "hours": "Open · Closes 5:25 PM",
+      "operating_hours": {
+        "tuesday": "10 AM–5:25 PM",
+        "wednesday": "10 AM–5:25 PM",
+        "thursday": "10 AM–5:25 PM",
+        "friday": "10 AM–5:25 PM",
+        "saturday": "10 AM–5:25 PM",
+        "sunday": "10 AM–5:25 PM",
+        "monday": "10 AM–5:25 PM"
+      },
+      "phone": "(206) 623-1445",
+      "website": "https://www.argosycruises.com/?utm_source=gbp&utm_medium=organic&utm_campaign=gbp_listing",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot",
+            "Wheelchair accessible restroom",
+            "Wheelchair accessible seating"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLcfv8I8njaBpHJ-d7XtYAnoz5vAbEgAmxmzEb-WeTN_hxk1as2uasGpKZx0vBOIk-5iPmOzm-bD44Jz2SspzYw6C4ByyV1Hw8Sxy4CiyEzWqxh4ZMtDSWeRq8YZVUEkgSn2vjNFEqkVP_Q=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/gao2aHicHcRLUsIwAADQE4V-DNhxxkUKkY8KSLW13TBtjAmEJC0JbZpDuvc2zvgW7_eHW9uahyC48LsJ05pd6M3QK9HKUmUnRMuAXWtjADEBQqmQL-S7T9aJOtdpu9qAr_tPWyKl_bRHDWZIOulxAwr6vj1yJ6LaxLfaLNvnyoV9ulsLMD3t5c5L0Cwg3Pg4M60vh9kcpuOYR6shydwI56cR-6JzHFavdpEV9NAlZZV_YMEyFffn7RPuRL4_vj0OURiGgP9PgPoD7_9IiQ"
+    },
+    {
+      "position": 19,
+      "title": "Sky View Observatory - Columbia Center",
+      "place_id": "ChIJi-OPx7BqkFQR9TDCUWqViHc",
+      "data_id": "0x54906ab0c78fe38b:0x7788956a51c230f5",
+      "data_cid": "8613298571216826613",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54906ab0c78fe38b%3A0x7788956a51c230f5&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54906ab0c78fe38b%3A0x7788956a51c230f5&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.604363899999996,
+        "longitude": -122.3310111
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJi-OPx7BqkFQR9TDCUWqViHc",
+      "provider_id": "/g/12vtl8jkf",
+      "rating": 4.7,
+      "reviews": 3921,
+      "type": "Tourist attraction",
+      "types": [
+        "Tourist attraction",
+        "Observatory"
+      ],
+      "address": "700 4th Ave, Seattle, WA 98104",
+      "country": "United States",
+      "open_state": "Closed · Opens 11 AM Thu",
+      "hours": "Closed · Opens 11 AM Thu",
+      "operating_hours": {
+        "tuesday": "Closed",
+        "wednesday": "Closed",
+        "thursday": "11 AM–8 PM",
+        "friday": "11 AM–8 PM",
+        "saturday": "11 AM–8 PM",
+        "sunday": "11 AM–8 PM",
+        "monday": "Closed"
+      },
+      "phone": "(206) 386-5564",
+      "website": "http://skyviewobservatory.com/",
+      "description": "Scenic views & a cafe on the 73rd floor. 73rd-floor observatory with sweeping city & mountain views, plus a cafe for light fare, beer & wine.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible parking lot"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLfLntUU4tQP2bzd7rMHw9KvG1irTcpy5-tGgbum_YLsLC74oOnbpCIbQZXmYjZyBnlFnQKFYIW7ubUYZNpnwRTg49UlpR5wSKJaJveE1rCRsf_pppOMWv7Yb7D0Cm63atcQ6xQP=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/2uzItXicHcRJDoIwAADAFyGgaKOJB0VxAZeiRMuF0IpFpUvaAuoHfYO_MXEO8_2Uxkg9su2q7HWoELQqal0oIrgpuOkQwWyqcq0tou3JZPpg0TXiJkk8A_dd_L4AtVm2w7BZuDd1JPLVt8yC4pplKNKRDzyx41j6KwzTM0P39DXlVcBhGKDVCdQ4QelW8jY-Um-YVDLut4dwna-bYu4qP9bXTEq525wagDCYOT4b9HJD4OAJ9-PWdRzHKv8Ti_8A-ZdF4Q"
+    },
+    {
+      "position": 20,
+      "title": "Klondike Gold Rush National Historical Park",
+      "place_id": "ChIJBbqpNLtqkFQRyLNYioGRcF8",
+      "data_id": "0x54906abb34a9ba05:0x5f7091818a58b3c8",
+      "data_cid": "6877156616552625096",
+      "reviews_link": "https://serpapi.com/search.json?data_id=0x54906abb34a9ba05%3A0x5f7091818a58b3c8&engine=google_maps_reviews&hl=en",
+      "photos_link": "https://serpapi.com/search.json?data_id=0x54906abb34a9ba05%3A0x5f7091818a58b3c8&engine=google_maps_photos&hl=en",
+      "gps_coordinates": {
+        "latitude": 47.5993238,
+        "longitude": -122.33177579999999
+      },
+      "place_id_search": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&place_id=ChIJBbqpNLtqkFQRyLNYioGRcF8",
+      "provider_id": "/g/1tp8zrfl",
+      "rating": 4.7,
+      "reviews": 1654,
+      "type": "Historical place museum",
+      "types": [
+        "Historical place museum",
+        "Historical landmark"
+      ],
+      "address": "319 2nd Ave S, Seattle, WA 98104",
+      "country": "United States",
+      "open_state": "Closed · Opens 10 AM Wed",
+      "hours": "Closed · Opens 10 AM Wed",
+      "operating_hours": {
+        "tuesday": "Closed",
+        "wednesday": "10 AM–5 PM",
+        "thursday": "10 AM–5 PM",
+        "friday": "10 AM–5 PM",
+        "saturday": "10 AM–5 PM",
+        "sunday": "10 AM–5 PM",
+        "monday": "Closed"
+      },
+      "phone": "(206) 220-4240",
+      "website": "http://www.nps.gov/klse/index.htm",
+      "description": "Explores Seattle's role in the gold rush. Museum covering Seattle's involvement in the 1890s Klondike gold rush & related local history.",
+      "extensions": [
+        {
+          "accessibility": [
+            "Assisted listening devices",
+            "Wheelchair accessible entrance",
+            "Wheelchair accessible restroom",
+            "Wheelchair accessible seating"
+          ]
+        }
+      ],
+      "unsupported_extensions": [
+        {
+          "accessibility": [
+            "Assistive hearing loop",
+            "Wheelchair accessible parking lot"
+          ]
+        }
+      ],
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLdgVlwWImsuLG5aTTY78QIC0J5TjV74Xd-ih3jLBw5BU0vclJB5HFYhKgSl3GKDublt-1wyWvCZp0OU1nntV9sRIbqVYQ9_OgGEnZb4tD9ZLWrejmhSmnd0xeZTNw6h66-BKjae=w1000-h1000-c-n",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/oQpmnHicHcRdDoIgAADgE5E407Kth-jHTFerTNOXpsggAyzBqBN2hm7T1vfwfT9M67uaWBZnzoC2LeWkV6TDrdRE6gFuhUW7UimAlTWboZuIa5pyk4VC9XHglkmSj8b7cA43btKko-G5BlfmNDEyLjrBJ-Yb5K5XOYvokTtBtOgrroFt3tlzXtzh7mRLqVNfHcLqkeZ7_7KjwVIW1VAv_CLOOtIIdhSyhi9SJFvjMc8DKGpKMjU2hBCw_xjIHznfRE4"
+    }
+  ],
+  "serpapi_pagination": {
+    "next": "https://serpapi.com/search.json?engine=google_maps&google_domain=google.com&hl=en&ll=%4040.7455096%2C-74.0083012%2C14z&q=seattle+things+to+do&start=20&type=search"
+  }
+}

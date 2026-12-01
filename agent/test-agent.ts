@@ -118,7 +118,7 @@ async function main() {
   await runAgent([{ role: "user", content: "hi" }], undefined, { llm: spy as never });
   check(
     "the agent is offered the trip tools without checkBudget and estimateTransport",
-    offered.join() === "recordRequest,lookupAirport,searchFlights,searchHotels,getWeather,presentTrips",
+    offered.join() === "recordRequest,lookupAirport,searchFlights,searchHotels,searchActivities,getWeather,presentTrips",
     offered.join(),
   );
 

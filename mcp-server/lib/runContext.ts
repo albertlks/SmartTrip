@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
+import type { ActivityRecord } from "./activityProviders";
 import type { HotelRecord } from "./data";
 import type { FlightRecord } from "./flightProviders";
 import type { Trip } from "./trips";
 
-/** A full search result saved for this run. Activities join this union in a later issue. */
-export type StoredResult = FlightRecord | HotelRecord;
+/** A full search result saved for this run. */
+export type StoredResult = FlightRecord | HotelRecord | ActivityRecord;
 
 /**
  * State shared by the tools of one agent run: one per run in the web app and CLI,
