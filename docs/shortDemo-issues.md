@@ -4,6 +4,48 @@ What was done for the short demo (M3, from Issue 036), why, and what was tricky.
 Each issue is one branch (`issue-0NN`); the branches are stacked, each started from the previous one, so they merge
 in order.
 
+## Overall summary
+
+The short demo covers Issues 036 to 046 (11 issues), plus two fixes after 046, done between 2026-11-30 and
+2026-12-01. It answers the professor's three asks from demo 2 as follows.
+
+**New tools.**
+- `priceInsights` (042, 043): Google Flights' verdict on fares for the trip's dates ("Typical price for these dates,
+  usually $320–$580 per person, round trip"), kept from searches already made, so it costs no extra search.
+- `validateItinerary` (044): a deterministic check of every plan against the request before any trip is shown. It
+  lists every problem with a fix hint in one error, and catches what slipped through before: a hotel priced for 1
+  guest on a 4-person trip, a flight from the wrong city, an activity from another city.
+- `searchActivities` (045, 046): well-reviewed places to visit from Google Maps, ranked by review-weighted rating,
+  shown on the trip page, with a stated daily allowance in the total instead of invented ticket prices.
+
+**Better reasoning.**
+- The verifier (044) lets the agent fix all of a plan's problems in one retry.
+- An evaluation set of 10 requests (041), graded only on structured fields, measures the agent before and after the
+  reasoning work. **The baseline is not recorded yet**: the course LLM gateway was unreachable (VPN), so no "before"
+  numbers exist. It must run on the `issue-043` code with the `issue-045` evaluation cases.
+
+**Skills.** Not started. The skills loader and the over-budget-revision, activity-planning and hotel-choice skills
+come next (Issues 051 to 056).
+
+**Fixes from the M2 adversarial review** (036 to 040): live search no longer breaks after one failed disk write; saved
+runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
+are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
+
+**By the numbers.** `npm run check` went from 384 to 533 passing checks. No live SerpApi searches were spent during
+development; one Google Maps search (Seattle things to do) was captured as a fixture.
+
+**What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
+from saved flights, hotels and activities: the price badge, the "Things to do" section, the activity allowance in the
+cost, and last year's weather all appear on one trip page. Run `…0009` shows trips from a run that stopped early.
+
+**Not done, or known limits.**
+- No evaluation baseline yet (above), so no before/after table to show.
+- Skills, the over-budget revision loop, structured assumptions (048 to 057) and deployment (058 to 068) are next.
+- Weather is still fetched at the airport's coordinates, not the city centre (decided in 039).
+- Seeded runs 1 and 3 have no weather (nothing saved for those places and dates).
+- "Low" and "high" price levels, Google Maps price levels, and places with few reviews are only tested with made-up
+  data; the saved searches don't contain them.
+
 | Issue | What | Serves | Checks after |
 |---|---|---|---|
 | 036 | SerpApi keeps working after a failed usage or cache write | carry-over | 387 |
@@ -17,6 +59,7 @@ in order.
 | 044 | validateItinerary checks every plan before trips are shown | tools, reasoning | 490 |
 | 045 | searchActivities (Google Maps) and the daily activity allowance | tools | 516 |
 | 046 | Activities on the trip page and the results rows | tools | 528 |
+| fixes | Seeded Seattle weather; the evaluation stops when the model can't be reached | carry-over | 533 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
