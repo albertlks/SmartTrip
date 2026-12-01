@@ -28,6 +28,8 @@ type Seed = {
   today?: string;
   /** The seeded run this one refines (its number), continuing that conversation. */
   parent?: number;
+  /** AGENT_MAX_STEPS for this run only, to seed a run that stops early. */
+  maxSteps?: number;
 };
 
 const seedId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -353,6 +355,52 @@ async function seeds(): Promise<Seed[]> {
       ],
     },
     {
+      id: seedId(9),
+      title: "Stopped early after choosing trips: shown, marked unconfirmed",
+      message: "Just me, Honolulu to Seattle Dec 11-15, $1,500.",
+      maxSteps: 5,
+      turns: [
+        {
+          calls: [
+            {
+              name: "recordRequest",
+              args: request({
+                origin: "Honolulu",
+                destinations: ["Seattle"],
+                departDate: "2026-12-11",
+                returnDate: "2026-12-15",
+                travelers: 1,
+                budget: 1500,
+              }),
+            },
+          ],
+        },
+        {
+          calls: [
+            { name: "searchFlights", args: { origin: "HNL", destination: "SEA", departDate: "2026-12-11", returnDate: "2026-12-15" } },
+            { name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15" } },
+          ],
+        },
+        {
+          calls: [
+            {
+              name: "presentTrips",
+              args: {
+                budget: 1500,
+                travelers: 1,
+                trips: [
+                  { flightId: "f005", hotelId: "h002", reason: "Nonstop evening flight and a walkable inn by Pike Place." },
+                  { flightId: "f007", hotelId: "h003", reason: "Cheapest fare and a hostel room; long layovers." },
+                ],
+              },
+            },
+          ],
+        },
+        // Keeps looking for better hotels until the step limit, as a real run can (repeated: the script ends here).
+        { calls: [{ name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15", sort: "rating" } }] },
+      ],
+    },
+    {
       id: seedId(6),
       title: "Error: the LLM gateway is unreachable",
       message: "Honolulu to Los Angeles Dec 11-15, one traveler, $1,500.",
@@ -376,7 +424,15 @@ async function seed(s: Seed): Promise<string> {
   process.env.FLIGHT_PROVIDER = s.flights ?? "mock";
   process.env.HOTEL_PROVIDER = s.hotels ?? "mock";
   const llm = s.turns === "unreachable" ? unreachableLlm : fakeLlm(s.turns);
-  const text = await new Response(runStream(await prepareRun({ message: s.message, parentRunId: s.parent ? seedId(s.parent) : undefined }), { llm, today: s.today })).text();
+  const steps = process.env.AGENT_MAX_STEPS;
+  if (s.maxSteps) process.env.AGENT_MAX_STEPS = String(s.maxSteps);
+  let text: string;
+  try {
+    text = await new Response(runStream(await prepareRun({ message: s.message, parentRunId: s.parent ? seedId(s.parent) : undefined }), { llm, today: s.today })).text();
+  } finally {
+    if (steps === undefined) delete process.env.AGENT_MAX_STEPS;
+    else process.env.AGENT_MAX_STEPS = steps;
+  }
   const events = text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as RunEvent);
   const first = events[0];
   const last = events.at(-1);

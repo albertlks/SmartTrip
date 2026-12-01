@@ -9,7 +9,7 @@ import { editMessage, editStart, parseEdit, toChips } from "./requestChips";
 import { ago, freshness, traceSource, weatherFreshness } from "./freshness";
 import { iconFor, weatherHint, weatherView } from "./weatherView";
 import { assumptions, costLines, returnMode, returnPriceLabel, traceArgs, traceSummary } from "./tripDetail";
-import { toRowView, type PublicRun, type PublicTrip } from "./tripRow";
+import { shownTrips, toRowView, type PublicRun, type PublicTrip } from "./tripRow";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -234,6 +234,17 @@ same("invalid arguments are shown as sent", traceArgs({ ...entry("x", ""), args:
 same("the return at the included fare is included", returnPriceLabel({ price: 421 }, 421), { text: "Included in your total", included: true });
 same("a dearer return shows the extra per person", returnPriceLabel({ price: 472 }, 421), { text: "+$51 per person", included: false });
 same("a cheaper return says so", returnPriceLabel({ price: 400 }, 421), { text: "$21 less per person", included: false });
+
+// ---- which trips a run shows (adversarial review #8) ----
+const shown = (status: PublicRun["status"], trips: PublicTrip[] | null) => {
+  const { trips: list, unconfirmed } = shownTrips({ status, trips });
+  return { count: list.length, unconfirmed };
+};
+same("a finished run shows its trips", shown("done", [redEye]), { count: 1, unconfirmed: false });
+same("a run that stopped early after choosing trips shows them, unconfirmed", shown("stopped_early", [redEye]), { count: 1, unconfirmed: true });
+same("a run that stopped early without trips shows none", shown("stopped_early", null), { count: 0, unconfirmed: false });
+same("a failed run shows no trips", shown("error", [redEye]), { count: 0, unconfirmed: false });
+same("a run waiting for an answer shows no trips", shown("needs_input", [redEye]), { count: 0, unconfirmed: false });
 
 const runFor = (returns: PublicRun["returns"]) => ({ returns }) as PublicRun;
 same("sample and fixture flights load their returns on open", returnMode(runFor(undefined), redEye), "auto");

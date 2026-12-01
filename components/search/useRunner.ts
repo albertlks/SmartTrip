@@ -41,7 +41,8 @@ export function useRunner({ beforeNavigate }: { beforeNavigate?: (runId: string)
       const final = await startRun(message, parentRunId, (event) =>
         setPhase((p) => (p.kind === "running" ? { ...p, events: [...p.events, event] } : p)),
       );
-      if (final.type === "done") {
+      // A run that stopped early still has a results page: its trips (marked unconfirmed), or why there are none.
+      if (final.type === "done" || final.type === "stopped_early") {
         await beforeNavigate?.(final.runId);
         // Stays "running" until the results page replaces this one; the cleanup above resets it once hidden.
         navigatedAway.current = true;
@@ -49,8 +50,6 @@ export function useRunner({ beforeNavigate }: { beforeNavigate?: (runId: string)
       } else if (final.type === "needs_input") {
         setQuestion({ text: final.question, runId: final.runId });
         setPhase({ kind: "idle" });
-      } else if (final.type === "stopped_early") {
-        setPhase({ kind: "error", message: "The search stopped before it finished. Try a simpler request, or try again." });
       } else if (final.type === "error") {
         setPhase({ kind: "error", message: final.message });
       }

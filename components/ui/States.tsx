@@ -14,6 +14,16 @@ export function EmptyState({ title, children, action, className }: StateProps) {
   );
 }
 
+/** A caution shown above content that is still usable, such as trips from a search that didn't finish. */
+export function WarningNote({ title, children, className }: Omit<StateProps, "action">) {
+  return (
+    <div role="status" className={cx("rounded-lg border border-warning/40 bg-warning-soft px-5 py-4", className)}>
+      <p className="text-sm font-semibold text-warning">{title}</p>
+      {children && <div className="mt-1 text-sm text-ink">{children}</div>}
+    </div>
+  );
+}
+
 /** A readable error with what to do next. Announced to screen readers when it appears. */
 export function ErrorState({ title, children, action, className }: StateProps) {
   return (

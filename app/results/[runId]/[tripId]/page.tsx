@@ -14,9 +14,10 @@ import { AgentTrace, Assumptions, CostBreakdown, HotelCard } from "@/components/
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { WarningNote } from "@/components/ui/States";
 import { formatDay, formatDayRange, formatMoney, plural } from "@/lib/format";
 import { returnMode } from "@/lib/tripDetail";
-import { budgetLabel, placeName } from "@/lib/tripRow";
+import { budgetLabel, placeName, shownTrips } from "@/lib/tripRow";
 
 export const metadata: Metadata = { title: "Trip details" };
 
@@ -39,10 +40,11 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
   await connection();
   const now = new Date().getTime();
   const saved = await getRun(runId);
-  const trip = saved?.trips?.find((t) => t.tripId === tripId);
-  if (!saved || !trip || saved.status !== "done") notFound();
+  if (!saved) notFound();
   const run = publicRun(saved);
-  const shown = run.trips!.find((t) => t.tripId === tripId)!;
+  const { trips, unconfirmed } = shownTrips(run);
+  const shown = trips.find((t) => t.tripId === tripId);
+  if (!shown) notFound();
   const place = placeName(shown, (await getAirport(shown.destination))?.city);
   const budget = budgetLabel(shown.withinBudget, shown.totals.difference);
   const returnDate = shown.flight.returnDate ?? run.request?.returnDate ?? shown.hotel.checkOut;
@@ -71,6 +73,11 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
         </div>
       </div>
       <p className="mt-3 text-sm text-ink">{shown.reason}</p>
+      {unconfirmed && (
+        <WarningNote title="From a search that stopped before it finished" className="mt-4">
+          The total is computed from real search results, but the search may not have finished comparing options.
+        </WarningNote>
+      )}
 
       {/* minmax(0, 1fr): the weather cards scroll inside their section instead of widening the page. */}
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">

@@ -10,8 +10,9 @@ import { RunStatusView } from "@/components/results/RunStatusView";
 import { TripRow, TripRowSkeleton } from "@/components/results/TripRow";
 import { buttonClass } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { WarningNote } from "@/components/ui/States";
 import { plural } from "@/lib/format";
-import { toRowView } from "@/lib/tripRow";
+import { shownTrips, toRowView } from "@/lib/tripRow";
 
 export const metadata: Metadata = { title: "Your trips" };
 
@@ -24,7 +25,7 @@ async function Results({ params }: { params: PageProps<"/results/[runId]">["para
   const saved = await getRun(runId);
   if (!saved) notFound();
   const run = publicRun(saved);
-  const trips = run.status === "done" ? (run.trips ?? []) : [];
+  const { trips, unconfirmed } = shownTrips(run);
   // Row headings name the destination city, not the hotel's suburb.
   const cities = new Map(
     await Promise.all(trips.map(async (t) => [t.destination, (await getAirport(t.destination))?.city] as const)),
@@ -33,6 +34,12 @@ async function Results({ params }: { params: PageProps<"/results/[runId]">["para
   const body =
     trips.length > 0 ? (
       <>
+        {unconfirmed && (
+          <WarningNote title="This search stopped before it finished" className="mt-6">
+            These are the trips it had chosen so far. Every total is still computed from real search results, but it may
+            not have finished comparing options. Refine the search or start a new one to try again.
+          </WarningNote>
+        )}
         <p className="mt-6 text-sm text-muted">
           {plural(trips.length, "package")}, best match first. Totals include round-trip flights for every traveler, the
           hotel, and rides between the airport and the hotel.

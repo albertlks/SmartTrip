@@ -166,6 +166,23 @@ async function main() {
     JSON.stringify(tail),
   );
 
+  // ---- a run that runs out of steps after presentTrips keeps its trips (adversarial review #8) ----
+  // The script's last turn keeps searching, and fakeLlm repeats it, so the run hits the step limit.
+  const keepsSearching: FakeTurn[] = [
+    ...planTurns.slice(0, 3),
+    { calls: [{ name: "searchHotels", args: { destination: "SEA", checkIn: "2027-12-11", checkOut: "2027-12-15", sort: "rating" } }] },
+  ];
+  process.env.AGENT_MAX_STEPS = "5";
+  const capped = await readEvents(runStream(await prepareRun({ message: "Honolulu to Seattle, $1,600" }), { llm: fakeLlm(keepsSearching) }));
+  delete process.env.AGENT_MAX_STEPS;
+  clearRunMemory();
+  const cappedRun = await getRun((capped[0] as { runId: string }).runId);
+  check(
+    "a run that hits the step limit after presentTrips is saved as stopped_early with its trips",
+    capped.at(-1)?.type === "stopped_early" && cappedRun?.status === "stopped_early" && cappedRun.trips?.length === 1,
+    `${capped.at(-1)?.type}, ${cappedRun?.status}, ${cappedRun?.trips?.length} trips`,
+  );
+
   // ---- a failing LLM ends with a readable error, and the run is still saved ----
   const broken = { chat: { completions: { create: async () => { throw new TypeError("boom at line 12"); } } } };
   const originalError = console.error;

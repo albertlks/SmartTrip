@@ -49,6 +49,17 @@ export type RowView = FlightSummary & {
   reason: string;
 };
 
+/**
+ * The trips a run's pages show: a finished run's trips, or the trips a run that ran out of steps had already chosen
+ * with presentTrips (unconfirmed: the server priced them, but the agent didn't finish comparing). Nothing otherwise.
+ */
+export function shownTrips(run: Pick<PublicRun, "status" | "trips">): { trips: PublicTrip[]; unconfirmed: boolean } {
+  const trips = run.trips ?? [];
+  if (run.status === "done") return { trips, unconfirmed: false };
+  if (run.status === "stopped_early" && trips.length > 0) return { trips, unconfirmed: true };
+  return { trips: [], unconfirmed: false };
+}
+
 const unique = <T>(items: T[]) => [...new Set(items)];
 
 type SummaryFields = Pick<
