@@ -52,21 +52,32 @@ function age(ms: number): string {
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}`;
 }
 
-// Tools can run in parallel, so counter updates are chained to avoid losing a count.
-let usageUpdate: Promise<Usage> = Promise.resolve({ month: "", calls: 0 });
+const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-/** Adds one live call to data/cache/usage.json, starting over in a new month. */
-function countCall(dir: string): Promise<Usage> {
+// Tools can run in parallel, so counter updates are chained to avoid losing a count. Each update catches its own
+// errors: one rejected link would otherwise reject every later update, and with it every live search, until restart.
+let usageUpdate: Promise<Usage | null> = Promise.resolve(null);
+
+/**
+ * Adds one live call to data/cache/usage.json, starting over in a new month. Returns null when the count could not be
+ * saved: the counter is informational, so a failed write is logged and the search goes ahead.
+ */
+function countCall(dir: string): Promise<Usage | null> {
   usageUpdate = usageUpdate.then(async () => {
     const file = path.join(dir, "usage.json");
     const month = new Date().toISOString().slice(0, 7);
-    const saved = await readFile(file, "utf8")
-      .then((t) => JSON.parse(t) as Usage)
-      .catch(() => null);
-    const usage = { month, calls: (saved?.month === month ? saved.calls : 0) + 1 };
-    await mkdir(dir, { recursive: true });
-    await writeFile(file, JSON.stringify(usage));
-    return usage;
+    try {
+      const saved = await readFile(file, "utf8")
+        .then((t) => JSON.parse(t) as Usage)
+        .catch(() => null);
+      const usage = { month, calls: (saved?.month === month ? saved.calls : 0) + 1 };
+      await mkdir(dir, { recursive: true });
+      await writeFile(file, JSON.stringify(usage));
+      return usage;
+    } catch (err) {
+      log(`could not update usage.json (${errorText(err)}); this search is not counted`);
+      return null;
+    }
   });
   return usageUpdate;
 }
@@ -110,7 +121,7 @@ export async function serpapiSearch<T>(
   // Counted before the request so parallel calls can't overshoot the cap.
   ctx.serpapiCalls++;
   const usage = await countCall(dir);
-  log(`${engine} miss, calling SerpApi (run ${ctx.serpapiCalls}/${ctx.maxSerpapiCalls}, this month ${usage.calls})`);
+  log(`${engine} miss, calling SerpApi (run ${ctx.serpapiCalls}/${ctx.maxSerpapiCalls}, this month ${usage?.calls ?? "?"})`);
 
   const url = new URL("https://serpapi.com/search");
   url.search = new URLSearchParams({ engine, ...params, api_key: apiKey }).toString();
@@ -138,8 +149,13 @@ export async function serpapiSearch<T>(
     throw new SerpApiError(`${hint} (${detail}) Use the fixture provider for the demo.`);
   }
 
+  // The search is already paid for, so a failed cache write is logged and the response still returned.
   const entry: CacheEntry = { fetchedAt: Date.now(), engine, params, response: body };
-  await mkdir(dir, { recursive: true });
-  await writeFile(file, JSON.stringify(entry));
+  try {
+    await mkdir(dir, { recursive: true });
+    await writeFile(file, JSON.stringify(entry));
+  } catch (err) {
+    log(`could not save ${engine} to the cache (${errorText(err)}); the next identical search will call SerpApi again`);
+  }
   return { response: body as T, cache: "miss", fetchedAt: entry.fetchedAt };
 }

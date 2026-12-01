@@ -87,6 +87,35 @@ await Promise.all(["a", "b", "c", "d"].map((q) => serpapiSearch("google_maps", p
 const parallel = JSON.parse(await readFile(path.join(dir, "usage.json"), "utf8"));
 check("4 parallel live calls add 4 to the counter", parallel.calls === 5, JSON.stringify(parallel));
 
+// ---- failed disk writes never stop live search ----
+// A cache folder under a regular file can't be created (ENOTDIR), so both the counter and the cache write fail.
+const logs: string[] = [];
+const consoleError = console.error;
+console.error = (...args: unknown[]) => void logs.push(args.join(" "));
+const blocker = path.join(await freshCache(), "not-a-folder");
+await writeFile(blocker, "");
+process.env.SMARTTRIP_CACHE_DIR = path.join(blocker, "cache");
+let unwritable: Awaited<ReturnType<typeof serpapiSearch>> | null = null;
+const unwritableError = await errorOf(async () => {
+  unwritable = await serpapiSearch("google_flights", params("unwritable"), newRunContext());
+});
+console.error = consoleError;
+check("a search whose counter and cache writes fail still returns the response", !unwritableError && unwritable !== null, unwritableError);
+check(
+  "the failed writes are logged, without the key",
+  logs.some((l) => /could not update usage\.json/.test(l)) &&
+    logs.some((l) => /could not save google_flights to the cache/.test(l)) &&
+    logs.some((l) => /this month \?/.test(l)) &&
+    logs.every((l) => !l.includes(KEY)),
+  logs.join("\n      "),
+);
+
+const healthy = await freshCache();
+await serpapiSearch("google_flights", params("after failure 1"), newRunContext());
+await serpapiSearch("google_flights", params("after failure 2"), newRunContext());
+const recovered = JSON.parse(await readFile(path.join(healthy, "usage.json"), "utf8"));
+check("later searches still work and are counted after a failed write", recovered.calls === 2, JSON.stringify(recovered));
+
 // ---- per-run cap ----
 await freshCache();
 ctx = { ...newRunContext(), maxSerpapiCalls: 2 };
