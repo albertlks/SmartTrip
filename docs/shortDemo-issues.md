@@ -6,8 +6,8 @@ in order.
 
 ## Overall summary
 
-The short demo covers Issues 036 to 046 (11 issues), plus two fixes after 046, done between 2026-11-30 and
-2026-12-01. It answers the professor's three asks from demo 2 as follows.
+The short demo covers Issues 036 to 047 (12 issues), plus fixes after 046, done between 2026-11-30 and
+2026-12-08. It answers the professor's three asks from demo 2 as follows.
 
 **New tools.**
 - `priceInsights` (042, 043): Google Flights' verdict on fares for the trip's dates ("Typical price for these dates,
@@ -17,12 +17,18 @@ The short demo covers Issues 036 to 046 (11 issues), plus two fixes after 046, d
   guest on a 4-person trip, a flight from the wrong city, an activity from another city.
 - `searchActivities` (045, 046): well-reviewed places to visit from Google Maps, ranked by review-weighted rating,
   shown on the trip page, with a stated daily allowance in the total instead of invented ticket prices.
+- `exportCalendar` (047): "Add to calendar (.ics)" on the trip page downloads the flights at their real times (each
+  airport's time zone looked up from its coordinates) and the hotel stay with the chosen places. No search, no model.
 
 **Better reasoning.**
 - The verifier (044) lets the agent fix all of a plan's problems in one retry.
 - An evaluation set of 10 requests (041), graded only on structured fields, measures the agent before and after the
-  reasoning work. **The baseline is not recorded yet**: the course LLM gateway was unreachable (VPN), so no "before"
-  numbers exist. It must run on the `issue-043` code with the `issue-045` evaluation cases.
+  reasoning work. **Baseline recorded 2026-12-08** (`docs/eval-results.md`, label `before`), on the `issue-043` code
+  (before the verifier) with the evaluation files from `issue-046`: 8 of 10 cases fully passed, 39 of 43 checks, about
+  $0.27 of tokens and no SerpApi searches. Two failures are expected (searchActivities did not exist yet). The real
+  one: with a nonstop preference that doesn't fit, the agent kept the nonstop at $1,351 against a $1,150 budget
+  instead of relaxing to 1 stop, which is what the over-budget revision work (053) targets. It was delayed a week
+  because the gateway had moved to a new address (see "Fixes after Issue 046").
 
 **Skills.** Not started. The skills loader and the over-budget-revision, activity-planning and hotel-choice skills
 come next (Issues 051 to 056).
@@ -31,15 +37,16 @@ come next (Issues 051 to 056).
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 533 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 574 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
 from saved flights, hotels and activities: the price badge, the "Things to do" section, the activity allowance in the
-cost, and last year's weather all appear on one trip page. Run `…0009` shows trips from a run that stopped early.
+cost, and last year's weather all appear on one trip page, and "Add to calendar (.ics)" downloads it. Run `…0009`
+shows trips from a run that stopped early.
 
 **Not done, or known limits.**
-- No evaluation baseline yet (above), so no before/after table to show.
+- The baseline exists, but no "after" run yet, so no before/after table to show (Issue 057).
 - Skills, the over-budget revision loop, structured assumptions (048 to 057) and deployment (058 to 068) are next.
 - Weather is still fetched at the airport's coordinates, not the city centre (decided in 039).
 - Seeded runs 1 and 3 have no weather (nothing saved for those places and dates).
@@ -59,7 +66,8 @@ cost, and last year's weather all appear on one trip page. Run `…0009` shows t
 | 044 | validateItinerary checks every plan before trips are shown | tools, reasoning | 490 |
 | 045 | searchActivities (Google Maps) and the daily activity allowance | tools | 516 |
 | 046 | Activities on the trip page and the results rows | tools | 528 |
-| fixes | Seeded Seattle weather; the evaluation stops when the model can't be reached | carry-over | 533 |
+| fixes | Seeded Seattle weather; the evaluation stops when the model can't be reached; new gateway address | carry-over | 533 |
+| 047 | Calendar export (.ics) of a trip, with flight times in the right time zones | tools | 574 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -181,8 +189,9 @@ the reasoning work (Issues 044, 048, 053), on the same requests.
   nonstop fits (about $1,260 plus rides), but a 1-stop does, so the case tests "relax one step, not two".
 - The lint rule for React hooks treats any function named `use…` as a hook, so `useOfflineData` became
   `forceOfflineData`.
-- **The baseline has not been recorded yet.** The first attempt (2026-12-01) could not reach the course LLM gateway
-  (probably the VPN), so no tokens were spent and the invalid output was deleted. It also showed two runner flaws to
+- **The baseline was recorded a week late (2026-12-08).** The first attempt (2026-12-01) could not reach the course LLM gateway
+  (it had moved to a new address; see "Fixes after Issue 046"), so no tokens were spent and the invalid output was
+  deleted. It also showed two runner flaws to
   fix: it doesn't stop when the gateway is unreachable, and it writes a summary even when no case reached the model.
   The baseline must run on code without Issue 044 (for example from the `issue-043` branch).
 
@@ -338,3 +347,40 @@ are unchanged. File: `scripts/seed-runs.ts`.
 connection error or timeout (as it already did for 429, 402 and 401), doesn't count a case that never reached the
 model, and saves no summary or document when no case did. A check with no run says "no run" instead of "no turn
 undefined". Files: `scripts/eval.ts`, `scripts/eval-checks.ts`, `scripts/test-eval.ts` (533 checks after).
+
+**The course LLM gateway moved.** From about 2026-12-01 every call timed out. It looked like the VPN or a campus
+outage, but tests from three networks, with the VPN off, all showed the same thing: the server answered ping while
+port 9443 dropped connections. The gateway's own documentation (`https://128.171.10.83:9443/llms.txt`) showed it had
+moved from `128.171.10.80` to `128.171.10.83`. The default address in `agent/llm.ts` and the example in `.env.example`
+now use `.83`; `.env.local` sets `LLM_BASE_URL` to it. Found 2026-12-08. Files: `agent/llm.ts`, `.env.example`.
+
+## Issue 047: Export a trip as a calendar file (.ics)
+
+**What.** An "Add to calendar (.ics)" button on the trip page downloads the trip as a calendar file from a new read-only
+route (`GET /api/run/<runId>/trips/<tripId>/calendar`). It has the outbound flight at its real times, with each leg and
+layover in the notes; the return flight, only once its options were fetched on the trip page (the option "Included in
+your total", or an all-day "not chosen yet" reminder if none is); and the hotel stay as an all-day event from check-in
+through check-out day, listing the chosen places to visit with addresses. The route reads only the saved run: no model
+call, no SerpApi search, nothing saved.
+
+**Why.** The brief's `exportCalendar` tool. It is a product feature, not an agent tool: nothing in a search needs the
+model to make a calendar file.
+
+**Tricky.**
+- **Time zones.** Flight times are local clock times with no zone ("08:00" in Honolulu, "18:28" in Seattle), and
+  `airports.json` has no zones. Written as they are, a calendar would put both in one zone and the 5h 52m flight would
+  show as 7h 52m. Each airport's zone is now looked up offline from its coordinates (`@photostructure/tz-lookup`, a
+  maintained fork of `tz-lookup`), and times are written in UTC, which every calendar app reads. A flight whose times
+  or zones are unknown becomes an all-day event that says why, instead of a guess. Tested across a red-eye, the date
+  line (Honolulu to Tokyo), a connection, daylight time in July and the hour after the March change.
+- **Activities have no days or times.** Making up a schedule would be invented data, so they are listed on the hotel
+  stay instead. The activity-planning skill (055) is what would pace them.
+- The stay is marked free, not busy, so it doesn't block five days on the travelers' calendars; flights are busy.
+- The file is parsed back with `ical.js` (a dev-only dependency) in the tests, so escaping (`;`, `,`, `\`, newlines)
+  and line folding at 75 bytes (never splitting a character like "→") are checked by a real parser.
+- After adding a route, `npx next typegen` must run before `tsc`, or the type check doesn't know the new route's params.
+- `npm audit` reports `cross-spawn` and `minimatch` warnings; they were there before (MCP client and ESLint). Both new
+  packages have no dependencies.
+
+Files: `lib/calendar.ts`, `lib/airportZone.ts`, `app/api/run/[runId]/trips/[tripId]/calendar/route.ts`,
+`app/results/[runId]/[tripId]/page.tsx`, `lib/test-calendar.ts`, `package.json`, `package-lock.json`.

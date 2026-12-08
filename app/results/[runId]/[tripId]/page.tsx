@@ -13,6 +13,9 @@ import { SourceBadge } from "@/components/SourceBadge";
 import { freshness, weatherFreshness, type Freshness } from "@/lib/freshness";
 import { ActivityList, AgentTrace, Assumptions, CostBreakdown, HotelCard } from "@/components/trip/TripSections";
 import { Badge } from "@/components/ui/Badge";
+import { buttonClass } from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
+import { calendarFileName } from "@/lib/calendar";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WarningNote } from "@/components/ui/States";
@@ -73,6 +76,14 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
         <div className="flex flex-col items-start gap-1 sm:items-end">
           <p className="text-2xl font-semibold text-ink">{formatMoney(shown.totals.total)}</p>
           <Badge tone={budget.tone}>{budget.text}</Badge>
+          {/* A plain download link: the route reads the saved run, so return flights fetched on this page are included. */}
+          <a
+            href={`/api/run/${run.runId}/trips/${shown.tripId}/calendar`}
+            download={calendarFileName(shown)}
+            className={cx(buttonClass({ variant: "secondary" }), "mt-2")}
+          >
+            Add to calendar (.ics)
+          </a>
         </div>
       </div>
       <p className="mt-3 text-sm text-ink">{shown.reason}</p>
