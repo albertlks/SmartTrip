@@ -25,7 +25,7 @@ export function llmProvider(): LlmProvider {
       }
     : {
         name: "course LLM gateway",
-        baseURL: process.env.LLM_BASE_URL ?? "https://128.171.10.80:9443/v1",
+        baseURL: process.env.LLM_BASE_URL ?? "https://128.171.10.83:9443/v1",
         apiKey: process.env.LLM_API_KEY,
         keyVar: "LLM_API_KEY",
         model: process.env.LLM_DEFAULT_MODEL ?? "gpt-oss-120b",
