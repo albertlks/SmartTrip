@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import type { RunContext } from "./lib/runContext";
+import { registerBudgetGap } from "./tools/budgetGap";
 import { registerCheckBudget } from "./tools/checkBudget";
 import { registerEstimateTransport } from "./tools/estimateTransport";
 import { registerGetWeather } from "./tools/getWeather";
@@ -25,5 +26,6 @@ export function createServer(ctx: RunContext) {
   registerGetWeather(server, ctx);
   registerValidateItinerary(server, ctx);
   registerPresentTrips(server, ctx);
+  registerBudgetGap(server, ctx);
   return server;
 }

@@ -54,7 +54,7 @@ const normalize = (text: string) => text.trim().toLowerCase();
  */
 const PREFERENCE_CHECKS: {
   matches: RegExp;
-  broken: (t: ItineraryPlan["trips"][number]) => { message: string; fix: string } | null;
+  broken: (t: { flight: FlightRecord; hotel: HotelRecord }) => { message: string; fix: string } | null;
 }[] = [
   {
     matches: /\b(non-?stop|direct)\b/i,
@@ -71,6 +71,21 @@ const PREFERENCE_CHECKS: {
         : { message: `hotel ${hotel.id} is ${hotel.milesToDowntown} mi from downtown`, fix: `Choose a hotel within ${DOWNTOWN_MAX_MILES} mi of downtown` },
   },
 ];
+
+type PlanTrip = ItineraryPlan["trips"][number];
+
+/** Each recorded preference this package breaks, among those the server can check, with what to say about it. */
+export function preferenceProblems(trip: PlanTrip, preferences: string[]): { preference: string; message: string; fix: string }[] {
+  return preferences.flatMap((preference) =>
+    PREFERENCE_CHECKS.flatMap((rule) => {
+      const broken = rule.matches.test(preference) ? rule.broken(trip) : null;
+      return broken ? [{ preference, ...broken }] : [];
+    }),
+  );
+}
+
+/** The recorded preferences this package breaks (only those the server can check), as recorded. */
+export const brokenPreferences = (trip: PlanTrip, preferences: string[]) => [...new Set(preferenceProblems(trip, preferences).map((p) => p.preference))];
 
 export function validateItinerary(plan: ItineraryPlan, request?: ItineraryRequest): Validation {
   const violations: Violation[] = [];
@@ -165,18 +180,12 @@ export function validateItinerary(plan: ItineraryPlan, request?: ItineraryReques
           "Name a recorded preference exactly as recorded, or leave relaxedPreference out.",
         );
       }
-      for (const preference of recorded) {
-        if (normalize(preference) === relaxed) continue;
-        for (const rule of PREFERENCE_CHECKS) {
-          const broken = rule.matches.test(preference) ? rule.broken(trip) : null;
-          if (broken) {
-            add(
-              "PREFERENCE_NOT_MET",
-              `Trip ${n}: ${broken.message}, but the user asked for "${preference}".`,
-              `${broken.fix}. If none fits the budget, keep this trip and set relaxedPreference: { preference: "${preference}", how: <what changed> }.`,
-            );
-          }
-        }
+      for (const broken of preferenceProblems(trip, recorded.filter((p) => normalize(p) !== relaxed))) {
+        add(
+          "PREFERENCE_NOT_MET",
+          `Trip ${n}: ${broken.message}, but the user asked for "${broken.preference}".`,
+          `${broken.fix}. If none fits the budget, keep this trip and set relaxedPreference: { preference: "${broken.preference}", how: <what changed> }.`,
+        );
       }
     }
     const pair = `${flight.id}+${hotel.id}`;

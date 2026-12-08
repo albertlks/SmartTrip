@@ -125,6 +125,12 @@ export function traceSummary(entry: TraceEntry): string {
       return plural(Number(result.count ?? count("results") ?? 0), "place") + " found";
     case "lookupAirport":
       return plural(count("results") ?? 0, "airport") + " found";
+    case "budgetGap": {
+      const gap = Number(result.gap ?? 0);
+      if (gap <= 0) return "Within budget";
+      const fitting = Array.isArray(result.options) ? (result.options as { fits?: boolean }[]).filter((o) => o.fits).length : 0;
+      return `Over budget by ${formatMoney(gap)}; ${fitting === 0 ? "no option fits" : `${plural(fitting, "option")} ${fitting === 1 ? "fits" : "fit"}`}`;
+    }
     case "presentTrips": {
       const trips = Array.isArray(result.trips) ? (result.trips as Record<string, unknown>[]) : [];
       const relaxed = trips.filter((t) => t.relaxedPreference).length;

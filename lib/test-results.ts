@@ -251,6 +251,13 @@ same("a row that relaxes nothing has no badge", toRowView(redEye, request).relax
 const entry = (name: string, result: string, isError = false) => ({ step: 1, name, args: "{}", isError, result, ms: 3 });
 same("a flight search reads as a count", traceSummary(entry("searchFlights", JSON.stringify({ count: 8, results: [] }))), "8 flights found");
 same("one hotel is singular", traceSummary(entry("searchHotels", JSON.stringify({ count: 1, results: [{}] }))), "1 hotel found");
+same("budgetGap within budget says so", traceSummary(entry("budgetGap", JSON.stringify({ gap: 0, options: [] }))), "Within budget");
+same(
+  "budgetGap says how far over and how many options fit",
+  traceSummary(entry("budgetGap", JSON.stringify({ gap: 262, options: [{ fits: true }, { fits: true }, { fits: false }] }))),
+  "Over budget by $262; 2 options fit",
+);
+same("budgetGap with nothing that fits says so", traceSummary(entry("budgetGap", JSON.stringify({ gap: 50, options: [{ fits: false }] }))), "Over budget by $50; no option fits");
 same("presentTrips counts trips", traceSummary(entry("presentTrips", JSON.stringify({ trips: [{}, {}] }))), "2 trips ranked and totaled");
 same(
   "presentTrips counts trips that relax a preference",

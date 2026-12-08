@@ -6,7 +6,7 @@ in order.
 
 ## Overall summary
 
-The short demo covers Issues 036 to 049 (14 issues), plus fixes after 046, done between 2026-11-30 and
+The short demo covers Issues 036 to 050 (15 issues), plus fixes after 046, done between 2026-11-30 and
 2026-12-08. It answers the professor's three asks from demo 2 as follows.
 
 **New tools.**
@@ -19,6 +19,9 @@ The short demo covers Issues 036 to 049 (14 issues), plus fixes after 046, done 
   shown on the trip page, with a stated daily allowance in the total instead of invented ticket prices.
 - `exportCalendar` (047): "Add to calendar (.ics)" on the trip page downloads the flights at their real times (each
   airport's time zone looked up from its coordinates) and the hotel stay with the chosen places. No search, no model.
+- `budgetGap` (050): for an over-budget trip, how far over it is and which packages from the run's own search results
+  would fit, with server-computed totals and the preferences each would relax. No search; the agent calls it when
+  nothing fits.
 
 **Better reasoning.**
 - The verifier (044) lets the agent fix all of a plan's problems in one retry.
@@ -41,7 +44,7 @@ come next (Issues 051 to 056).
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 606 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 633 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -75,6 +78,7 @@ note and the agent's assumption. Run `…0009` shows trips from a run that stopp
 | 047 | Calendar export (.ics) of a trip, with flight times in the right time zones | tools | 574 |
 | 048 | relaxedPreference and assumptions on presentTrips; the verifier checks preferences | reasoning | 596 |
 | 049 | Relaxed preferences and the agent's assumptions on the results rows and trip page | reasoning | 606 |
+| 050 | budgetGap: which packages from the run's results close the budget gap | tools, reasoning | 633 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -447,3 +451,37 @@ assumptions on screen, from saved fields rather than the agent's prose.
 
 Files: `lib/tripDetail.ts`, `lib/tripRow.ts`, `components/results/TripRow.tsx`, `app/results/[runId]/[tripId]/page.tsx`,
 `scripts/seed-runs.ts`, `lib/test-results.ts`.
+
+## Issue 050: Add a budget-gap tool that works out which choices close the gap
+
+**What.** A new read-only tool, `budgetGap`. For a trip the last `presentTrips` call showed (the best match by
+default), it returns the trip's total, the budget and the gap, and up to 5 cheaper packages from flights and hotels
+already found in the run: each with its total, how much it saves, whether it fits, which recorded preferences it
+relaxes, and what changes in words ("flight: nonstop → 1 stop (Delta); hotel: Pike Place Inn → Capitol Hill
+Hostel"). Options that fit come first: relaxing the fewest preferences, adding the fewest stops, then keeping the most
+of the trip (the highest total under budget). The cheapest single changes (hotel only, flight only, dropping the
+activities) are listed too, and `cheapestPossible` gives the lowest total the results allow. The agent is offered the
+tool, and step 6 of the prompt tells it to call `budgetGap` when nothing fits and present the first option that fits.
+The agent steps read "Over budget by $486; 2 options fit".
+
+**Why.** The brief's server-side gap tool for the over-budget revision: the model used to hunt for a cheaper package
+itself, and in the baseline it kept a nonstop $201 over budget instead of relaxing to 1 stop. Now the server works
+out the numbers and the model only chooses.
+
+**Tricky.**
+- **The same numbers as presentTrips.** The total calculation moved out of `buildTrips` into `tripTotals()`, which
+  both use; a test builds every option with `presentTrips` and compares the totals.
+- **Only packages presentTrips would accept.** Each candidate pair goes through `validateItinerary`, so a hotel searched
+  for the wrong number of guests or a flight for other dates is never suggested; a broken preference is allowed but
+  listed in `relaxes`, with the same rules as the validator (`brokenPreferences()`, shared).
+- **"Keep the most of the trip".** Among fitting options, the one closest to the budget wins. In the agent test this
+  picked the $105 Lakeside Motel over the Pike Place Inn I had expected, because the inn didn't fit. The test was
+  wrong, not the tool.
+- Changes that need a new search (other dates, a nearby airport) can't be listed; the over-budget-revision skill (052)
+  covers when to search again. Recording what changed (`revisions[]`) and a round limit come in 053.
+- Not tested with the real model yet (no tokens spent).
+
+Files: `mcp-server/lib/budgetGap.ts`, `mcp-server/tools/budgetGap.ts`, `mcp-server/lib/trips.ts`,
+`mcp-server/lib/validateItinerary.ts`, `mcp-server/createServer.ts`, `agent/runAgent.ts`, `agent/systemPrompt.ts`,
+`lib/tripDetail.ts`, `mcp-server/test-budget-gap.ts`, `mcp-server/test-client.ts`, `agent/test-agent.ts`,
+`lib/test-results.ts`, `package.json`.

@@ -85,6 +85,37 @@ export function activityAllowancePerDay(): number {
 }
 
 /**
+ * Every number of one package: flights x travelers, the hotel stay, airport rides both ways, and the activity
+ * allowance when the trip has activities. presentTrips and budgetGap both use it, so they can't disagree. Null when
+ * the hotel has no location (airport rides can't be estimated).
+ */
+export function tripTotals(flight: FlightRecord, hotel: HotelRecord, withActivities: boolean, travelers: number, budget: number): TripTotals | null {
+  if (hotel.milesToAirport === undefined) return null;
+  const transport = estimateTransport({ milesToAirport: hotel.milesToAirport, travelers, roundTrip: true }).estimatedCost;
+  const check = checkBudget({
+    budget,
+    flightCost: flight.price,
+    travelers,
+    hotelCostPerNight: hotel.pricePerNight,
+    nights: hotel.nights,
+    transportCost: transport,
+  });
+  // Google Maps gives no ticket prices, so a trip with activities sets aside a daily allowance per person (one day per
+  // night of the stay). A trip without activities adds nothing.
+  const activityAllowance = withActivities ? roundMoney(activityAllowancePerDay() * travelers * hotel.nights) : 0;
+  const total = roundMoney(check.total + activityAllowance);
+  return {
+    flights: check.breakdown.flights,
+    hotel: check.breakdown.hotel,
+    transport: check.breakdown.transport,
+    activityAllowance,
+    total,
+    budget,
+    difference: roundMoney(budget - total),
+  };
+}
+
+/**
  * Builds and ranks trips from the agent's choices. The agent's order is its judgment of best match; the only
  * change is that over-budget trips move after the ones within budget. Ids are looked up first, then the plan is
  * checked against the request (validateItinerary, every problem at once), then totals are computed. Throws
@@ -101,20 +132,8 @@ export function buildTrips(choices: TripChoice[], budget: number, travelers: num
     const { flight, hotel, activities } = records[i];
 
     // Live hotels without coordinates are dropped by the search, so this only guards against bad data.
-    if (hotel.milesToAirport === undefined) fail(`Trip ${n}: hotel ${hotel.id} has no location, so airport rides can't be estimated. Pick another hotel.`);
-    const transport = estimateTransport({ milesToAirport: hotel.milesToAirport!, travelers, roundTrip: true }).estimatedCost;
-    const check = checkBudget({
-      budget,
-      flightCost: flight.price,
-      travelers,
-      hotelCostPerNight: hotel.pricePerNight,
-      nights: hotel.nights,
-      transportCost: transport,
-    });
-    // Google Maps gives no ticket prices, so a trip with activities sets aside a daily allowance per person (one day per
-    // night of the stay). A trip without activities adds nothing.
-    const activityAllowance = activities.length > 0 ? roundMoney(activityAllowancePerDay() * travelers * hotel.nights) : 0;
-    const total = roundMoney(check.total + activityAllowance);
+    const totals = tripTotals(flight, hotel, activities.length > 0, travelers, budget);
+    if (!totals) return fail(`Trip ${n}: hotel ${hotel.id} has no location, so airport rides can't be estimated. Pick another hotel.`);
     return {
       reason: choice.reason,
       destination: flight.destination,
@@ -123,16 +142,8 @@ export function buildTrips(choices: TripChoice[], budget: number, travelers: num
       hotel,
       activities,
       weather: null,
-      totals: {
-        flights: check.breakdown.flights,
-        hotel: check.breakdown.hotel,
-        transport: check.breakdown.transport,
-        activityAllowance,
-        total,
-        budget,
-        difference: roundMoney(budget - total),
-      },
-      withinBudget: total <= budget,
+      totals,
+      withinBudget: totals.total <= budget,
       sources: { flight: flight.source, hotel: hotel.source },
       relaxedPreference: choice.relaxedPreference ?? null,
       assumptions,

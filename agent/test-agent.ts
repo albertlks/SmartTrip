@@ -118,7 +118,7 @@ async function main() {
   await runAgent([{ role: "user", content: "hi" }], undefined, { llm: spy as never });
   check(
     "the agent is offered the trip tools without checkBudget and estimateTransport",
-    offered.join() === "recordRequest,lookupAirport,searchFlights,searchHotels,searchActivities,getWeather,presentTrips",
+    offered.join() === "recordRequest,lookupAirport,searchFlights,searchHotels,searchActivities,getWeather,presentTrips,budgetGap",
     offered.join(),
   );
 
@@ -260,6 +260,35 @@ async function main() {
   check("a price in an assumption is rejected", /assumptions must not contain prices/.test(pricedAssumption.result) && pricedAssumption.trips === null, pricedAssumption.result);
   const tooMany = await presentWith({ relaxedPreference: relaxed }, { assumptions: ["One.", "Two.", "Three.", "Four.", "Five."] });
   check("more than 4 assumptions are rejected", /at most 4 assumptions/.test(tooMany.result) && tooMany.trips === null, tooMany.result);
+  // ---- budgetGap (Issue 050): over budget, ask which package fits, then present it ----
+  // f001 is the $520 Alaska nonstop and h001 the $240 Harbor View: 1040 + 960 + 86 = $2,086, over the $1,600 budget.
+  const revised = await runAgent(user, undefined, {
+    llm: fakeLlm([
+      { calls: [{ name: "recordRequest", args: futureRequest }] },
+      searchTurn,
+      { calls: [{ name: "presentTrips", args: { budget: 1600, travelers: 2, trips: [{ flightId: "f001", hotelId: "h001", reason: "Nonstop, harbor views." }] } }] },
+      { calls: [{ name: "budgetGap", args: {} }] },
+      // The scripted model takes the first option, as the prompt says: h006, the $105 Lakeside Motel 22 mi out, is the
+      // fitting package that keeps the most of the trip (1040 + 420 + 126 = $1,586).
+      { calls: [{ name: "presentTrips", args: { budget: 1600, travelers: 2, trips: [{ flightId: "f001", hotelId: "h006", reason: "Nonstop, lakeside motel." }] } }] },
+      { text: "Plan." },
+    ]),
+  });
+  const gapEntry = revised.trace.find((t) => t.name === "budgetGap");
+  const gapResult = gapEntry && !gapEntry.isError ? JSON.parse(gapEntry.result) : null;
+  check(
+    "budgetGap reports the gap of the over-budget trip from the server's totals",
+    gapResult?.tripId === "t1" && gapResult.total === 2086 && gapResult.gap === 486,
+    gapEntry?.result.slice(0, 300),
+  );
+  const firstOption = gapResult?.options?.[0];
+  check(
+    "its first option fits without relaxing nonstop, and presentTrips then shows it within budget",
+    firstOption?.fits === true && firstOption.relaxes.length === 0 && firstOption.flightId === "f001" && firstOption.hotelId === "h006" &&
+      revised.trips?.[0]?.totals.total === firstOption.total && revised.trips?.[0]?.withinBudget === true,
+    JSON.stringify([firstOption, revised.trips?.[0]?.totals]),
+  );
+
   const none = await presentWith({ relaxedPreference: relaxed });
   check("assumptions are optional: none saves an empty list", JSON.stringify(none.trips?.[0]?.assumptions) === "[]", JSON.stringify(none.trips?.[0]));
 
