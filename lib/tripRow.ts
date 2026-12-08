@@ -51,6 +51,8 @@ export type RowView = FlightSummary & {
   priceLevel: PriceLevelView | null;
   /** "Kerry Park, Discovery Park, Volunteer Park", or null when the trip has no activities. */
   activities: string | null;
+  /** "Relaxed: nonstop", with how in the tooltip; null when the trip meets every preference (and in older runs). */
+  relaxed: { text: string; title: string } | null;
 };
 
 /** The first few chosen places by name, for the results row; "+2 more" past three. Null without activities. */
@@ -168,6 +170,9 @@ export function toRowView(trip: PublicTrip, request: TripRequest | null, cityNam
     reason: trip.reason,
     priceLevel: priceLevelView(flight.priceInsights),
     activities: activitySummary(trip),
+    relaxed: trip.relaxedPreference
+      ? { text: `Relaxed: ${trip.relaxedPreference.preference}`, title: trip.relaxedPreference.how }
+      : null,
   };
 }
 

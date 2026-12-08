@@ -25,6 +25,11 @@ export function TripRow({ row, href }: { row: RowView; href: string }) {
         <h2 className="text-base font-semibold text-ink">{row.place}</h2>
         {row.bestMatch && <Badge tone="accent">Best match</Badge>}
         {row.redEye && <Badge tone="warning">Red-eye</Badge>}
+        {row.relaxed && (
+          <Badge tone="warning" title={row.relaxed.title}>
+            {row.relaxed.text}
+          </Badge>
+        )}
       </div>
 
       <div className="mt-3 grid gap-4 sm:grid-cols-[1fr_auto]">

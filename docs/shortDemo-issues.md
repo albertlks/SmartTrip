@@ -6,7 +6,7 @@ in order.
 
 ## Overall summary
 
-The short demo covers Issues 036 to 048 (13 issues), plus fixes after 046, done between 2026-11-30 and
+The short demo covers Issues 036 to 049 (14 issues), plus fixes after 046, done between 2026-11-30 and
 2026-12-08. It answers the professor's three asks from demo 2 as follows.
 
 **New tools.**
@@ -24,7 +24,8 @@ The short demo covers Issues 036 to 048 (13 issues), plus fixes after 046, done 
 - The verifier (044) lets the agent fix all of a plan's problems in one retry.
 - Relaxed preferences and assumptions are structured fields (048): a trip that gives up "nonstop" or "downtown" must
   say so in `relaxedPreference`, or the verifier rejects it; what the agent assumed is saved as `assumptions`, not
-  only written in its answer. They are saved on each trip; the trip page shows them from Issue 049.
+  only written in its answer. The results row shows a "Relaxed: nonstop" badge, and the trip page a note and the
+  agent's assumptions first in its list (049).
 - An evaluation set of 10 requests (041), graded only on structured fields, measures the agent before and after the
   reasoning work. **Baseline recorded 2026-12-08** (`docs/eval-results.md`, label `before`), on the `issue-043` code
   (before the verifier) with the evaluation files from `issue-046`: 8 of 10 cases fully passed, 39 of 43 checks, about
@@ -40,13 +41,14 @@ come next (Issues 051 to 056).
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 596 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 606 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
 from saved flights, hotels and activities: the price badge, the "Things to do" section, the activity allowance in the
-cost, and last year's weather all appear on one trip page, and "Add to calendar (.ics)" downloads it. Run `…0009`
-shows trips from a run that stopped early.
+cost, and last year's weather all appear on one trip page, and "Add to calendar (.ics)" downloads it. Run `…0002`
+("downtown hotel", $1,900) shows a relaxed preference: its best match is a hostel 1.5 mi out, with the badge, the
+note and the agent's assumption. Run `…0009` shows trips from a run that stopped early.
 
 **Not done, or known limits.**
 - The baseline exists, but no "after" run yet, so no before/after table to show (Issue 057).
@@ -72,6 +74,7 @@ shows trips from a run that stopped early.
 | fixes | Seeded Seattle weather; the evaluation stops when the model can't be reached; new gateway address | carry-over | 533 |
 | 047 | Calendar export (.ics) of a trip, with flight times in the right time zones | tools | 574 |
 | 048 | relaxedPreference and assumptions on presentTrips; the verifier checks preferences | reasoning | 596 |
+| 049 | Relaxed preferences and the agent's assumptions on the results rows and trip page | reasoning | 606 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -422,3 +425,25 @@ Files: `mcp-server/tools/presentTrips.ts`, `mcp-server/tools/validateItinerary.t
 `mcp-server/lib/trips.ts`, `mcp-server/lib/runContext.ts`, `agent/runAgent.ts`, `agent/systemPrompt.ts`,
 `scripts/eval-checks.ts`, `data/eval/cases.json`, `scripts/seed-runs.ts`, `mcp-server/test-validate.ts`,
 `mcp-server/test-client.ts`, `agent/test-agent.ts`, `scripts/test-eval.ts`.
+
+## Issue 049: Show assumptions and relaxed preferences on the trip page
+
+**What.** A trip with a relaxed preference shows a "Relaxed: downtown hotel" warning badge on its results row (how it
+differs in the tooltip) and, on the trip page, a note under its reason: 'You asked for "downtown hotel". This trip
+relaxes it: hostel 1.5 mi from downtown.' The Assumptions section lists the agent's assumptions first, then the relaxed
+preference, then the standard ones; an agent assumption that repeats a standard one is shown once. The agent steps
+summarize presentTrips as "3 trips ranked and totaled, 1 relaxes a preference". Seed runs 2 and 10 now have an agent
+assumption, and run 2's best match is the relaxed hostel trip from Issue 048.
+
+**Why.** The visible half of Issue 048, for the demo: the reasoning ask needs the relaxed preference and the
+assumptions on screen, from saved fields rather than the agent's prose.
+
+**Tricky.**
+- The note says only what the fields say. The prompt asks the agent to relax a preference only when nothing that
+  meets it fits the budget, but the server can't verify that, so the page doesn't claim it.
+- Assumptions are the same for every trip of a search, so they appear on the trip page only, not repeated on each row.
+- Older runs have neither field; their rows and pages are unchanged (tested).
+- Checked in the running app: seed run 2's results page and trip page in light and dark themes and at phone width.
+
+Files: `lib/tripDetail.ts`, `lib/tripRow.ts`, `components/results/TripRow.tsx`, `app/results/[runId]/[tripId]/page.tsx`,
+`scripts/seed-runs.ts`, `lib/test-results.ts`.

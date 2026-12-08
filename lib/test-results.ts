@@ -8,7 +8,7 @@ import { formatDay, formatDayRange, formatDuration, formatMoney, formatTime } fr
 import { editMessage, editStart, parseEdit, toChips } from "./requestChips";
 import { ago, freshness, traceSource, weatherFreshness } from "./freshness";
 import { iconFor, weatherHint, weatherView } from "./weatherView";
-import { activitiesOf, activityView, allowancePerDay, assumptions, costLines, returnMode, returnPriceLabel, traceArgs, traceSummary } from "./tripDetail";
+import { activitiesOf, activityView, allowancePerDay, assumptions, costLines, relaxedNote, returnMode, returnPriceLabel, traceArgs, traceSummary } from "./tripDetail";
 import { activitySummary, priceLevelView, shownTrips, toRowView, type PublicRun, type PublicTrip } from "./tripRow";
 
 let failures = 0;
@@ -222,10 +222,46 @@ check("3+ travelers get the one-room caveat", assumedAll.some((a) => /one room; 
 check("suggested destinations are stated", assumedAll.some((a) => /suggested this destination/.test(a)));
 check("fixture flights are called a saved search", assumedAll.some((a) => /saved Google Flights search/.test(a)));
 
+// ---- relaxed preferences and the agent's assumptions (Issues 048 and 049) ----
+const relaxedTrip: PublicTrip = {
+  ...redEye,
+  relaxedPreference: { preference: "nonstop", how: "1 stop via SFO." },
+  assumptions: ["Used LAS, Las Vegas's main airport.", "flight prices are round-trip fares per person: the return flight is included"],
+};
+same("a relaxed trip gets a note from its saved fields", relaxedNote(relaxedTrip), {
+  title: 'You asked for "nonstop"',
+  body: "This trip relaxes it: 1 stop via SFO.",
+});
+same("a trip that meets every preference has no note", relaxedNote(redEye), null);
+same("an older trip without the field has no note", relaxedNote({ ...redEye, relaxedPreference: undefined }), null);
+const ordered = assumptions(relaxedTrip, request);
+same("the agent's assumptions come first, then the relaxed preference", ordered.slice(0, 2), [
+  "Used LAS, Las Vegas's main airport.",
+  'Relaxed "nonstop" for this trip: 1 stop via SFO.',
+]);
+same(
+  "an agent assumption that repeats a standard one is shown once",
+  ordered.filter((a) => /round-trip fares per person/i.test(a)).length,
+  1,
+);
+same("an older trip's assumptions are unchanged", assumptions({ ...redEye, assumptions: undefined, relaxedPreference: undefined }, request), always);
+same("a relaxed trip's row has a warning badge with how in its tooltip", toRowView(relaxedTrip, request).relaxed, { text: "Relaxed: nonstop", title: "1 stop via SFO." });
+same("a row that relaxes nothing has no badge", toRowView(redEye, request).relaxed, null);
+
 const entry = (name: string, result: string, isError = false) => ({ step: 1, name, args: "{}", isError, result, ms: 3 });
 same("a flight search reads as a count", traceSummary(entry("searchFlights", JSON.stringify({ count: 8, results: [] }))), "8 flights found");
 same("one hotel is singular", traceSummary(entry("searchHotels", JSON.stringify({ count: 1, results: [{}] }))), "1 hotel found");
 same("presentTrips counts trips", traceSummary(entry("presentTrips", JSON.stringify({ trips: [{}, {}] }))), "2 trips ranked and totaled");
+same(
+  "presentTrips counts trips that relax a preference",
+  traceSummary(entry("presentTrips", JSON.stringify({ trips: [{ relaxedPreference: "nonstop" }, {}, {}] }))),
+  "3 trips ranked and totaled, 1 relaxes a preference",
+);
+same(
+  "two relaxed trips read as plural",
+  traceSummary(entry("presentTrips", JSON.stringify({ trips: [{ relaxedPreference: "nonstop" }, { relaxedPreference: "downtown" }] }))),
+  "2 trips ranked and totaled, 2 relax a preference",
+);
 same("a recorded request names what's missing", traceSummary(entry("recordRequest", '{"recorded":true,"missing":["budget"]}')), "Recorded the request; missing budget");
 same("an error shows its first line", traceSummary(entry("searchFlights", "No flights.\nTry again.", true)), "No flights.");
 same("arguments are pretty-printed", traceArgs({ ...entry("x", ""), args: '{"a":1}' }), '{\n  "a": 1\n}');

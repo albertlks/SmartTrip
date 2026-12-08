@@ -20,7 +20,7 @@ import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WarningNote } from "@/components/ui/States";
 import { formatDay, formatDayRange, formatMoney, plural } from "@/lib/format";
-import { activitiesOf, returnMode } from "@/lib/tripDetail";
+import { activitiesOf, relaxedNote, returnMode } from "@/lib/tripDetail";
 import { budgetLabel, placeName, priceLevelView, shownTrips } from "@/lib/tripRow";
 
 export const metadata: Metadata = { title: "Trip details" };
@@ -53,6 +53,7 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
   const budget = budgetLabel(shown.withinBudget, shown.totals.difference);
   const priceLevel = priceLevelView(shown.flight.priceInsights);
   const activities = activitiesOf(shown);
+  const relaxed = relaxedNote(shown);
   const returnDate = shown.flight.returnDate ?? run.request?.returnDate ?? shown.hotel.checkOut;
 
   return (
@@ -87,6 +88,11 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
         </div>
       </div>
       <p className="mt-3 text-sm text-ink">{shown.reason}</p>
+      {relaxed && (
+        <WarningNote title={relaxed.title} className="mt-4">
+          {relaxed.body}
+        </WarningNote>
+      )}
       {unconfirmed && (
         <WarningNote title="From a search that stopped before it finished" className="mt-4">
           The total is computed from real search results, but the search may not have finished comparing options.

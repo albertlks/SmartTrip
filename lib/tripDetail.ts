@@ -53,7 +53,30 @@ export function activityView(a: Activity): { name: string; facts: string; priceL
 export const activitiesOf = (trip: PublicTrip): Activity[] => trip.activities ?? [];
 
 /** Plain statements of what the total takes for granted. Each comes from a field, never from the agent's text. */
+/** "1 stop via SFO" without a trailing period, so it can end a sentence. */
+const phrase = (text: string) => text.trim().replace(/\.+$/, "");
+
+/** The note a trip with a relaxed preference shows near its top, from the saved fields only; null when none. */
+export function relaxedNote(trip: Pick<PublicTrip, "relaxedPreference">): { title: string; body: string } | null {
+  const relaxed = trip.relaxedPreference;
+  if (!relaxed) return null;
+  return { title: `You asked for "${relaxed.preference}"`, body: `This trip relaxes it: ${phrase(relaxed.how)}.` };
+}
+
+const sameText = (a: string, b: string) => phrase(a).toLowerCase() === phrase(b).toLowerCase();
+
+/**
+ * What the trip assumes: the agent's own assumptions first (Issue 048; none in older runs), then the relaxed
+ * preference, then the server's standard ones. An agent assumption that repeats a standard one is shown once.
+ */
 export function assumptions(trip: PublicTrip, request: TripRequest | null): string[] {
+  const standard = standardAssumptions(trip, request);
+  const fromAgent = (trip.assumptions ?? []).filter((a) => !standard.some((s) => sameText(a, s)));
+  const relaxed = trip.relaxedPreference ? [`Relaxed "${trip.relaxedPreference.preference}" for this trip: ${phrase(trip.relaxedPreference.how)}.`] : [];
+  return [...new Set([...fromAgent, ...relaxed, ...standard])];
+}
+
+function standardAssumptions(trip: PublicTrip, request: TripRequest | null): string[] {
   const list = [
     "Flight prices are round-trip fares per person: the return flight is included.",
     "Airport rides are an estimate for a rideshare between the airport and the hotel, both ways.",
@@ -102,8 +125,12 @@ export function traceSummary(entry: TraceEntry): string {
       return plural(Number(result.count ?? count("results") ?? 0), "place") + " found";
     case "lookupAirport":
       return plural(count("results") ?? 0, "airport") + " found";
-    case "presentTrips":
-      return `${plural(count("trips") ?? 0, "trip")} ranked and totaled`;
+    case "presentTrips": {
+      const trips = Array.isArray(result.trips) ? (result.trips as Record<string, unknown>[]) : [];
+      const relaxed = trips.filter((t) => t.relaxedPreference).length;
+      const ranked = `${plural(trips.length, "trip")} ranked and totaled`;
+      return relaxed ? `${ranked}, ${relaxed} ${relaxed === 1 ? "relaxes a preference" : "relax a preference"}` : ranked;
+    }
     default:
       return "Done";
   }
