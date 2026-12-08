@@ -25,6 +25,8 @@ export type RunContext = {
     originCodes?: string[];
     /** For each recorded destination, the airports it can mean ("New York": JFK, LGA, EWR...); empty when unresolved. */
     destinationCodes?: string[][];
+    /** The user's preferences as recorded ("nonstop", "walkable to downtown"); a trip may relax one only by naming it. */
+    preferences?: string[];
   };
   /** The trips from the last successful presentTrips call. */
   trips?: Trip[];

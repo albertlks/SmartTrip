@@ -6,8 +6,33 @@ import { buildTrips, type Trip } from "../lib/trips";
 import { tripWeather } from "../lib/weather";
 
 const MAX_TRIPS = 5;
+const MAX_ASSUMPTIONS = 4;
 /** "$850", "$ 1,200", "900 USD", "40 dollars" */
 const PRICE_IN_TEXT = /\$\s?\d|\d\s?(usd|dollars?)\b/i;
+
+const noPrices = (text: string) => !PRICE_IN_TEXT.test(text);
+
+/** Shared with the validateItinerary tool. */
+export const relaxedPreferenceInput = z
+  .object({
+    preference: z
+      .string()
+      .trim()
+      .min(1, "preference must not be empty.")
+      .max(60)
+      .describe('The recorded preference this trip gives up, exactly as recorded with recordRequest, e.g. "nonstop".'),
+    how: z
+      .string()
+      .trim()
+      .min(1, "how must not be empty.")
+      .max(80, "how must be a few words (80 characters at most).")
+      .refine(noPrices, "how must not contain prices; the cards show the server's totals.")
+      .describe('What this trip does instead, in a few words from the tool results, e.g. "1 stop via SFO". No prices.'),
+  })
+  .describe(
+    "Set only when this trip breaks one recorded preference because no option that meets it fits the budget. " +
+      "Omit when the trip meets every preference.",
+  );
 
 export const presentTripsInput = z.object({
   budget: z
@@ -39,11 +64,27 @@ export const presentTripsInput = z.object({
             'One short sentence on why this package, using facts from tool results, e.g. "Cheapest nonstop, hotel walkable to ' +
               'downtown". No dollar amounts or prices of any kind ("$120", "120 USD", "40 dollars"): the cards show the totals.',
           ),
+        relaxedPreference: relaxedPreferenceInput.optional(),
       }),
     )
     .min(1, "Give at least 1 trip.")
     .max(MAX_TRIPS, `Give at most ${MAX_TRIPS} trips.`)
     .describe(`1 to ${MAX_TRIPS} packages, best match first. Make them different (e.g. lowest total, best location, best balance).`),
+  assumptions: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "an assumption must not be empty.")
+        .max(160, "each assumption must be one short sentence (160 characters at most).")
+        .refine(noPrices, "assumptions must not contain prices; the cards show the server's totals."),
+    )
+    .max(MAX_ASSUMPTIONS, `Give at most ${MAX_ASSUMPTIONS} assumptions.`)
+    .optional()
+    .describe(
+      `Up to ${MAX_ASSUMPTIONS} things you decided that the user didn't say, one short sentence each, e.g. "Picked Dec 11-15 ` +
+        'for mid-December" or "Used SEA, Seattle\'s main airport". No prices. They are shown with the trips. Omit if none.',
+    ),
 });
 
 export function registerPresentTrips(server: McpServer, ctx: RunContext) {
@@ -55,14 +96,15 @@ export function registerPresentTrips(server: McpServer, ctx: RunContext) {
         "Show the user 1 to 5 complete trip packages, chosen by id from this conversation's search results. The server looks up " +
         "each flight and hotel, computes every total (flights x travelers, hotel stay, airport transport), and ranks them: " +
         "your order is kept, except that over-budget trips move after those within budget. Never pass prices. " +
-        "It also looks up each trip's weather (forecast, or last year's actuals beyond 16 days). Returns { trips: [{ tripId, rank, flightId, hotelId, total, withinBudget, weather }] }; an unknown or mismatched id returns " +
+        "It also looks up each trip's weather (forecast, or last year's actuals beyond 16 days). It checks the plan against the " +
+        "request first: a trip that breaks a recorded preference must name it in relaxedPreference. Returns { trips: [{ tripId, rank, flightId, hotelId, total, withinBudget, weather }] }; an unknown or mismatched id returns " +
         "an error naming it so you can fix the call. Call it once you have chosen; a later call replaces the trips shown.",
       inputSchema: presentTripsInput,
       annotations: { readOnlyHint: true },
     },
-    async ({ budget, travelers, trips: choices }) => {
+    async ({ budget, travelers, trips: choices, assumptions }) => {
       try {
-        const built = buildTrips(choices, budget, travelers, ctx);
+        const built = buildTrips(choices, budget, travelers, ctx, assumptions ?? []);
         // One lookup per destination and dates, in parallel. A weather outage never fails the call.
         const deps = { today: ctx.today ?? new Date().toLocaleDateString("en-CA") };
         const lookups = new Map<string, ReturnType<typeof tripWeather>>();
@@ -82,6 +124,7 @@ export function registerPresentTrips(server: McpServer, ctx: RunContext) {
             total: t.totals.total,
             withinBudget: t.withinBudget,
             weather: t.weather && "summary" in t.weather ? t.weather.summary : "not found",
+            ...(t.relaxedPreference ? { relaxedPreference: t.relaxedPreference.preference } : {}),
           })),
         });
       } catch (err) {

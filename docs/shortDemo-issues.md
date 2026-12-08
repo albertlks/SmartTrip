@@ -6,7 +6,7 @@ in order.
 
 ## Overall summary
 
-The short demo covers Issues 036 to 047 (12 issues), plus fixes after 046, done between 2026-11-30 and
+The short demo covers Issues 036 to 048 (13 issues), plus fixes after 046, done between 2026-11-30 and
 2026-12-08. It answers the professor's three asks from demo 2 as follows.
 
 **New tools.**
@@ -22,6 +22,9 @@ The short demo covers Issues 036 to 047 (12 issues), plus fixes after 046, done 
 
 **Better reasoning.**
 - The verifier (044) lets the agent fix all of a plan's problems in one retry.
+- Relaxed preferences and assumptions are structured fields (048): a trip that gives up "nonstop" or "downtown" must
+  say so in `relaxedPreference`, or the verifier rejects it; what the agent assumed is saved as `assumptions`, not
+  only written in its answer. They are saved on each trip; the trip page shows them from Issue 049.
 - An evaluation set of 10 requests (041), graded only on structured fields, measures the agent before and after the
   reasoning work. **Baseline recorded 2026-12-08** (`docs/eval-results.md`, label `before`), on the `issue-043` code
   (before the verifier) with the evaluation files from `issue-046`: 8 of 10 cases fully passed, 39 of 43 checks, about
@@ -37,7 +40,7 @@ come next (Issues 051 to 056).
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 574 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 596 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -68,6 +71,7 @@ shows trips from a run that stopped early.
 | 046 | Activities on the trip page and the results rows | tools | 528 |
 | fixes | Seeded Seattle weather; the evaluation stops when the model can't be reached; new gateway address | carry-over | 533 |
 | 047 | Calendar export (.ics) of a trip, with flight times in the right time zones | tools | 574 |
+| 048 | relaxedPreference and assumptions on presentTrips; the verifier checks preferences | reasoning | 596 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -384,3 +388,37 @@ model to make a calendar file.
 
 Files: `lib/calendar.ts`, `lib/airportZone.ts`, `app/api/run/[runId]/trips/[tripId]/calendar/route.ts`,
 `app/results/[runId]/[tripId]/page.tsx`, `lib/test-calendar.ts`, `package.json`, `package-lock.json`.
+
+## Issue 048: Record assumptions and relaxed preferences as fields on presentTrips
+
+**What.** `presentTrips` takes two new optional fields. Per trip, `relaxedPreference: { preference, how }` names the one
+recorded preference the trip gives up and how ("nonstop", "1 stop via SFO"). Per call, `assumptions` lists up to 4
+things the agent decided that the user didn't say ("Picked Dec 11-15 for mid-December"). Neither may contain a price.
+Both are saved on each trip of the run. The verifier now checks preferences: a trip that breaks one it can check
+(nonstop or direct: 0 stops; anything "downtown": the hotel within 1 mi of downtown) without naming it in
+`relaxedPreference` fails with `PREFERENCE_NOT_MET`, and naming a preference the user never gave fails with
+`RELAXED_UNKNOWN_PREFERENCE`. The prompt tells the agent to set both fields; the standalone `validateItinerary` tool
+takes `relaxedPreference` too.
+
+**Why.** Review finding #4: assumptions and relaxed preferences lived only in the agent's prose, which the UI never
+reads. And Issue 044 couldn't check preferences without a way to relax one on purpose.
+
+**Tricky.**
+- Preferences are free text ("downtown hotel", "walkable to downtown", "direct flights"), so only two patterns are
+  checked; anything else ("no red-eyes", "nice hotel") is not checked but can still be named as relaxed. The recorded
+  wording must be used, compared without case or surrounding spaces.
+- Live hotels have no downtown distance, so the downtown check only applies to sample data, the same skip-if-missing
+  rule as 044.
+- Relaxing one preference doesn't excuse breaking another: each broken preference is checked separately.
+- The new check caught two scripted plans that broke their own request: the agent test presented a 1-stop flight
+  for "nonstop", and seed run 2 offered a hostel 1.5 mi from downtown for "downtown hotel". Both now name the
+  relaxed preference; seed run 2's best match shows it, ready for Issue 049's display.
+- Evaluation: `relax-one-step` gets a fifth check, "best match records "nonstop" as relaxed", marked "needs Issue
+  048" like the 045 checks, so the `before` numbers stay as recorded. Older runs read as "nothing recorded".
+- Not tested with the real model yet (no tokens spent). Whether the agent fills the fields is what the next eval run
+  measures.
+
+Files: `mcp-server/tools/presentTrips.ts`, `mcp-server/tools/validateItinerary.ts`, `mcp-server/lib/validateItinerary.ts`,
+`mcp-server/lib/trips.ts`, `mcp-server/lib/runContext.ts`, `agent/runAgent.ts`, `agent/systemPrompt.ts`,
+`scripts/eval-checks.ts`, `data/eval/cases.json`, `scripts/seed-runs.ts`, `mcp-server/test-validate.ts`,
+`mcp-server/test-client.ts`, `agent/test-agent.ts`, `scripts/test-eval.ts`.

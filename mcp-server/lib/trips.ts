@@ -6,11 +6,11 @@ import type { FlightRecord } from "./flightProviders";
 import type { Source } from "./providers";
 import { roundMoney, ToolFailure } from "./results";
 import type { RunContext } from "./runContext";
-import { describeViolations, validateItinerary } from "./validateItinerary";
+import { describeViolations, validateItinerary, type RelaxedPreference } from "./validateItinerary";
 import type { WeatherResult, WeatherUnavailable } from "./weather";
 
 /** One package the agent proposes: ids from this run's searches, and why it fits. */
-export type TripChoice = { flightId: string; hotelId: string; activityIds?: string[]; reason: string };
+export type TripChoice = { flightId: string; hotelId: string; activityIds?: string[]; reason: string; relaxedPreference?: RelaxedPreference };
 
 export type TripTotals = {
   /** Round-trip fare per person x travelers. */
@@ -42,6 +42,10 @@ export type Trip = {
   totals: TripTotals;
   withinBudget: boolean;
   sources: { flight: Source; hotel: Source };
+  /** The one preference this trip gives up, as the agent named it; null when it meets them all (absent in older runs). */
+  relaxedPreference?: RelaxedPreference | null;
+  /** What the agent assumed that the user didn't say (dates picked, main airport...), the same for every trip of a call. */
+  assumptions?: string[];
 };
 
 const fail = (message: string): never => {
@@ -86,9 +90,10 @@ export function activityAllowancePerDay(): number {
  * checked against the request (validateItinerary, every problem at once), then totals are computed. Throws
  * ToolFailure naming any problem.
  */
-export function buildTrips(choices: TripChoice[], budget: number, travelers: number, ctx: RunContext): Trip[] {
+export function buildTrips(choices: TripChoice[], budget: number, travelers: number, ctx: RunContext, assumptions: string[] = []): Trip[] {
   const records = lookUpChoices(choices, ctx);
-  const validation = validateItinerary({ budget, travelers, trips: records }, ctx.request);
+  const plan = records.map((r, i) => ({ ...r, relaxedPreference: choices[i].relaxedPreference ?? null }));
+  const validation = validateItinerary({ budget, travelers, trips: plan }, ctx.request);
   if (!validation.ok) fail(describeViolations(validation.violations));
 
   const trips = choices.map((choice, i): Omit<Trip, "tripId" | "rank" | "bestMatch"> => {
@@ -129,6 +134,8 @@ export function buildTrips(choices: TripChoice[], budget: number, travelers: num
       },
       withinBudget: total <= budget,
       sources: { flight: flight.source, hotel: hotel.source },
+      relaxedPreference: choice.relaxedPreference ?? null,
+      assumptions,
     };
   });
 

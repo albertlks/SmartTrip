@@ -18,16 +18,21 @@ export type ViolationCode =
   | "HOTEL_GUESTS"
   | "ORIGIN_MISMATCH"
   | "DESTINATION_NOT_REQUESTED"
-  | "ACTIVITY_DESTINATION";
+  | "ACTIVITY_DESTINATION"
+  | "PREFERENCE_NOT_MET"
+  | "RELAXED_UNKNOWN_PREFERENCE";
 
 export type Violation = { code: ViolationCode; message: string; fixHint: string };
 export type Validation = { ok: boolean; violations: Violation[] };
+
+/** A preference a trip gives up, named as recorded, and how (e.g. { preference: "nonstop", how: "1 stop via SFO" }). */
+export type RelaxedPreference = { preference: string; how: string };
 
 export type ItineraryPlan = {
   budget: number;
   travelers: number;
   /** The packages in the agent's order, with their full records already looked up by id. */
-  trips: { flight: FlightRecord; hotel: HotelRecord; activities?: ActivityRecord[] }[];
+  trips: { flight: FlightRecord; hotel: HotelRecord; activities?: ActivityRecord[]; relaxedPreference?: RelaxedPreference | null }[];
 };
 export type ItineraryRequest = NonNullable<RunContext["request"]>;
 
@@ -36,6 +41,36 @@ const either = (codes: string[]) => {
   const list = codes.slice(0, 3);
   return list.length > 1 ? `${list.slice(0, -1).join(", ")} or ${list.at(-1)}` : (list[0] ?? "");
 };
+
+/** Hotels farther than this from downtown don't meet a "downtown" preference (the evaluation's threshold too). */
+export const DOWNTOWN_MAX_MILES = 1;
+
+const normalize = (text: string) => text.trim().toLowerCase();
+
+/**
+ * The preferences the server can check from the records. Anything else ("nice hotel", "no red-eyes") is not checked,
+ * but a trip may still name it as relaxed. A check whose data is missing (live hotels have no downtown distance) is
+ * skipped.
+ */
+const PREFERENCE_CHECKS: {
+  matches: RegExp;
+  broken: (t: ItineraryPlan["trips"][number]) => { message: string; fix: string } | null;
+}[] = [
+  {
+    matches: /\b(non-?stop|direct)\b/i,
+    broken: ({ flight }) =>
+      flight.stops === 0
+        ? null
+        : { message: `flight ${flight.id} has ${flight.stops} stop${flight.stops === 1 ? "" : "s"}`, fix: "Choose a nonstop flight" },
+  },
+  {
+    matches: /\bdowntown\b/i,
+    broken: ({ hotel }) =>
+      hotel.milesToDowntown === undefined || hotel.milesToDowntown <= DOWNTOWN_MAX_MILES
+        ? null
+        : { message: `hotel ${hotel.id} is ${hotel.milesToDowntown} mi from downtown`, fix: `Choose a hotel within ${DOWNTOWN_MAX_MILES} mi of downtown` },
+  },
+];
 
 export function validateItinerary(plan: ItineraryPlan, request?: ItineraryRequest): Validation {
   const violations: Violation[] = [];
@@ -59,7 +94,8 @@ export function validateItinerary(plan: ItineraryPlan, request?: ItineraryReques
   const destinations = destinationLists.length > 0 && destinationLists.every((l) => l.length > 0) ? destinationLists.flat() : [];
 
   const seen = new Set<string>();
-  plan.trips.forEach(({ flight, hotel, activities = [] }, i) => {
+  plan.trips.forEach((trip, i) => {
+    const { flight, hotel, activities = [] } = trip;
     const n = i + 1;
     if (request?.departDate && request.returnDate) {
       if (flight.departDate !== request.departDate || (flight.returnDate && flight.returnDate !== request.returnDate)) {
@@ -115,6 +151,32 @@ export function validateItinerary(plan: ItineraryPlan, request?: ItineraryReques
           `Trip ${n}: activity ${activity.id} (${activity.name}) is in ${activity.destination}, but the trip goes to ${flight.destination}.`,
           `Use activities from a searchActivities call for ${flight.destination}.`,
         );
+      }
+    }
+    // Preferences are requirements: a trip that breaks one must say so in relaxedPreference, naming it as recorded.
+    if (request?.preferences) {
+      const recorded = request.preferences;
+      const relaxed = trip.relaxedPreference ? normalize(trip.relaxedPreference.preference) : null;
+      if (relaxed !== null && !recorded.some((p) => normalize(p) === relaxed)) {
+        add(
+          "RELAXED_UNKNOWN_PREFERENCE",
+          `Trip ${n}: relaxedPreference names "${trip.relaxedPreference!.preference}", which isn't a recorded preference ` +
+            `(${recorded.length > 0 ? recorded.map((p) => `"${p}"`).join(", ") : "none recorded"}).`,
+          "Name a recorded preference exactly as recorded, or leave relaxedPreference out.",
+        );
+      }
+      for (const preference of recorded) {
+        if (normalize(preference) === relaxed) continue;
+        for (const rule of PREFERENCE_CHECKS) {
+          const broken = rule.matches.test(preference) ? rule.broken(trip) : null;
+          if (broken) {
+            add(
+              "PREFERENCE_NOT_MET",
+              `Trip ${n}: ${broken.message}, but the user asked for "${preference}".`,
+              `${broken.fix}. If none fits the budget, keep this trip and set relaxedPreference: { preference: "${preference}", how: <what changed> }.`,
+            );
+          }
+        }
       }
     }
     const pair = `${flight.id}+${hotel.id}`;

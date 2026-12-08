@@ -133,9 +133,21 @@ async function main() {
       { name: "searchHotels", args: hotelSearch },
     ],
   };
-  // Mock ids: f003 is the $385 Delta 1-stop and h002 the $135 Pike Place Inn (14 mi from the airport).
+  // Mock ids: f003 is the $385 Delta 1-stop and h002 the $135 Pike Place Inn (14 mi from the airport). The request says
+  // "nonstop", so the 1-stop trip names it as relaxed (Issue 048).
+  const relaxed = { preference: "nonstop", how: "1 stop" };
   const present = (travelers = 2): Turn => ({
-    calls: [{ name: "presentTrips", args: { budget: 1600, travelers, trips: [{ flightId: "f003", hotelId: "h002", reason: "Walkable hotel." }] } }],
+    calls: [
+      {
+        name: "presentTrips",
+        args: {
+          budget: 1600,
+          travelers,
+          trips: [{ flightId: "f003", hotelId: "h002", reason: "Walkable hotel.", relaxedPreference: relaxed }],
+          assumptions: ["Used SEA, Seattle's main airport."],
+        },
+      },
+    ],
   });
 
   const question = await runAgent(user, undefined, {
@@ -179,6 +191,11 @@ async function main() {
       trip.flight.id === "f003" && trip.hotel.nights === 4 && trip.sources.flight === "mock",
     JSON.stringify(trip?.totals),
   );
+  check(
+    "the relaxed preference and the assumptions are saved on the trip",
+    JSON.stringify(trip?.relaxedPreference) === JSON.stringify(relaxed) && JSON.stringify(trip?.assumptions) === JSON.stringify(["Used SEA, Seattle's main airport."]),
+    JSON.stringify([trip?.relaxedPreference, trip?.assumptions]),
+  );
 
   const nudge = await runAgent(user, undefined, {
     llm: fakeLlm([
@@ -219,6 +236,32 @@ async function main() {
     "presentTrips rejects travelers that differ from the recorded request",
     /recorded request says 2/.test(mismatch.trace.find((t) => t.name === "presentTrips")?.result ?? "") && mismatch.trips === null,
   );
+
+  // ---- relaxed preferences and assumptions (Issue 048) ----
+  /** One presentTrips call with these changes to the scripted plan; returns its result text and the trips shown. */
+  const presentWith = async (trip: object, extra: object = {}) => {
+    const args = { budget: 1600, travelers: 2, trips: [{ flightId: "f003", hotelId: "h002", reason: "Walkable hotel.", ...trip }], ...extra };
+    const r = await runAgent(user, undefined, {
+      llm: fakeLlm([{ calls: [{ name: "recordRequest", args: futureRequest }] }, searchTurn, { calls: [{ name: "presentTrips", args }] }, { text: "Plan." }]),
+    });
+    return { result: r.trace.find((t) => t.name === "presentTrips")?.result ?? "", trips: r.trips };
+  };
+  const unmarked = await presentWith({});
+  check(
+    "a 1-stop trip for a nonstop request is rejected until it names the relaxed preference",
+    /PREFERENCE_NOT_MET: Trip 1: flight f003 has 1 stop, but the user asked for "nonstop"/.test(unmarked.result) && unmarked.trips === null,
+    unmarked.result,
+  );
+  const unknownPref = await presentWith({ relaxedPreference: { preference: "cheap hotel", how: "budget inn" } });
+  check("relaxing a preference the user never gave is rejected", /RELAXED_UNKNOWN_PREFERENCE/.test(unknownPref.result) && unknownPref.trips === null, unknownPref.result);
+  const pricedHow = await presentWith({ relaxedPreference: { preference: "nonstop", how: "1 stop, saves $270" } });
+  check("a price in relaxedPreference.how is rejected", /how must not contain prices/.test(pricedHow.result) && pricedHow.trips === null, pricedHow.result);
+  const pricedAssumption = await presentWith({ relaxedPreference: relaxed }, { assumptions: ["Hotel is about $135 a night."] });
+  check("a price in an assumption is rejected", /assumptions must not contain prices/.test(pricedAssumption.result) && pricedAssumption.trips === null, pricedAssumption.result);
+  const tooMany = await presentWith({ relaxedPreference: relaxed }, { assumptions: ["One.", "Two.", "Three.", "Four.", "Five."] });
+  check("more than 4 assumptions are rejected", /at most 4 assumptions/.test(tooMany.result) && tooMany.trips === null, tooMany.result);
+  const none = await presentWith({ relaxedPreference: relaxed });
+  check("assumptions are optional: none saves an empty list", JSON.stringify(none.trips?.[0]?.assumptions) === "[]", JSON.stringify(none.trips?.[0]));
 
   // ---- validateItinerary inside presentTrips: every problem with a fix, and the agent can recover ----
   const { travelers: _t, ...oneGuest } = hotelSearch;

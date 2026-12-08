@@ -25,7 +25,8 @@ const request = (r: Record<string, unknown>) => ({
 });
 
 /** A scripted run: record the request, search one route, present the given packages, finish. */
-const plan = (req: Record<string, unknown>, dest: string, dates: [string, string], packages: { flightId: string; hotelId: string }[]): FakeTurn[] => [
+type Package = { flightId: string; hotelId: string; relaxedPreference?: { preference: string; how: string } };
+const plan = (req: Record<string, unknown>, dest: string, dates: [string, string], packages: Package[]): FakeTurn[] => [
   { calls: [{ name: "recordRequest", args: request(req) }] },
   {
     calls: [
@@ -101,7 +102,7 @@ async function main() {
     label: "before",
     cases: [byId("relax-one-step")],
     // f007 is the $310 2-stop flight: within budget, but it relaxes "nonstop" further than needed.
-    llm: fakeLlm(plan({ destinations: ["Seattle"], departDate: "2026-12-11", returnDate: "2026-12-15", travelers: 2, budget: 1150, preferences: ["nonstop"] }, "SEA", ["2026-12-11", "2026-12-15"], [{ flightId: "f007", hotelId: "h003" }])),
+    llm: fakeLlm(plan({ destinations: ["Seattle"], departDate: "2026-12-11", returnDate: "2026-12-15", travelers: 2, budget: 1150, preferences: ["nonstop"] }, "SEA", ["2026-12-11", "2026-12-15"], [{ flightId: "f007", hotelId: "h003", relaxedPreference: { preference: "nonstop", how: "2 stops" } }])),
     log: quiet,
     confirm: async () => true,
     ...good,
@@ -127,6 +128,15 @@ async function main() {
   // A tool that doesn't exist yet fails its check, marked with the issue it needs.
   const sights = byId("see-the-sights").checks.find((c) => c.check === "toolCalled");
   check("the activities check says which issue it needs", sights?.needs === "Issue 045");
+  // A run saved before Issue 048 has no relaxedPreference on its trips: the check fails readably instead of throwing.
+  const oldTrip = { withinBudget: true, totals: { total: 1, budget: 2 }, flight: { stops: 1 } };
+  const oldRun = { status: "done", trips: [oldTrip], trace: [] } as unknown as Parameters<typeof grade>[1][number];
+  const relaxedCheck = grade({ check: "bestMatchRelaxed", preference: "nonstop", needs: "Issue 048" }, [oldRun]);
+  check(
+    "the relaxed-preference check reads older runs as nothing recorded",
+    !relaxedCheck.pass && relaxedCheck.detail === "nothing recorded" && relaxedCheck.needs === "Issue 048",
+    JSON.stringify(relaxedCheck),
+  );
 
   // ---- outputs ----
   const raw = await readdir(path.join(good.resultsDir, "before"));

@@ -32,7 +32,8 @@
       { "check": "status", "is": "done" },
       { "check": "tripsGo", "origin": "HNL", "destinations": ["SEA"] },
       { "check": "bestMatchFits" },
-      { "check": "bestMatchStops", "equals": 1 }
+      { "check": "bestMatchStops", "equals": 1 },
+      { "check": "bestMatchRelaxed", "preference": "nonstop", "needs": "Issue 048" }
     ]
   },
   {

@@ -164,7 +164,13 @@ async function seeds(): Promise<Seed[]> {
                 travelers: 2,
                 trips: [
                   { flightId: "f001", hotelId: "h001", reason: "The waterfront hotel you asked for, but it goes over budget." },
-                  { flightId: "f007", hotelId: "h003", reason: "Cheapest fare and a hostel room; long layovers." },
+                  {
+                    flightId: "f007",
+                    hotelId: "h003",
+                    reason: "Cheapest fare and a hostel room; long layovers.",
+                    // h003 is 1.5 mi from downtown, past the 1 mi a "downtown" preference allows (Issue 048).
+                    relaxedPreference: { preference: "downtown hotel", how: "hostel 1.5 mi from downtown" },
+                  },
                   { flightId: "f005", hotelId: "h002", reason: "Nonstop evening flight and a walkable inn by Pike Place." },
                 ],
               },

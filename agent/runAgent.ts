@@ -134,7 +134,7 @@ export async function runAgent(
       const recorded = recordRequest(args, today, await airportOf());
       if ("error" in recorded) return { text: recorded.error, isError: true };
       request = recorded.request;
-      const { travelers, budget, departDate, returnDate, origin, destinations } = recorded.request;
+      const { travelers, budget, departDate, returnDate, origin, destinations, preferences } = recorded.request;
       const codesFor = await airportsOf();
       ctx.request = {
         travelers,
@@ -143,6 +143,7 @@ export async function runAgent(
         returnDate,
         originCodes: origin ? codesFor(origin) : [],
         destinationCodes: destinations.map(codesFor),
+        preferences,
       };
       const text = JSON.stringify({ recorded: true, missing: recorded.request.missing });
       return { text, isError: false, asked: recorded.request.question };
