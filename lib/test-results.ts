@@ -8,7 +8,7 @@ import { formatDay, formatDayRange, formatDuration, formatMoney, formatTime } fr
 import { editMessage, editStart, parseEdit, toChips } from "./requestChips";
 import { ago, freshness, traceSource, weatherFreshness } from "./freshness";
 import { iconFor, weatherHint, weatherView } from "./weatherView";
-import { activitiesOf, activityView, allowancePerDay, assumptions, costLines, relaxedNote, returnMode, returnPriceLabel, skillsUsed, traceArgs, traceSummary } from "./tripDetail";
+import { activitiesOf, activityView, allowancePerDay, assumptions, costLines, relaxedNote, returnMode, returnPriceLabel, revisedInto, skillsUsed, traceArgs, traceRound, traceSummary, whatChanged } from "./tripDetail";
 import { activitySummary, priceLevelView, shownTrips, toRowView, type PublicRun, type PublicTrip } from "./tripRow";
 
 let failures = 0;
@@ -283,6 +283,56 @@ same(
   traceSummary(entry("presentTrips", JSON.stringify({ trips: [{ relaxedPreference: "nonstop" }, {}, {}] }))),
   "3 trips ranked and totaled, 1 relaxes a preference",
 );
+// ---- revision rounds (Issues 053 and 054) ----
+const side = (flightId: string, hotelId: string, total: number, overBy: number) => ({ tripId: "t1", flightId, hotelId, total, withinBudget: overBy === 0, overBy });
+// Seed 12's two rounds, ending with redEye's flight and hotel (f022 + h032) so the fixture trip is where they led.
+const rounds = [
+  { round: 1, before: side("f001", "h002", 1666, 866), after: side("f001", "h003", 1351, 551), saves: 315, changes: "same flight; hotel: Pike Place Inn → Capitol Hill Hostel" },
+  {
+    round: 2,
+    before: side("f001", "h003", 1351, 551),
+    after: side("f022", "h032", 931, 131),
+    saves: 420,
+    changes: "flight: nonstop → 2 stops (Delta); same hotel",
+    relaxed: { preference: "nonstop", how: "2 stops on Delta" },
+  },
+];
+const stillOver: PublicTrip = { ...redEye, withinBudget: false, totals: { ...redEye.totals, total: 931, budget: 800, difference: -131 } };
+same("the trip the rounds led to shows each one, from the saved totals", whatChanged(rounds, stillOver), {
+  steps: [
+    { round: 1, changes: ["Same flight", "Hotel: Pike Place Inn → Capitol Hill Hostel"], relaxed: null, from: "$1,666 ($866 over budget)", to: "$1,351 ($551 over budget)", saves: "Saves $315" },
+    { round: 2, changes: ["Flight: nonstop → 2 stops (Delta)", "Same hotel"], relaxed: "nonstop", from: "$1,351 ($551 over budget)", to: "$931 ($131 over budget)", saves: "Saves $420" },
+  ],
+  outcome: "Still $131 over budget after 2 rounds.",
+});
+const oneRound = [{ ...rounds[1], round: 1, after: side("f022", "h032", 871, 0), saves: 480 }];
+same("one round that fits ends under budget", [whatChanged(oneRound, redEye)?.outcome, whatChanged(oneRound, redEye)?.steps[0].to], ["$529 under budget after 1 round.", "$871 (within budget)"]);
+same("a round that costs more says so", whatChanged([{ ...oneRound[0], saves: -20 }], redEye)?.steps[0].saves, "Costs $20 more");
+const otherTrip = { ...redEye, tripId: "t2", hotel: { ...redEye.hotel, id: "h999" } };
+same("other trips and runs without revisions show nothing", [whatChanged(rounds, otherTrip), whatChanged(undefined, redEye), whatChanged([], redEye)], [null, null, null]);
+const original = { ...redEye, tripId: "t2", flight: { ...redEye.flight, id: "f001" }, hotel: { ...redEye.hotel, id: "h002" } };
+same("the trip the rounds started from points to the revised one", revisedInto(rounds, original, [redEye, original]), "t1");
+same(
+  "no pointer on the revised trip, other trips, or when the revised one isn't shown",
+  [revisedInto(rounds, redEye, [redEye, original]), revisedInto(rounds, otherTrip, [redEye, otherTrip]), revisedInto(rounds, original, [original]), revisedInto(undefined, original, [original])],
+  [null, null, null, null],
+);
+const gapEntry = entry("budgetGap", JSON.stringify({ gap: 866, options: [{ fits: false }], round: 1, roundsLeft: 1 }));
+same("budgetGap names its round", traceSummary(gapEntry), "Round 1 of 2: over budget by $866; no option fits");
+const closing = entry("presentTrips", JSON.stringify({ trips: [{ relaxedPreference: "nonstop" }, {}], revision: { round: 2, changes: "flight: nonstop → 2 stops (Delta); same hotel" } }));
+same(
+  "the presentTrips that ends a round says what changed",
+  traceSummary(closing),
+  "2 trips ranked and totaled, 1 relaxes a preference · ends round 2: flight: nonstop → 2 stops (Delta); same hotel",
+);
+const refused = entry("budgetGap", "Revision limit reached: this run has used its 2 rounds of budgetGap and presentTrips. Stop revising. If it isn't...", true);
+same("a refused third round reads as the limit", traceSummary(refused), "Revision limit reached (2 rounds): stopped revising");
+same(
+  "only the steps that start or end a round get a round badge",
+  [traceRound(gapEntry), traceRound(closing), traceRound(refused), traceRound(entry("presentTrips", JSON.stringify({ trips: [] }))), traceRound(entry("budgetGap", "{}"))],
+  [1, 2, null, null, null],
+);
+
 same(
   "two relaxed trips read as plural",
   traceSummary(entry("presentTrips", JSON.stringify({ trips: [{ relaxedPreference: "nonstop" }, { relaxedPreference: "downtown" }] }))),

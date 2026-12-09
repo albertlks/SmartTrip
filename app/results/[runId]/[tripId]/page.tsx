@@ -11,7 +11,7 @@ import { ReturnFlights } from "@/components/trip/ReturnFlights";
 import { WeatherStrip } from "@/components/trip/WeatherStrip";
 import { SourceBadge } from "@/components/SourceBadge";
 import { freshness, weatherFreshness, type Freshness } from "@/lib/freshness";
-import { ActivityList, AgentTrace, Assumptions, CostBreakdown, HotelCard } from "@/components/trip/TripSections";
+import { ActivityList, AgentTrace, Assumptions, CostBreakdown, HotelCard, WhatChanged } from "@/components/trip/TripSections";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
@@ -20,7 +20,7 @@ import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WarningNote } from "@/components/ui/States";
 import { formatDay, formatDayRange, formatMoney, plural } from "@/lib/format";
-import { activitiesOf, relaxedNote, returnMode, skillsUsed } from "@/lib/tripDetail";
+import { activitiesOf, relaxedNote, returnMode, revisedInto, skillsUsed, whatChanged } from "@/lib/tripDetail";
 import { budgetLabel, placeName, priceLevelView, shownTrips } from "@/lib/tripRow";
 
 export const metadata: Metadata = { title: "Trip details" };
@@ -55,6 +55,8 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
   const activities = activitiesOf(shown);
   const relaxed = relaxedNote(shown);
   const skills = skillsUsed(run.trace);
+  const changed = whatChanged(run.revisions, shown);
+  const revisedTripId = revisedInto(run.revisions, shown, trips);
   const returnDate = shown.flight.returnDate ?? run.request?.returnDate ?? shown.hotel.checkOut;
 
   return (
@@ -93,6 +95,21 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
         <WarningNote title={relaxed.title} className="mt-4">
           {relaxed.body}
         </WarningNote>
+      )}
+      {revisedTripId && (
+        <p className="mt-4 text-sm text-muted">
+          SmartTrip started from this trip and revised it to lower the total.{" "}
+          <Link href={`/results/${run.runId}/${revisedTripId}`} className="text-accent hover:underline">
+            See the revised trip
+          </Link>
+        </p>
+      )}
+      {changed && (
+        <div className="mt-4">
+          <Section title="What changed">
+            <WhatChanged view={changed} />
+          </Section>
+        </div>
       )}
       {unconfirmed && (
         <WarningNote title="From a search that stopped before it finished" className="mt-4">

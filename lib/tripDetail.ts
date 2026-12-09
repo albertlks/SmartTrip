@@ -1,7 +1,9 @@
 import type { TripRequest } from "@/agent/recordRequest";
 import type { ReturnOption } from "@/mcp-server/lib/returnFlights";
+// Types only: ReturnFlights (a client component) imports this file, so nothing from the server code may come with it.
+import type { Revision } from "@/mcp-server/lib/revisions";
 import { formatMoney, plural } from "./format";
-import type { PublicRun, PublicTrip } from "./tripRow";
+import { budgetLabel, type PublicRun, type PublicTrip } from "./tripRow";
 
 // What the trip detail page shows besides the flight itself, worked out from saved fields only.
 
@@ -97,9 +99,88 @@ function standardAssumptions(trip: PublicTrip, request: TripRequest | null): str
   return list;
 }
 
+/** One revision round as the "What changed" card shows it. */
+export type RevisionStep = {
+  round: number;
+  /** What differs, one part each: "Flight: nonstop → 1 stop (Delta)", "Same hotel". */
+  changes: string[];
+  /** The preference this round gave up, if any. */
+  relaxed: string | null;
+  /** "$1,666 ($516 over budget)" before and after the round, from the server's totals. */
+  from: string;
+  to: string;
+  /** "Saves $535", or "Costs $20 more" when the new best match is dearer. */
+  saves: string;
+};
+
+const sideText = (side: Revision["before"]) =>
+  `${formatMoney(side.total)} (${side.overBy > 0 ? `${formatMoney(side.overBy)} over budget` : "within budget"})`;
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const samePackage = (trip: Pick<PublicTrip, "flight" | "hotel">, side: Revision["before"]) =>
+  trip.flight.id === side.flightId && trip.hotel.id === side.hotelId;
+
+/**
+ * The over-budget revision rounds (Issue 053) behind a trip, for the trip the last round ended with; null for every
+ * other trip and for runs saved before revisions were recorded. Every amount is a saved server total.
+ */
+export function whatChanged(
+  revisions: Revision[] | undefined,
+  trip: Pick<PublicTrip, "flight" | "hotel" | "withinBudget" | "totals">,
+): { steps: RevisionStep[]; outcome: string } | null {
+  const last = revisions?.at(-1);
+  if (!revisions || !last || !samePackage(trip, last.after)) return null;
+  const steps = revisions.map((r) => ({
+    round: r.round,
+    changes: r.changes.split(";").map((part) => capitalized(part.trim())).filter(Boolean),
+    relaxed: r.relaxed?.preference ?? null,
+    from: sideText(r.before),
+    to: sideText(r.after),
+    saves: r.saves >= 0 ? `Saves ${formatMoney(r.saves)}` : `Costs ${formatMoney(-r.saves)} more`,
+  }));
+  const rounds = plural(revisions.length, "round");
+  const outcome = trip.withinBudget
+    ? `${budgetLabel(true, trip.totals.difference).text} after ${rounds}.`
+    : `Still ${formatMoney(Math.abs(trip.totals.difference))} over budget after ${rounds}.`;
+  return { steps, outcome };
+}
+
+/**
+ * For the trip the revisions started from (shown again, usually second, so the user can see the trade-off): the tripId
+ * of the trip they led to. Null for any other trip, or when that trip isn't shown.
+ */
+export function revisedInto(
+  revisions: Revision[] | undefined,
+  trip: Pick<PublicTrip, "flight" | "hotel">,
+  shown: Pick<PublicTrip, "tripId" | "flight" | "hotel">[],
+): string | null {
+  const first = revisions?.[0];
+  const last = revisions?.at(-1);
+  if (!first || !last || !samePackage(trip, first.before) || samePackage(trip, last.after)) return null;
+  return shown.find((t) => samePackage(t, last.after))?.tripId ?? null;
+}
+
 type TraceEntry = PublicRun["trace"][number];
 
-/** One line on what a tool call did, e.g. "8 flights found", or the start of its error. */
+const resultOf = (entry: Pick<TraceEntry, "result">): Record<string, unknown> | null => {
+  try {
+    const value: unknown = JSON.parse(entry.result);
+    return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The revision round a step belongs to: the budgetGap call that started it or the presentTrips call that ended it.
+ * Null for other steps and for runs saved before rounds were recorded.
+ */
+export function traceRound(entry: Pick<TraceEntry, "name" | "result" | "isError">): number | null {
+  if (entry.isError) return null;
+  const result = resultOf(entry);
+  const round = entry.name === "budgetGap" ? result?.round : entry.name === "presentTrips" ? (result?.revision as { round?: unknown } | undefined)?.round : null;
+  return typeof round === "number" ? round : null;
+}
+
 /** The skill a loadSkill step asked for, from its arguments; null for other steps or unreadable arguments. */
 function skillName(entry: Pick<TraceEntry, "name" | "args">): string | null {
   if (entry.name !== "loadSkill") return null;
@@ -116,8 +197,11 @@ export function skillsUsed(trace: Pick<TraceEntry, "name" | "args" | "isError">[
   return [...new Set(trace.filter((e) => !e.isError).map(skillName).filter((n) => n !== null))];
 }
 
+/** One line on what a tool call did, e.g. "8 flights found", or the start of its error. */
 export function traceSummary(entry: TraceEntry): string {
   if (entry.isError) {
+    const limit = /^Revision limit reached: this run has used its (\d+) rounds/.exec(entry.result);
+    if (limit) return `Revision limit reached (${limit[1]} rounds): stopped revising`;
     const first = entry.result.split("\n")[0];
     return first.length > 160 ? `${first.slice(0, 157)}…` : first;
   }
@@ -148,13 +232,19 @@ export function traceSummary(entry: TraceEntry): string {
       const gap = Number(result.gap ?? 0);
       if (gap <= 0) return "Within budget";
       const fitting = Array.isArray(result.options) ? (result.options as { fits?: boolean }[]).filter((o) => o.fits).length : 0;
-      return `Over budget by ${formatMoney(gap)}; ${fitting === 0 ? "no option fits" : `${plural(fitting, "option")} ${fitting === 1 ? "fits" : "fit"}`}`;
+      const fits = fitting === 0 ? "no option fits" : `${plural(fitting, "option")} ${fitting === 1 ? "fits" : "fit"}`;
+      // Runs saved before Issue 053 have no round.
+      const { round, roundsLeft } = result;
+      const prefix = typeof round === "number" && typeof roundsLeft === "number" ? `Round ${round} of ${round + roundsLeft}: over` : "Over";
+      return `${prefix} budget by ${formatMoney(gap)}; ${fits}`;
     }
     case "presentTrips": {
       const trips = Array.isArray(result.trips) ? (result.trips as Record<string, unknown>[]) : [];
       const relaxed = trips.filter((t) => t.relaxedPreference).length;
       const ranked = `${plural(trips.length, "trip")} ranked and totaled`;
-      return relaxed ? `${ranked}, ${relaxed} ${relaxed === 1 ? "relaxes a preference" : "relax a preference"}` : ranked;
+      const shown = relaxed ? `${ranked}, ${relaxed} ${relaxed === 1 ? "relaxes a preference" : "relax a preference"}` : ranked;
+      const revision = result.revision as { round?: unknown; changes?: unknown } | undefined;
+      return typeof revision?.round === "number" && typeof revision.changes === "string" ? `${shown} · ends round ${revision.round}: ${revision.changes}` : shown;
     }
     default:
       return "Done";

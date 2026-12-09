@@ -6,7 +6,7 @@ in order.
 
 ## Overall summary
 
-The short demo covers Issues 036 to 053 (18 issues), plus fixes after 046, done between 2026-11-30 and
+The short demo covers Issues 036 to 054 (19 issues), plus fixes after 046, done between 2026-11-30 and
 2026-12-08. It answers the professor's three asks from demo 2 as follows.
 
 **New tools.**
@@ -42,14 +42,14 @@ descriptions, and the agent calls `loadSkill` for the full instructions when one
 is in the agent steps and on the trip page ("Skills used"). The first skill, `over-budget-revision` (052), tells the
 agent what to do when nothing fits: ask `budgetGap`, then relax as little as possible, one preference at a time, for
 at most two rounds. The server enforces those two rounds and saves each one on the run (053: what the best match was,
-what it became, what changed); the trip page shows them next (054). The activity-planning and hotel-choice skills
+what it became, what changed), and the trip page shows them in a "What changed" card (054). The activity-planning and hotel-choice skills
 follow (055, 056).
 
 **Fixes from the M2 adversarial review** (036 to 040): live search no longer breaks after one failed disk write; saved
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 689 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 699 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -59,7 +59,8 @@ cost, and last year's weather all appear on one trip page, and "Add to calendar 
 note and the agent's assumption. Run `…0011` ("nonstop", $1,150) shows the over-budget-revision skill: the nonstop is
 $516 over, the agent loads the skill and asks `budgetGap`, and the 1-stop trip comes first, $19 under budget, with
 "Skills used" on the trip page. Run `…0012` ("nonstop", $800) shows the revision limit: two rounds (a cheaper hostel,
-then 2 stops), both still over budget, then a third `budgetGap` call refused, all in the agent steps. Run `…0009` shows
+then 2 stops), both still over budget, then a third `budgetGap` call refused: the best match's page has a "What
+changed" card with both rounds, and the agent steps mark each round and the refusal. Run `…0009` shows
 trips from a run that stopped early.
 
 **Not done, or known limits.**
@@ -91,6 +92,7 @@ trips from a run that stopped early.
 | 051 | Skills loader and the loadSkill tool | skills | 664 |
 | 052 | The over-budget-revision skill | skills, reasoning | 670 |
 | 053 | The over-budget revision loop and recorded revisions | reasoning | 689 |
+| 054 | "What changed" on the trip page and in the trace | reasoning | 699 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -598,3 +600,30 @@ Files: `mcp-server/lib/revisions.ts` (new), `mcp-server/lib/budgetGap.ts`, `mcp-
 `agent/runService.ts`, `skills/over-budget-revision/SKILL.md`, `scripts/eval-checks.ts`, `data/eval/cases.json`,
 `scripts/seed-runs.ts`, tests in `mcp-server/test-revisions.ts` (new), `agent/test-agent.ts`, `scripts/test-eval.ts`,
 and `package.json` (the new test in `npm run check`).
+
+## Issue 054: Show "What changed" on the trip page and in the trace
+
+**What.** The revisions 053 saves are now visible. The trip the last round led to gets a "What changed" card under the
+relaxed-preference note: one step per round with what changed ("Hotel: Pike Place Inn → Capitol Hill Hostel", "Same
+flight"), a "Relaxed: nonstop" badge when the round gave up a preference, the total before and after with how far over
+budget each was, the saving, and where the trip ends up ("$19 under budget after 1 round", "Still $131 over budget
+after 2 rounds"). The trip the rounds started from (shown again second, so the user sees the trade-off) gets one line:
+"SmartTrip started from this trip and revised it to lower the total", linking to the revised trip. In the agent
+steps, the `budgetGap` call that starts a round and the `presentTrips` call that ends it get a "Round 1" badge;
+`budgetGap` reads "Round 1 of 2: over budget by $866; no option fits", the closing `presentTrips` adds "ends round 1:
+…" with the change, and a refused third round reads "Revision limit reached (2 rounds): stopped revising".
+
+**Why.** The professor asked to see the agent's reasoning, not just its answer. The card shows the over-budget
+loop as steps a user can follow, and every amount in it is a saved server total, never the model's text.
+
+**Tricky.**
+- **Which trip gets the card.** Trip ids are reassigned each time `presentTrips` ranks, so the card is matched by the
+  flight and hotel ids of the last round's "after", not by trip id. The same goes for the "started from" line.
+- **Client-safe imports.** `lib/tripDetail.ts` is also used by a client component (return flights), so it imports
+  only the revision *type* from the server code; importing the module would have pulled the server's search code into
+  the browser bundle.
+- **Older runs** have no `revisions` and no `round` in their tool results, so their pages and steps look exactly as
+  before (checked on run `…0002`).
+
+Files: `lib/tripDetail.ts` (`whatChanged`, `revisedInto`, `traceRound`, summaries), `components/trip/TripSections.tsx`
+(`WhatChanged`, the round badge), `app/results/[runId]/[tripId]/page.tsx`, tests in `lib/test-results.ts`.

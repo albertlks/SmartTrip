@@ -2,7 +2,7 @@ import { SourceBadge } from "@/components/SourceBadge";
 import { Badge } from "@/components/ui/Badge";
 import { traceSource } from "@/lib/freshness";
 import { formatMoney, plural } from "@/lib/format";
-import { activityView, assumptions, costLines, traceArgs, traceSummary } from "@/lib/tripDetail";
+import { activityView, assumptions, costLines, traceArgs, traceRound, traceSummary, type whatChanged } from "@/lib/tripDetail";
 import { budgetLabel, type PublicRun, type PublicTrip } from "@/lib/tripRow";
 
 // The trip page's smaller sections. Each one only displays saved fields, through the helpers in lib/tripDetail.ts.
@@ -98,6 +98,33 @@ export function Assumptions({ trip, request }: { trip: PublicTrip; request: Publ
   );
 }
 
+/** The over-budget revision rounds that led to this trip, oldest first, ending with where the total stands now. */
+export function WhatChanged({ view }: { view: NonNullable<ReturnType<typeof whatChanged>> }) {
+  return (
+    <div className="text-sm">
+      <ol className="space-y-3">
+        {view.steps.map((step) => (
+          <li key={step.round} className="border-l-2 border-line pl-3">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-ink">Round {step.round}</span>
+              {step.relaxed && <Badge tone="warning">Relaxed: {step.relaxed}</Badge>}
+            </p>
+            <ul className="mt-1 text-ink">
+              {step.changes.map((change) => (
+                <li key={change}>{change}</li>
+              ))}
+            </ul>
+            <p className="mt-1 tabular-nums text-muted">
+              {step.from} → {step.to} · {step.saves}
+            </p>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 font-medium text-ink">{view.outcome}</p>
+    </div>
+  );
+}
+
 /** Every tool call the agent made for this search, collapsed by default. */
 export function AgentTrace({ trace }: { trace: PublicRun["trace"] }) {
   return (
@@ -114,6 +141,7 @@ export function AgentTrace({ trace }: { trace: PublicRun["trace"] }) {
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span className="text-xs text-muted">Step {entry.step}</span>
               <code className="font-mono text-ink">{entry.name}</code>
+              {traceRound(entry) !== null && <Badge tone="accent">Round {traceRound(entry)}</Badge>}
               {entry.isError && <Badge tone="danger">Error</Badge>}
               {!entry.isError && traceSource(entry.result) && <SourceBadge freshness={traceSource(entry.result)!} />}
               <span className="ml-auto text-xs tabular-nums text-muted">{entry.ms} ms</span>
