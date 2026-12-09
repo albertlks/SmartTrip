@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ActivityRecord } from "./activityProviders";
 import type { HotelRecord } from "./data";
 import type { FlightRecord } from "./flightProviders";
+import type { OpenRevision, Revision } from "./revisions";
 import type { Trip } from "./trips";
 
 /** A full search result saved for this run. */
@@ -30,6 +31,12 @@ export type RunContext = {
   };
   /** Skills loadSkill returned in this run, in order; a run may load only a few (MAX_SKILLS_PER_RUN). */
   skillsLoaded?: string[];
+  /** Over-budget revision rounds started in this run (budgetGap on an over-budget trip); at most MAX_REVISION_ROUNDS. */
+  revisionRounds?: number;
+  /** The round in progress: started by budgetGap, closed by the next successful presentTrips. */
+  openRevision?: OpenRevision;
+  /** Finished rounds, in order: what the best match was, what it became, and what changed. */
+  revisions?: Revision[];
   /** The trips from the last successful presentTrips call. */
   trips?: Trip[];
   /** Live SerpApi calls made in this run (cache hits don't count). */

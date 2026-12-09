@@ -557,6 +557,96 @@ async function seeds(): Promise<Seed[]> {
       ],
     },
     {
+      // The revision limit (Issue 053): with $800 nothing fits. Round 1 keeps nonstop with the cheaper hostel (f001 +
+      // h003, still over), round 2 takes budgetGap's only option, the cheapest package (f007 + h003: 2 stops, relaxing
+      // "nonstop", still over), and a third budgetGap call is refused. Both rounds are recorded on the run.
+      id: seedId(12),
+      today: SEATTLE_DEC_TODAY,
+      title: "Impossible budget: two revision rounds, then the server stops a third",
+      message: "2 of us, Honolulu to Seattle Dec 11-15, $800 total. Nonstop flights.",
+      turns: [
+        {
+          calls: [
+            {
+              name: "recordRequest",
+              args: request({
+                origin: "Honolulu",
+                destinations: ["Seattle"],
+                departDate: "2026-12-11",
+                returnDate: "2026-12-15",
+                travelers: 2,
+                budget: 800,
+                preferences: ["nonstop"],
+              }),
+            },
+          ],
+        },
+        {
+          calls: [
+            { name: "searchFlights", args: { origin: "HNL", destination: "SEA", departDate: "2026-12-11", returnDate: "2026-12-15" } },
+            { name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15", travelers: 2 } },
+          ],
+        },
+        {
+          calls: [
+            {
+              name: "presentTrips",
+              args: {
+                budget: 800,
+                travelers: 2,
+                trips: [{ flightId: "f001", hotelId: "h002", reason: "Nonstop morning flight and a walkable inn by Pike Place." }],
+              },
+            },
+          ],
+        },
+        { calls: [{ name: "loadSkill", args: { name: "over-budget-revision" } }] },
+        { calls: [{ name: "budgetGap", args: {} }] },
+        {
+          calls: [
+            {
+              name: "presentTrips",
+              args: {
+                budget: 800,
+                travelers: 2,
+                trips: [
+                  { flightId: "f001", hotelId: "h003", reason: "The same nonstop with a cheaper hostel in Capitol Hill." },
+                  { flightId: "f001", hotelId: "h002", reason: "The nonstop and the inn by Pike Place you'd prefer." },
+                ],
+              },
+            },
+          ],
+        },
+        { calls: [{ name: "budgetGap", args: {} }] },
+        {
+          calls: [
+            {
+              name: "presentTrips",
+              args: {
+                budget: 800,
+                travelers: 2,
+                trips: [
+                  {
+                    flightId: "f007",
+                    hotelId: "h003",
+                    reason: "The cheapest package: 2 stops on Delta and the Capitol Hill hostel.",
+                    relaxedPreference: { preference: "nonstop", how: "2 stops on Delta" },
+                  },
+                  { flightId: "f001", hotelId: "h002", reason: "The nonstop and the inn by Pike Place you'd prefer." },
+                ],
+                assumptions: ["Used SEA, Seattle's main airport."],
+              },
+            },
+          ],
+        },
+        { calls: [{ name: "budgetGap", args: {} }] },
+        {
+          text:
+            "Nothing fits your budget. The closest is shown first, 2 stops instead of nonstop with a hostel in Capitol Hill, and it is " +
+            "still over budget; the nonstop you asked for is shown second.",
+        },
+      ],
+    },
+    {
       id: seedId(6),
       title: "Error: the LLM gateway is unreachable",
       message: "Honolulu to Los Angeles Dec 11-15, one traveler, $1,500.",

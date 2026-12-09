@@ -138,6 +138,17 @@ async function main() {
     JSON.stringify(relaxedCheck),
   );
 
+  const roundsCheck = grade({ check: "revisionRounds", min: 1, max: 2, needs: "Issue 053" }, [oldRun]);
+  check(
+    "the revision-rounds check reads older runs as no revisions",
+    !roundsCheck.pass && roundsCheck.detail === "no revisions" && roundsCheck.name === "1 to 2 revision rounds recorded",
+    JSON.stringify(roundsCheck),
+  );
+  const side = (flightId: string) => ({ tripId: "t1", flightId, hotelId: "h1", total: 1, withinBudget: false, overBy: 1 });
+  const revisedRun = { ...oldRun, revisions: [{ round: 1, before: side("f1"), after: side("f2"), saves: 0, changes: "" }] } as typeof oldRun;
+  const oneRound = grade({ check: "revisionRounds", min: 1, max: 2 }, [revisedRun]);
+  check("a run with one revision passes it and says what changed", oneRound.pass && oneRound.detail === "f1+h1 → f2+h1", JSON.stringify(oneRound));
+
   // ---- outputs ----
   const raw = await readdir(path.join(good.resultsDir, "before"));
   check("each case's runs are saved for inspection", raw.includes("basic.json") && raw.includes("relax-one-step.json"), raw.join(", "));

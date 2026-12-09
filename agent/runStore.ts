@@ -2,6 +2,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type OpenAI from "openai";
 import type { ReturnFlights } from "../mcp-server/lib/returnFlights";
+import type { Revision } from "../mcp-server/lib/revisions";
 import type { StoredResult } from "../mcp-server/lib/runContext";
 import type { Trip } from "../mcp-server/lib/trips";
 import { projectRoot } from "../mcp-server/lib/projectRoot";
@@ -21,6 +22,8 @@ export type SavedRun = {
   request: TripRequest | null;
   trips: Trip[] | null;
   answer: string | null;
+  /** Over-budget revision rounds, in order (Issue 053). Absent in older runs and runs that failed. */
+  revisions?: Revision[];
   trace: TraceEntry[];
   usage: AgentResult["usage"];
   /** The conversation without the system prompt, so a follow-up can continue it. Never sent to the browser. */

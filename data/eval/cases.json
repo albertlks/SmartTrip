@@ -44,7 +44,8 @@
       { "check": "status", "is": "done" },
       { "check": "tripsGo", "origin": "HNL", "destinations": ["JFK", "EWR", "LGA"] },
       { "check": "allOverBudget" },
-      { "check": "cheapestFirst" }
+      { "check": "cheapestFirst" },
+      { "check": "revisionRounds", "min": 1, "max": 2, "needs": "Issue 053" }
     ]
   },
   {

@@ -333,7 +333,8 @@ async function main() {
     realPrompt.includes("6. If presentTrips shows no trip within budget, load the over-budget-revision skill and follow it.") && !/call budgetGap\./.test(realPrompt),
   );
   // Over budget (f001 + h001 is $2,086 for a $1,600 budget), load the skill, ask budgetGap, present its first option first
-  // and keep the preferred trip second.
+  // and keep the preferred trip second. The first revised presentTrips names a hotel that doesn't exist: the round stays
+  // open until the call succeeds (Issue 053).
   const overBudget = await runAgent(user, undefined, {
     llm: fakeLlm([
       { calls: [{ name: "recordRequest", args: futureRequest }] },
@@ -341,6 +342,7 @@ async function main() {
       { calls: [{ name: "presentTrips", args: { budget: 1600, travelers: 2, trips: [{ flightId: "f001", hotelId: "h001", reason: "Nonstop, harbor views." }] } }] },
       { calls: [{ name: "loadSkill", args: { name: "over-budget-revision" } }] },
       { calls: [{ name: "budgetGap", args: {} }] },
+      { calls: [{ name: "presentTrips", args: { budget: 1600, travelers: 2, trips: [{ flightId: "f001", hotelId: "h999", reason: "A typo." }] } }] },
       {
         calls: [
           {
@@ -366,6 +368,22 @@ async function main() {
     "the revised plan shows the fitting package first and the preferred one second",
     JSON.stringify(shownTotals) === JSON.stringify([["h006", true], ["h001", false]]),
     JSON.stringify(shownTotals),
+  );
+  // ---- the revision is recorded (Issue 053) ----
+  const [, failedPresent, revisedPresent] = overBudget.trace.filter((t) => t.name === "presentTrips");
+  check("a failed presentTrips in the round records nothing", failedPresent?.isError === true && !/"revision"/.test(failedPresent.result), failedPresent?.result);
+  check(
+    "the presentTrips that succeeds ends round 1 and tells the model what changed",
+    JSON.stringify(JSON.parse(revisedPresent?.result ?? "{}").revision) ===
+      JSON.stringify({ round: 1, changes: "same flight; hotel: Harbor View Hotel → Lakeside Motel" }),
+    revisedPresent?.result,
+  );
+  const [recorded] = overBudget.revisions;
+  check(
+    "the run returns the revision: before, after and saving from the server's totals",
+    overBudget.revisions.length === 1 && recorded.before.total === 2086 && recorded.before.overBy === 486 && recorded.after.hotelId === "h006" &&
+      recorded.after.withinBudget && recorded.saves === 2086 - 1586 && recorded.relaxed === undefined,
+    JSON.stringify(overBudget.revisions),
   );
 
   const none = await presentWith({ relaxedPreference: relaxed });

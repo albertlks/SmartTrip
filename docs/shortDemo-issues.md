@@ -6,7 +6,7 @@ in order.
 
 ## Overall summary
 
-The short demo covers Issues 036 to 052 (17 issues), plus fixes after 046, done between 2026-11-30 and
+The short demo covers Issues 036 to 053 (18 issues), plus fixes after 046, done between 2026-11-30 and
 2026-12-08. It answers the professor's three asks from demo 2 as follows.
 
 **New tools.**
@@ -41,13 +41,15 @@ The short demo covers Issues 036 to 052 (17 issues), plus fixes after 046, done 
 descriptions, and the agent calls `loadSkill` for the full instructions when one fits (at most 3 per search). Each load
 is in the agent steps and on the trip page ("Skills used"). The first skill, `over-budget-revision` (052), tells the
 agent what to do when nothing fits: ask `budgetGap`, then relax as little as possible, one preference at a time, for
-at most two rounds. The activity-planning and hotel-choice skills come next (055, 056).
+at most two rounds. The server enforces those two rounds and saves each one on the run (053: what the best match was,
+what it became, what changed); the trip page shows them next (054). The activity-planning and hotel-choice skills
+follow (055, 056).
 
 **Fixes from the M2 adversarial review** (036 to 040): live search no longer breaks after one failed disk write; saved
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 670 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 689 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -56,7 +58,9 @@ cost, and last year's weather all appear on one trip page, and "Add to calendar 
 ("downtown hotel", $1,900) shows a relaxed preference: its best match is a hostel 1.5 mi out, with the badge, the
 note and the agent's assumption. Run `…0011` ("nonstop", $1,150) shows the over-budget-revision skill: the nonstop is
 $516 over, the agent loads the skill and asks `budgetGap`, and the 1-stop trip comes first, $19 under budget, with
-"Skills used" on the trip page. Run `…0009` shows trips from a run that stopped early.
+"Skills used" on the trip page. Run `…0012` ("nonstop", $800) shows the revision limit: two rounds (a cheaper hostel,
+then 2 stops), both still over budget, then a third `budgetGap` call refused, all in the agent steps. Run `…0009` shows
+trips from a run that stopped early.
 
 **Not done, or known limits.**
 - The baseline exists, but no "after" run yet, so no before/after table to show (Issue 057).
@@ -86,6 +90,7 @@ $516 over, the agent loads the skill and asks `budgetGap`, and the 1-stop trip c
 | 050 | budgetGap: which packages from the run's results close the budget gap | tools, reasoning | 633 |
 | 051 | Skills loader and the loadSkill tool | skills | 664 |
 | 052 | The over-budget-revision skill | skills, reasoning | 670 |
+| 053 | The over-budget revision loop and recorded revisions | reasoning | 689 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -556,3 +561,40 @@ the numbers.
 
 Files: `skills/over-budget-revision/SKILL.md`, `agent/systemPrompt.ts`, `agent/runAgent.ts`,
 `mcp-server/lib/budgetGap.ts`, `mcp-server/test-skills.ts`, `agent/test-agent.ts`, `scripts/seed-runs.ts`.
+
+## Issue 053: Add the over-budget revision loop and record revisions
+
+**What.** The two-round limit that 052 wrote into the skill is now enforced by the server, and every round is saved.
+A round starts when `budgetGap` runs on a trip that is over budget and ends at the next `presentTrips` call that
+succeeds. `budgetGap`'s result now says which `round` it is and how many are left (`roundsLeft`); a third round is
+refused with an error naming the cheapest package, its total and how far over budget it is, so the agent can still
+finish properly. When `presentTrips` ends a round, the server records a revision: the trip before and after (ids,
+total, within budget, how far over), the saving, what changed in words ("flight: nonstop → 1 stop (Delta); hotel: Pike
+Place Inn → Airport Express Inn") and the preference relaxed, if any. The model also gets `revision: { round, changes }`
+back. Revisions are returned by the agent, saved on the run (`revisions`), and passed to the pages for 054. New seed
+run `…0012` ($800, "nonstop") uses both rounds and has its third refused; seed `…0011` now carries its one revision.
+
+**Why.** The brief asks for a revision loop that stops: an agent left to itself could keep calling `budgetGap` and
+`presentTrips` and spend steps without getting closer. Saving the rounds as data means "What changed" on the trip page
+(054) reads the server's record, not the model's prose.
+
+**Tricky.**
+- **What counts as a round.** Asking `budgetGap` twice before presenting is one round; asking about a trip that
+  already fits starts none; a `presentTrips` that fails (a mistyped id) leaves the round open so the agent can fix the
+  call. Rounds are per run, so a follow-up message ("make it cheaper") starts at zero.
+- **The before and after come from the server.** The "before" is the trip `budgetGap` was asked about, kept from
+  that call; the "after" is the best match `presentTrips` ranked first. Every number is a server total, and the change
+  text reuses `budgetGap`'s wording, which has no prices.
+- **Eval check, only where it means something.** A new `revisionRounds` check (1 to 2 rounds) is on
+  `impossible-budget` only, marked as needing Issue 053. In `relax-one-step`, presenting the 1-stop trip straight away,
+  without any round, is good reasoning, so requiring a round there would penalize it.
+- **When nothing can fit,** `budgetGap` lists the cheapest package rather than the smallest step, so seed 12's second
+  round goes from nonstop straight to 2 stops. That matches the skill ("present `cheapestPossible`"), but the 1-stop
+  middle ground isn't offered in that case. Worth a look if the after-eval (057) shows it.
+- **Still not tested with the real model** (the gateway can't be reached from this network).
+
+Files: `mcp-server/lib/revisions.ts` (new), `mcp-server/lib/budgetGap.ts`, `mcp-server/lib/runContext.ts`,
+`mcp-server/tools/budgetGap.ts`, `mcp-server/tools/presentTrips.ts`, `agent/runAgent.ts`, `agent/runStore.ts`,
+`agent/runService.ts`, `skills/over-budget-revision/SKILL.md`, `scripts/eval-checks.ts`, `data/eval/cases.json`,
+`scripts/seed-runs.ts`, tests in `mcp-server/test-revisions.ts` (new), `agent/test-agent.ts`, `scripts/test-eval.ts`,
+and `package.json` (the new test in `npm run check`).

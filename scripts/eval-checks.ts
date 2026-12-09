@@ -16,6 +16,7 @@ export type Check = Turn &
     | { check: "bestMatchHotelMiles"; max: number }
     | { check: "bestMatchActivities"; min: number }
     | { check: "bestMatchRelaxed"; preference: string }
+    | { check: "revisionRounds"; min: number; max: number }
     | { check: "toolCalled"; tool: string; withArgs?: Record<string, unknown> }
     | { check: "toolNotCalled"; tool: string }
   );
@@ -60,6 +61,8 @@ export function checkName(c: Check): string {
       return `best match has at least ${c.min} activities${turn}`;
     case "bestMatchRelaxed":
       return `best match records "${c.preference}" as relaxed${turn}`;
+    case "revisionRounds":
+      return `${c.min} to ${c.max} revision rounds recorded${turn}`;
     case "toolCalled":
       return `calls ${c.tool}${c.withArgs ? ` with ${JSON.stringify(c.withArgs)}` : ""}${turn}`;
     case "toolNotCalled":
@@ -107,6 +110,12 @@ export function grade(c: Check, turns: AgentResult[]): CheckResult {
       // Runs saved before Issue 048 have no relaxedPreference on their trips.
       const relaxed = best?.relaxedPreference?.preference;
       return result(relaxed?.trim().toLowerCase() === c.preference.toLowerCase(), best ? (relaxed ? `relaxed "${relaxed}"` : "nothing recorded") : "no trips");
+    }
+    case "revisionRounds": {
+      // Runs saved before Issue 053 have no revisions field.
+      const rounds = (run.revisions as AgentResult["revisions"] | undefined) ?? [];
+      const steps = rounds.map((r) => `${r.before.flightId}+${r.before.hotelId} → ${r.after.flightId}+${r.after.hotelId}`);
+      return result(rounds.length >= c.min && rounds.length <= c.max, rounds.length ? steps.join(", ") : "no revisions");
     }
     case "bestMatchHotelMiles": {
       const miles = best?.hotel.milesToDowntown;

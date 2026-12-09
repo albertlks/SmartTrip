@@ -3,6 +3,7 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createServer } from "../mcp-server/createServer";
 import { loadAirports } from "../mcp-server/lib/data";
 import { newRunContext, type StoredResult } from "../mcp-server/lib/runContext";
+import type { Revision } from "../mcp-server/lib/revisions";
 import type { Trip } from "../mcp-server/lib/trips";
 import { lookupAirport } from "../mcp-server/tools/lookupAirport";
 import { createLlm, llmProvider } from "./llm";
@@ -63,6 +64,8 @@ export type AgentResult = {
   trips: Trip[] | null;
   /** The final text or the question, or null if the run stopped early. */
   answer: string | null;
+  /** Over-budget revision rounds this run finished (budgetGap then presentTrips), in order; at most 2. */
+  revisions: Revision[];
   trace: TraceEntry[];
   /** LLM calls and tokens this run used (tokens are 0 when the provider doesn't report them). */
   usage: { llmCalls: number; promptTokens: number; completionTokens: number };
@@ -112,6 +115,7 @@ export async function runAgent(
     request,
     trips: ctx.trips ?? null,
     answer,
+    revisions: ctx.revisions ?? [],
     trace,
     usage,
     messages: conversation.slice(1),

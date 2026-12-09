@@ -39,9 +39,10 @@ says what changed in words ("1 stop instead of nonstop, same hotel"), with no pr
 
 ## 4. Know when to stop
 
-A revision round is one `budgetGap` call and the `presentTrips` call that follows it. After two rounds, stop. If
-still nothing fits, present the cheapest package `budgetGap` found (`cheapestPossible`) first and, in your answer,
-say that nothing fits and how far over budget it is, using the gap from the tool result.
+A revision round is one `budgetGap` call and the `presentTrips` call that follows it. The server counts them: each
+`budgetGap` result has its `round` and `roundsLeft`, and a third round is refused. After two rounds, stop. If still
+nothing fits, present the cheapest package `budgetGap` found (`cheapestPossible`) first and, in your answer, say that
+nothing fits and how far over budget it is, using the gap from the tool result.
 
 ## Example
 

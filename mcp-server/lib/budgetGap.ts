@@ -1,6 +1,7 @@
 import type { HotelRecord } from "./data";
 import type { FlightRecord } from "./flightProviders";
 import { roundMoney } from "./results";
+import type { RoundInfo } from "./revisions";
 import type { RunContext } from "./runContext";
 import { tripTotals, type Trip } from "./trips";
 import { brokenPreferences, validateItinerary } from "./validateItinerary";
@@ -39,17 +40,18 @@ export type BudgetGap = {
   cheapestPossible: { flightId: string; hotelId: string; total: number; gap: number; relaxes: string[] } | null;
 };
 
-/** Every field of a budgetGap result, so skills that name one in backticks are checked against the real names. */
+/** Every field of a budgetGap tool result, so skills that name one in backticks are checked against the real names. */
 export const GAP_FIELDS = [
-  "tripId", "total", "budget", "gap", "options", "cheapestPossible",
+  "tripId", "total", "budget", "gap", "options", "cheapestPossible", "round", "roundsLeft",
   "flightId", "hotelId", "keepsActivities", "saves", "fits", "relaxes", "changes",
-] as const satisfies readonly (keyof BudgetGap | keyof GapOption)[];
+] as const satisfies readonly (keyof BudgetGap | keyof GapOption | keyof RoundInfo)[];
 
 type Candidate = GapOption & { flight: FlightRecord; hotel: HotelRecord; addedStops: number };
 
 const stopsLabel = (stops: number) => (stops === 0 ? "nonstop" : `${stops} stop${stops === 1 ? "" : "s"}`);
 
-function describeChange(trip: Trip, flight: FlightRecord, hotel: HotelRecord, keepsActivities: boolean): string {
+/** What differs between a trip and another package, in words, without prices. Also used for recorded revisions. */
+export function describeChange(trip: Trip, flight: FlightRecord, hotel: HotelRecord, keepsActivities: boolean): string {
   const parts: string[] = [];
   if (flight.id !== trip.flight.id) {
     parts.push(`flight: ${stopsLabel(trip.flight.stops)} → ${stopsLabel(flight.stops)}${flight.airline ? ` (${flight.airline})` : ""}`);

@@ -77,6 +77,7 @@ export function runStream({ message, parent }: PreparedRun, deps: AgentDeps = {}
           request: result.request,
           trips: result.trips,
           answer: result.answer,
+          revisions: result.revisions,
           trace: result.trace,
           usage: result.usage,
           messages: result.messages,
