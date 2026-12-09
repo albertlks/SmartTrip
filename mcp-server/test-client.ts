@@ -49,8 +49,8 @@ const client = await connect();
 
 const { tools } = await client.listTools();
 check(
-  `server lists 10 tools (${tools.map((t) => t.name).join(", ")})`,
-  tools.length === 10 && ["validateItinerary", "searchActivities", "budgetGap"].every((n) => tools.some((t) => t.name === n)),
+  `server lists 11 tools (${tools.map((t) => t.name).join(", ")})`,
+  tools.length === 11 && ["validateItinerary", "searchActivities", "budgetGap", "loadSkill"].every((n) => tools.some((t) => t.name === n)),
 );
 
 // Chain: 2 travelers, HNL -> SEA, 4 nights.

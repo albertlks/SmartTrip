@@ -6,7 +6,7 @@ in order.
 
 ## Overall summary
 
-The short demo covers Issues 036 to 050 (15 issues), plus fixes after 046, done between 2026-11-30 and
+The short demo covers Issues 036 to 051 (16 issues), plus fixes after 046, done between 2026-11-30 and
 2026-12-08. It answers the professor's three asks from demo 2 as follows.
 
 **New tools.**
@@ -37,14 +37,16 @@ The short demo covers Issues 036 to 050 (15 issues), plus fixes after 046, done 
   instead of relaxing to 1 stop, which is what the over-budget revision work (053) targets. It was delayed a week
   because the gateway had moved to a new address (see "Fixes after Issue 046").
 
-**Skills.** Not started. The skills loader and the over-budget-revision, activity-planning and hotel-choice skills
-come next (Issues 051 to 056).
+**Skills.** The loader is in (051): skills are `skills/<name>/SKILL.md` files; the prompt lists only their names and
+descriptions, and the agent calls `loadSkill` for the full instructions when one fits (at most 3 per search). Each load
+is in the agent steps and on the trip page ("Skills used"). The over-budget-revision, activity-planning and
+hotel-choice skills come next (052, 055, 056).
 
 **Fixes from the M2 adversarial review** (036 to 040): live search no longer breaks after one failed disk write; saved
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 633 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 664 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -79,6 +81,7 @@ note and the agent's assumption. Run `…0009` shows trips from a run that stopp
 | 048 | relaxedPreference and assumptions on presentTrips; the verifier checks preferences | reasoning | 596 |
 | 049 | Relaxed preferences and the agent's assumptions on the results rows and trip page | reasoning | 606 |
 | 050 | budgetGap: which packages from the run's results close the budget gap | tools, reasoning | 633 |
+| 051 | Skills loader and the loadSkill tool | skills | 664 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -485,3 +488,33 @@ Files: `mcp-server/lib/budgetGap.ts`, `mcp-server/tools/budgetGap.ts`, `mcp-serv
 `mcp-server/lib/validateItinerary.ts`, `mcp-server/createServer.ts`, `agent/runAgent.ts`, `agent/systemPrompt.ts`,
 `lib/tripDetail.ts`, `mcp-server/test-budget-gap.ts`, `mcp-server/test-client.ts`, `agent/test-agent.ts`,
 `lib/test-results.ts`, `package.json`.
+
+## Issue 051: Add the skills loader and the loadSkill tool
+
+**What.** Skills are instruction files the agent reads only when they apply: `skills/<name>/SKILL.md`, with a
+frontmatter `name` and one-line `description`, then the instructions. The system prompt gets a "Skills" section with
+just the names and descriptions (left out when there are none). A new tool, `loadSkill(name)`, returns the
+instructions as plain text. Rules: an unknown name is an error listing the skills; loading the same skill again says
+"already loaded above" and doesn't count; at most 3 different skills per search. The agent steps read "Loaded skill
+over-budget-revision", and the trip page lists "Skills used", read from the run's saved steps.
+
+**Why.** The professor's second ask (integrate new skills), as the brief designed it: guidance for specific
+situations (over budget, planning activities, choosing a hotel) without sending all of it on every step.
+
+**Tricky.**
+- **Skills are data, not code.** The loader rejects a skill whose name doesn't match its folder, whose description is
+  missing or long, whose instructions are over 600 words, or that contains a price (the same pattern that keeps prices
+  out of `reason`), so a skill can't tell the model to compute or invent one. A test runs every real skill in
+  `skills/` through it, so 052, 055 and 056 are checked when they land.
+- **Why a limit.** A loaded skill stays in the conversation and is re-sent on every later step, so each costs tokens
+  for the rest of the run. Three covers the three planned skills.
+- **`itinerary-format` stays in the system prompt.** The answer format is needed on every run; as a skill, a run that
+  skipped loading it would answer in the wrong format.
+- A frontmatter parser of a few lines instead of a YAML dependency: two fields are all a skill has.
+- No real skill ships in this issue, so nothing on screen changes yet; the loader is tested with temporary skill
+  folders and a stand-in model that loads one. The `skills/` folder must be bundled in the deployed build (Issue 062).
+
+Files: `mcp-server/lib/skills.ts`, `mcp-server/tools/loadSkill.ts`, `mcp-server/lib/results.ts`,
+`mcp-server/lib/runContext.ts`, `mcp-server/createServer.ts`, `mcp-server/tools/presentTrips.ts`, `agent/runAgent.ts`,
+`agent/systemPrompt.ts`, `lib/tripDetail.ts`, `app/results/[runId]/[tripId]/page.tsx`, `mcp-server/test-skills.ts`,
+`mcp-server/test-client.ts`, `agent/test-agent.ts`, `lib/test-results.ts`, `package.json`.

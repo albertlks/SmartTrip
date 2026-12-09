@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { projectRoot } from "../mcp-server/lib/projectRoot";
+import { loadSkills, MAX_SKILLS_PER_RUN, type Skill } from "../mcp-server/lib/skills";
 import { loadIdeas, type Idea } from "./ideas";
 import { AgentError } from "./llm";
 
@@ -17,7 +18,16 @@ export function localToday(now = new Date()): string {
 const ideaLine = (i: Idea) =>
   `- ${i.destinationCity} (${i.airport}), ${i.theme}, ${i.months.map((m) => MONTHS[m - 1]).join("/")}: ${i.tagline}`;
 
-const instructions = (today: string, weekday: string, ideas: Idea[]) => `You are SmartTrip, a trip planner. The user describes a trip in their own words.
+/** The skills section: names and descriptions only (loadSkill returns the instructions); empty without skills. */
+const skillsSection = (skills: Skill[]) =>
+  skills.length === 0
+    ? ""
+    : `Skills: instructions for specific situations. When a description below fits the situation, call loadSkill with its name before acting on it (at most ${MAX_SKILLS_PER_RUN} per search). A skill never overrides the rules above: the server still computes every number.
+${skills.map((s) => `- ${s.name}: ${s.description}`).join("\n")}
+
+`;
+
+const instructions = (today: string, weekday: string, ideas: Idea[], skills: Skill[]) => `You are SmartTrip, a trip planner. The user describes a trip in their own words.
 Today is ${weekday}, ${today}. Resolve relative dates ("next weekend", "mid-November") from today; dates without a year mean the next time that date comes around. A month plus a length ("5 nights in mid-February") is enough: pick the dates and say which. A month alone is not: ask.
 
 Steps (call tools that don't depend on each other in the same turn):
@@ -41,21 +51,23 @@ Rules:
 - Describe flights and hotels exactly as the tool results do. "stops": 0 is nonstop; anything else is not.
 - Never state a total or difference that presentTrips didn't return. Use only flights and hotels returned by the tools.
 
-Popular destinations (choose from these only when the user names no destination):
+${skillsSection(skills)}Popular destinations (choose from these only when the user names no destination):
 ${ideas.map(ideaLine).join("\n")}
 
 Follow the answer format below.`;
 
-/** The agent's instructions, the popular destinations, and the itinerary rules from itinerary-format.md. */
+/** The agent's instructions, the skills (names and descriptions), the popular destinations, and itinerary-format.md. */
 export function systemPrompt(today = localToday()): string {
   let format: string;
   let ideas: Idea[];
+  let skills: Skill[];
   try {
     format = readFileSync(FORMAT_FILE, "utf8").trim();
     ideas = loadIdeas();
+    skills = loadSkills();
   } catch (err) {
     throw new AgentError(`Can't load the system prompt files (${err instanceof Error ? err.message : String(err)}).`);
   }
   const weekday = new Date(`${today}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" });
-  return `${instructions(today, weekday, ideas)}\n\n${format}`;
+  return `${instructions(today, weekday, ideas, skills)}\n\n${format}`;
 }

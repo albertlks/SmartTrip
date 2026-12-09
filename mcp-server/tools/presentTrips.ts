@@ -1,14 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
-import { jsonResult, ToolFailure, toolError } from "../lib/results";
+import { jsonResult, PRICE_IN_TEXT, ToolFailure, toolError } from "../lib/results";
 import type { RunContext } from "../lib/runContext";
 import { buildTrips, type Trip } from "../lib/trips";
 import { tripWeather } from "../lib/weather";
 
 const MAX_TRIPS = 5;
 const MAX_ASSUMPTIONS = 4;
-/** "$850", "$ 1,200", "900 USD", "40 dollars" */
-const PRICE_IN_TEXT = /\$\s?\d|\d\s?(usd|dollars?)\b/i;
 
 const noPrices = (text: string) => !PRICE_IN_TEXT.test(text);
 

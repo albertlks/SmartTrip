@@ -100,11 +100,30 @@ function standardAssumptions(trip: PublicTrip, request: TripRequest | null): str
 type TraceEntry = PublicRun["trace"][number];
 
 /** One line on what a tool call did, e.g. "8 flights found", or the start of its error. */
+/** The skill a loadSkill step asked for, from its arguments; null for other steps or unreadable arguments. */
+function skillName(entry: Pick<TraceEntry, "name" | "args">): string | null {
+  if (entry.name !== "loadSkill") return null;
+  try {
+    const name = (JSON.parse(entry.args) as { name?: unknown }).name;
+    return typeof name === "string" && name.trim() ? name.trim().toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The skills the agent loaded during a run, in order, once each; none for older runs. */
+export function skillsUsed(trace: Pick<TraceEntry, "name" | "args" | "isError">[]): string[] {
+  return [...new Set(trace.filter((e) => !e.isError).map(skillName).filter((n) => n !== null))];
+}
+
 export function traceSummary(entry: TraceEntry): string {
   if (entry.isError) {
     const first = entry.result.split("\n")[0];
     return first.length > 160 ? `${first.slice(0, 157)}…` : first;
   }
+  // A skill's instructions are plain text, not JSON.
+  const skill = skillName(entry);
+  if (skill) return /already loaded/.test(entry.result.split("\n")[0]) ? `Skill ${skill} was already loaded` : `Loaded skill ${skill}`;
   let result: Record<string, unknown>;
   try {
     result = JSON.parse(entry.result) as Record<string, unknown>;

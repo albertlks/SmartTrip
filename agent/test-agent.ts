@@ -1,6 +1,7 @@
 // Run with: npx tsx agent/test-agent.ts
 // No LLM or API calls: the agent loop is driven by a scripted fake LLM, and the tools use mock data.
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import type OpenAI from "openai";
 import { loadAirports } from "../mcp-server/lib/data";
@@ -86,6 +87,22 @@ async function main() {
   check("system prompt has today's date and weekday", prompt.includes("Sunday, 2026-11-01"));
   check("system prompt lists every idea airport", ideas.every((i) => prompt.includes(`(${i.airport})`)));
   check("system prompt no longer forbids questions", !/never ask/i.test(prompt));
+
+  // ---- skills (Issue 051): listed by name and description only, loaded on demand ----
+  const skillsDir = mkdtempSync(path.join(tmpdir(), "smarttrip-skills-"));
+  mkdirSync(path.join(skillsDir, "over-budget-revision"));
+  writeFileSync(
+    path.join(skillsDir, "over-budget-revision", "SKILL.md"),
+    "---\nname: over-budget-revision\ndescription: Use when no presented trip fits the budget.\n---\n\nCall budgetGap, then relax one preference at a time.\n",
+  );
+  process.env.SMARTTRIP_SKILLS_DIR = path.join(skillsDir, "none");
+  check("without skills the prompt has no Skills section", !/^Skills:/m.test(systemPrompt(TODAY)));
+  process.env.SMARTTRIP_SKILLS_DIR = skillsDir;
+  const withSkills = systemPrompt(TODAY);
+  check(
+    "the prompt lists each skill's name and description, not its instructions",
+    withSkills.includes("- over-budget-revision: Use when no presented trip fits the budget.") && !withSkills.includes("relax one preference at a time"),
+  );
   check("localToday is YYYY-MM-DD", /^\d{4}-\d{2}-\d{2}$/.test(localToday()));
 
   // ---- one place named: it is the destination, not both ends ----
@@ -118,7 +135,7 @@ async function main() {
   await runAgent([{ role: "user", content: "hi" }], undefined, { llm: spy as never });
   check(
     "the agent is offered the trip tools without checkBudget and estimateTransport",
-    offered.join() === "recordRequest,lookupAirport,searchFlights,searchHotels,searchActivities,getWeather,presentTrips,budgetGap",
+    offered.join() === "recordRequest,lookupAirport,searchFlights,searchHotels,searchActivities,getWeather,presentTrips,budgetGap,loadSkill",
     offered.join(),
   );
 
@@ -288,6 +305,25 @@ async function main() {
       revised.trips?.[0]?.totals.total === firstOption.total && revised.trips?.[0]?.withinBudget === true,
     JSON.stringify([firstOption, revised.trips?.[0]?.totals]),
   );
+
+  // ---- loadSkill in a run: the instructions come back, and the step is in the trace ----
+  const skilled = await runAgent(user, undefined, {
+    llm: fakeLlm([
+      { calls: [{ name: "recordRequest", args: futureRequest }] },
+      { calls: [{ name: "loadSkill", args: { name: "over-budget-revision" } }] },
+      { calls: [{ name: "loadSkill", args: { name: "packing-list" } }] },
+      { text: "Plan." },
+    ]),
+  });
+  const [loadedStep, unknownStep] = skilled.trace.filter((t) => t.name === "loadSkill");
+  check(
+    "a loaded skill's instructions reach the model and the step is in the trace",
+    loadedStep && !loadedStep.isError && /relax one preference at a time/.test(loadedStep.result) &&
+      skilled.messages.some((m) => m.role === "tool" && typeof m.content === "string" && m.content.includes("relax one preference at a time")),
+    JSON.stringify(loadedStep),
+  );
+  check("an unknown skill comes back as a readable error", unknownStep?.isError === true && /Unknown skill "packing-list"/.test(unknownStep.result), unknownStep?.result);
+  delete process.env.SMARTTRIP_SKILLS_DIR;
 
   const none = await presentWith({ relaxedPreference: relaxed });
   check("assumptions are optional: none saves an empty list", JSON.stringify(none.trips?.[0]?.assumptions) === "[]", JSON.stringify(none.trips?.[0]));

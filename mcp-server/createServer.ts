@@ -4,6 +4,7 @@ import { registerBudgetGap } from "./tools/budgetGap";
 import { registerCheckBudget } from "./tools/checkBudget";
 import { registerEstimateTransport } from "./tools/estimateTransport";
 import { registerGetWeather } from "./tools/getWeather";
+import { registerLoadSkill } from "./tools/loadSkill";
 import { registerLookupAirport } from "./tools/lookupAirport";
 import { registerPresentTrips } from "./tools/presentTrips";
 import { registerSearchFlights } from "./tools/searchFlights";
@@ -27,5 +28,6 @@ export function createServer(ctx: RunContext) {
   registerValidateItinerary(server, ctx);
   registerPresentTrips(server, ctx);
   registerBudgetGap(server, ctx);
+  registerLoadSkill(server, ctx);
   return server;
 }

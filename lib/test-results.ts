@@ -8,7 +8,7 @@ import { formatDay, formatDayRange, formatDuration, formatMoney, formatTime } fr
 import { editMessage, editStart, parseEdit, toChips } from "./requestChips";
 import { ago, freshness, traceSource, weatherFreshness } from "./freshness";
 import { iconFor, weatherHint, weatherView } from "./weatherView";
-import { activitiesOf, activityView, allowancePerDay, assumptions, costLines, relaxedNote, returnMode, returnPriceLabel, traceArgs, traceSummary } from "./tripDetail";
+import { activitiesOf, activityView, allowancePerDay, assumptions, costLines, relaxedNote, returnMode, returnPriceLabel, skillsUsed, traceArgs, traceSummary } from "./tripDetail";
 import { activitySummary, priceLevelView, shownTrips, toRowView, type PublicRun, type PublicTrip } from "./tripRow";
 
 let failures = 0;
@@ -251,6 +251,25 @@ same("a row that relaxes nothing has no badge", toRowView(redEye, request).relax
 const entry = (name: string, result: string, isError = false) => ({ step: 1, name, args: "{}", isError, result, ms: 3 });
 same("a flight search reads as a count", traceSummary(entry("searchFlights", JSON.stringify({ count: 8, results: [] }))), "8 flights found");
 same("one hotel is singular", traceSummary(entry("searchHotels", JSON.stringify({ count: 1, results: [{}] }))), "1 hotel found");
+const skillEntry = (name: string, result: string, isError = false) => ({ ...entry("loadSkill", result, isError), args: JSON.stringify({ name }) });
+same("a skill load names the skill", traceSummary(skillEntry("over-budget-revision", "Skill: over-budget-revision\n\nCall budgetGap.")), "Loaded skill over-budget-revision");
+same(
+  "loading a skill twice says it was already loaded",
+  traceSummary(skillEntry("hotel-choice", 'Skill "hotel-choice" is already loaded above in this conversation; follow it.')),
+  "Skill hotel-choice was already loaded",
+);
+same(
+  "skills used are listed once each, in order, without failed loads",
+  skillsUsed([
+    skillEntry("over-budget-revision", "Skill: over-budget-revision"),
+    entry("searchHotels", "{}"),
+    skillEntry("Hotel-Choice", "Skill: hotel-choice"),
+    skillEntry("over-budget-revision", "already loaded"),
+    skillEntry("packing-list", "Unknown skill", true),
+  ]),
+  ["over-budget-revision", "hotel-choice"],
+);
+same("a run without skills used none", skillsUsed([entry("searchFlights", "{}")]), []);
 same("budgetGap within budget says so", traceSummary(entry("budgetGap", JSON.stringify({ gap: 0, options: [] }))), "Within budget");
 same(
   "budgetGap says how far over and how many options fit",

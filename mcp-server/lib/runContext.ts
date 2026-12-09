@@ -28,6 +28,8 @@ export type RunContext = {
     /** The user's preferences as recorded ("nonstop", "walkable to downtown"); a trip may relax one only by naming it. */
     preferences?: string[];
   };
+  /** Skills loadSkill returned in this run, in order; a run may load only a few (MAX_SKILLS_PER_RUN). */
+  skillsLoaded?: string[];
   /** The trips from the last successful presentTrips call. */
   trips?: Trip[];
   /** Live SerpApi calls made in this run (cache hits don't count). */

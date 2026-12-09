@@ -20,7 +20,7 @@ import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WarningNote } from "@/components/ui/States";
 import { formatDay, formatDayRange, formatMoney, plural } from "@/lib/format";
-import { activitiesOf, relaxedNote, returnMode } from "@/lib/tripDetail";
+import { activitiesOf, relaxedNote, returnMode, skillsUsed } from "@/lib/tripDetail";
 import { budgetLabel, placeName, priceLevelView, shownTrips } from "@/lib/tripRow";
 
 export const metadata: Metadata = { title: "Trip details" };
@@ -54,6 +54,7 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
   const priceLevel = priceLevelView(shown.flight.priceInsights);
   const activities = activitiesOf(shown);
   const relaxed = relaxedNote(shown);
+  const skills = skillsUsed(run.trace);
   const returnDate = shown.flight.returnDate ?? run.request?.returnDate ?? shown.hotel.checkOut;
 
   return (
@@ -150,6 +151,11 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
         </div>
       </div>
 
+      {skills.length > 0 && (
+        <p className="mt-4 text-sm text-muted">
+          Skills used: <span className="text-ink">{skills.join(", ")}</span>
+        </p>
+      )}
       <div className="mt-4">
         <AgentTrace trace={run.trace} />
       </div>
