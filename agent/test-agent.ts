@@ -325,6 +325,49 @@ async function main() {
   check("an unknown skill comes back as a readable error", unknownStep?.isError === true && /Unknown skill "packing-list"/.test(unknownStep.result), unknownStep?.result);
   delete process.env.SMARTTRIP_SKILLS_DIR;
 
+  // ---- the real over-budget-revision skill (Issue 052) ----
+  const realPrompt = systemPrompt(TODAY);
+  check("the real prompt lists over-budget-revision", /^- over-budget-revision: Use when presentTrips shows no trip within the budget/m.test(realPrompt));
+  check(
+    "step 6 points to the skill instead of spelling out the ladder",
+    realPrompt.includes("6. If presentTrips shows no trip within budget, load the over-budget-revision skill and follow it.") && !/call budgetGap\./.test(realPrompt),
+  );
+  // Over budget (f001 + h001 is $2,086 for a $1,600 budget), load the skill, ask budgetGap, present its first option first
+  // and keep the preferred trip second.
+  const overBudget = await runAgent(user, undefined, {
+    llm: fakeLlm([
+      { calls: [{ name: "recordRequest", args: futureRequest }] },
+      searchTurn,
+      { calls: [{ name: "presentTrips", args: { budget: 1600, travelers: 2, trips: [{ flightId: "f001", hotelId: "h001", reason: "Nonstop, harbor views." }] } }] },
+      { calls: [{ name: "loadSkill", args: { name: "over-budget-revision" } }] },
+      { calls: [{ name: "budgetGap", args: {} }] },
+      {
+        calls: [
+          {
+            name: "presentTrips",
+            args: {
+              budget: 1600,
+              travelers: 2,
+              trips: [
+                { flightId: "f001", hotelId: "h006", reason: "Same nonstop, a cheaper lakeside motel." },
+                { flightId: "f001", hotelId: "h001", reason: "The harbor-view hotel you'd prefer, over budget." },
+              ],
+            },
+          },
+        ],
+      },
+      { text: "Plan." },
+    ]),
+  });
+  const skillStep = overBudget.trace.find((t) => t.name === "loadSkill");
+  check("the agent loads the real skill text", Boolean(skillStep && !skillStep.isError && /## 2\. Go down the ladder/.test(skillStep.result)), skillStep?.result.slice(0, 120));
+  const shownTotals = (overBudget.trips ?? []).map((t) => [t.hotel.id, t.withinBudget]);
+  check(
+    "the revised plan shows the fitting package first and the preferred one second",
+    JSON.stringify(shownTotals) === JSON.stringify([["h006", true], ["h001", false]]),
+    JSON.stringify(shownTotals),
+  );
+
   const none = await presentWith({ relaxedPreference: relaxed });
   check("assumptions are optional: none saves an empty list", JSON.stringify(none.trips?.[0]?.assumptions) === "[]", JSON.stringify(none.trips?.[0]));
 

@@ -13,7 +13,7 @@ type Message = OpenAI.Chat.ChatCompletionMessageParam;
 
 // presentTrips computes every total, so the agent doesn't get estimateTransport or checkBudget: given them, it
 // called them several times per run to redo the same arithmetic. They stay in the MCP server for the Inspector.
-const TRIP_TOOLS = new Set(["lookupAirport", "searchFlights", "searchHotels", "searchActivities", "getWeather", "presentTrips", "budgetGap", "loadSkill"]);
+export const TRIP_TOOLS = new Set(["lookupAirport", "searchFlights", "searchHotels", "searchActivities", "getWeather", "presentTrips", "budgetGap", "loadSkill"]);
 // Each step re-sends the whole conversation, so cap it to protect the budget.
 const DEFAULT_MAX_STEPS = 20;
 const RECORD_NUDGE =

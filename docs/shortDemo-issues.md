@@ -6,7 +6,7 @@ in order.
 
 ## Overall summary
 
-The short demo covers Issues 036 to 051 (16 issues), plus fixes after 046, done between 2026-11-30 and
+The short demo covers Issues 036 to 052 (17 issues), plus fixes after 046, done between 2026-11-30 and
 2026-12-08. It answers the professor's three asks from demo 2 as follows.
 
 **New tools.**
@@ -39,21 +39,24 @@ The short demo covers Issues 036 to 051 (16 issues), plus fixes after 046, done 
 
 **Skills.** The loader is in (051): skills are `skills/<name>/SKILL.md` files; the prompt lists only their names and
 descriptions, and the agent calls `loadSkill` for the full instructions when one fits (at most 3 per search). Each load
-is in the agent steps and on the trip page ("Skills used"). The over-budget-revision, activity-planning and
-hotel-choice skills come next (052, 055, 056).
+is in the agent steps and on the trip page ("Skills used"). The first skill, `over-budget-revision` (052), tells the
+agent what to do when nothing fits: ask `budgetGap`, then relax as little as possible, one preference at a time, for
+at most two rounds. The activity-planning and hotel-choice skills come next (055, 056).
 
 **Fixes from the M2 adversarial review** (036 to 040): live search no longer breaks after one failed disk write; saved
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 664 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 670 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
 from saved flights, hotels and activities: the price badge, the "Things to do" section, the activity allowance in the
 cost, and last year's weather all appear on one trip page, and "Add to calendar (.ics)" downloads it. Run `…0002`
 ("downtown hotel", $1,900) shows a relaxed preference: its best match is a hostel 1.5 mi out, with the badge, the
-note and the agent's assumption. Run `…0009` shows trips from a run that stopped early.
+note and the agent's assumption. Run `…0011` ("nonstop", $1,150) shows the over-budget-revision skill: the nonstop is
+$516 over, the agent loads the skill and asks `budgetGap`, and the 1-stop trip comes first, $19 under budget, with
+"Skills used" on the trip page. Run `…0009` shows trips from a run that stopped early.
 
 **Not done, or known limits.**
 - The baseline exists, but no "after" run yet, so no before/after table to show (Issue 057).
@@ -82,6 +85,7 @@ note and the agent's assumption. Run `…0009` shows trips from a run that stopp
 | 049 | Relaxed preferences and the agent's assumptions on the results rows and trip page | reasoning | 606 |
 | 050 | budgetGap: which packages from the run's results close the budget gap | tools, reasoning | 633 |
 | 051 | Skills loader and the loadSkill tool | skills | 664 |
+| 052 | The over-budget-revision skill | skills, reasoning | 670 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -518,3 +522,37 @@ Files: `mcp-server/lib/skills.ts`, `mcp-server/tools/loadSkill.ts`, `mcp-server/
 `mcp-server/lib/runContext.ts`, `mcp-server/createServer.ts`, `mcp-server/tools/presentTrips.ts`, `agent/runAgent.ts`,
 `agent/systemPrompt.ts`, `lib/tripDetail.ts`, `app/results/[runId]/[tripId]/page.tsx`, `mcp-server/test-skills.ts`,
 `mcp-server/test-client.ts`, `agent/test-agent.ts`, `lib/test-results.ts`, `package.json`.
+
+## Issue 052: Write the over-budget-revision skill
+
+**What.** The first real skill, `skills/over-budget-revision/SKILL.md` (543 words, no prices). When `presentTrips`
+shows no trip within budget, it tells the agent to call `budgetGap` first, then go down a ladder and stop at the first
+rung that fits: an option that relaxes nothing; one that relaxes a single preference by the smallest step (nonstop to
+1 stop, never straight to 2) with `relaxedPreference` set; dropping the activities only if the user didn't ask for
+sights; and at most one round of new searches (another airport for the city, or dates a day or two off only when the
+user's dates were flexible). It never relaxes two preferences at once or changes the travelers, budget or
+destination; it keeps the preferred trip as a second option; and it stops after two rounds, presenting
+`cheapestPossible` and the gap. It ends with a worked example. The prompt's step 6 shrank to "load the
+over-budget-revision skill and follow it", so the guidance is sent only on over-budget runs. A new seed run (`…0011`)
+shows it end to end.
+
+**Why.** The baseline's one real failure: with "nonstop" and a tight budget, the agent kept the nonstop over budget
+instead of relaxing to 1 stop. The skill turns the brief's ladder into instructions, and `budgetGap` (050) supplies
+the numbers.
+
+**Tricky.**
+- **Names in a skill can go stale.** A new check reads every name a skill puts in backticks and fails unless it is a
+  tool the agent has or a field of `presentTrips` or `budgetGap` (`GAP_FIELDS`, typed against the result, so renaming a
+  field breaks the build). A rename can't silently leave a skill pointing at nothing.
+- **Seed 11 follows the tool, not my guess.** The scripted run first used placeholder ids; running it showed
+  `budgetGap`'s first option was the 1-stop Delta with the Airport Express Inn (the fitting package that keeps the
+  most of the budget), and the seed takes exactly that, as the skill says.
+- **Possible tuning.** "Keep the most of the trip" prefers the highest total that fits, which here picks an inn by the
+  airport over a hostel in Capitol Hill that's cheaper. Good for "keep the trip close to what was asked", less good
+  for location. Worth revisiting with `hotel-choice` (056).
+- **Not tested with the real model** (this network can't reach the gateway). Whether the agent loads the skill on its
+  own is what the `relax-one-step` evaluation case measures; the two-round limit is only text until Issue 053
+  enforces it.
+
+Files: `skills/over-budget-revision/SKILL.md`, `agent/systemPrompt.ts`, `agent/runAgent.ts`,
+`mcp-server/lib/budgetGap.ts`, `mcp-server/test-skills.ts`, `agent/test-agent.ts`, `scripts/seed-runs.ts`.

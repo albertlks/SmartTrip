@@ -39,6 +39,12 @@ export type BudgetGap = {
   cheapestPossible: { flightId: string; hotelId: string; total: number; gap: number; relaxes: string[] } | null;
 };
 
+/** Every field of a budgetGap result, so skills that name one in backticks are checked against the real names. */
+export const GAP_FIELDS = [
+  "tripId", "total", "budget", "gap", "options", "cheapestPossible",
+  "flightId", "hotelId", "keepsActivities", "saves", "fits", "relaxes", "changes",
+] as const satisfies readonly (keyof BudgetGap | keyof GapOption)[];
+
 type Candidate = GapOption & { flight: FlightRecord; hotel: HotelRecord; addedStops: number };
 
 const stopsLabel = (stops: number) => (stops === 0 ? "nonstop" : `${stops} stop${stops === 1 ? "" : "s"}`);

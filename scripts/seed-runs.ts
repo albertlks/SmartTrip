@@ -488,6 +488,75 @@ async function seeds(): Promise<Seed[]> {
       ],
     },
     {
+      // The over-budget-revision skill (Issues 050 to 052): the nonstop is over budget, the agent loads the skill, asks
+      // budgetGap, and presents its first option (f003 + h005: 1 stop and the Airport Express Inn, relaxing "nonstop")
+      // with the nonstop kept second.
+      id: seedId(11),
+      today: SEATTLE_DEC_TODAY,
+      title: "Over budget: the over-budget-revision skill relaxes nonstop to 1 stop",
+      message: "2 of us, Honolulu to Seattle Dec 11-15, $1,150 total. Nonstop flights.",
+      turns: [
+        {
+          calls: [
+            {
+              name: "recordRequest",
+              args: request({
+                origin: "Honolulu",
+                destinations: ["Seattle"],
+                departDate: "2026-12-11",
+                returnDate: "2026-12-15",
+                travelers: 2,
+                budget: 1150,
+                preferences: ["nonstop"],
+              }),
+            },
+          ],
+        },
+        {
+          calls: [
+            { name: "searchFlights", args: { origin: "HNL", destination: "SEA", departDate: "2026-12-11", returnDate: "2026-12-15" } },
+            { name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15", travelers: 2 } },
+          ],
+        },
+        {
+          calls: [
+            {
+              name: "presentTrips",
+              args: {
+                budget: 1150,
+                travelers: 2,
+                trips: [{ flightId: "f001", hotelId: "h002", reason: "Nonstop morning flight and a walkable inn by Pike Place." }],
+              },
+            },
+          ],
+        },
+        { calls: [{ name: "loadSkill", args: { name: "over-budget-revision" } }] },
+        { calls: [{ name: "budgetGap", args: {} }] },
+        {
+          calls: [
+            {
+              name: "presentTrips",
+              args: {
+                budget: 1150,
+                travelers: 2,
+                trips: [
+                  {
+                    flightId: "f003",
+                    hotelId: "h005",
+                    reason: "1 stop instead of nonstop, with an inn by the airport.",
+                    relaxedPreference: { preference: "nonstop", how: "1 stop on Delta" },
+                  },
+                  { flightId: "f001", hotelId: "h002", reason: "The nonstop you asked for, over budget." },
+                ],
+                assumptions: ["Used SEA, Seattle's main airport."],
+              },
+            },
+          ],
+        },
+        { text: "Nothing nonstop fits, so the best match has 1 stop and fits your budget; the nonstop is shown second, over budget." },
+      ],
+    },
+    {
       id: seedId(6),
       title: "Error: the LLM gateway is unreachable",
       message: "Honolulu to Los Angeles Dec 11-15, one traveler, $1,500.",
