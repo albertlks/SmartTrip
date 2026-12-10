@@ -147,7 +147,7 @@ check("estimateTransport: 5 travelers -> 2 vehicles, one way", vehicles.data?.ve
 // ---- presentTrips: ids from this session's searches, totals and ranking by the server ----
 const presentSchema = tools.find((t) => t.name === "presentTrips")?.inputSchema as any;
 const tripFields = Object.keys(presentSchema?.properties?.trips?.items?.properties ?? {}).sort().join(",");
-check("presentTrips takes ids, a reason and a relaxed preference per trip, never a price", tripFields === "activityIds,flightId,hotelId,reason,relaxedPreference", tripFields);
+check("presentTrips takes ids, a reason, a relaxed preference and a day plan per trip, never a price", tripFields === "activityIds,dayPlan,flightId,hotelId,reason,relaxedPreference", tripFields);
 const callFields = Object.keys(presentSchema?.properties ?? {}).sort().join(",");
 check("presentTrips takes assumptions once per call, not per trip", callFields === "assumptions,budget,travelers,trips", callFields);
 

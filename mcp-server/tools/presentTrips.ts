@@ -33,6 +33,25 @@ export const relaxedPreferenceInput = z
       "Omit when the trip meets every preference.",
   );
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_PLACES_PER_DAY = 3;
+
+/** One day of a trip's plan; shared with the validateItinerary tool. */
+export const dayPlanDayInput = z.object({
+  date: z.string().regex(ISO_DATE, "date must be YYYY-MM-DD.").describe("A day of the hotel stay, YYYY-MM-DD (check-in to check-out)."),
+  activityIds: z
+    .array(z.string().trim().min(1))
+    .min(1, "a day needs at least 1 place.")
+    .max(MAX_PLACES_PER_DAY, `at most ${MAX_PLACES_PER_DAY} places a day.`)
+    .describe(`1 to ${MAX_PLACES_PER_DAY} of the trip's activityIds for this day, in visiting order.`),
+  rainyDayId: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe("Optional: an indoor place from searchActivities (a museum, aquarium, library...) to swap in if it rains, not already on this day."),
+});
+
 export const presentTripsInput = z.object({
   budget: z
     .number()
@@ -64,6 +83,11 @@ export const presentTripsInput = z.object({
               'downtown". No dollar amounts or prices of any kind ("$120", "120 USD", "40 dollars"): the cards show the totals.',
           ),
         relaxedPreference: relaxedPreferenceInput.optional(),
+        dayPlan: z
+          .array(dayPlanDayInput)
+          .max(14)
+          .optional()
+          .describe("Optional, with activityIds: which places on which day of the stay. Every activityId goes on exactly one day."),
       }),
     )
     .min(1, "Give at least 1 trip.")

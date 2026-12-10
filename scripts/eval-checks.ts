@@ -17,6 +17,7 @@ export type Check = Turn &
     | { check: "bestMatchActivities"; min: number }
     | { check: "bestMatchRelaxed"; preference: string }
     | { check: "revisionRounds"; min: number; max: number }
+    | { check: "bestMatchDayPlan"; maxPerDay: number }
     | { check: "toolCalled"; tool: string; withArgs?: Record<string, unknown> }
     | { check: "toolNotCalled"; tool: string }
   );
@@ -63,6 +64,8 @@ export function checkName(c: Check): string {
       return `best match records "${c.preference}" as relaxed${turn}`;
     case "revisionRounds":
       return `${c.min} to ${c.max} revision rounds recorded${turn}`;
+    case "bestMatchDayPlan":
+      return `best match has a day plan, at most ${c.maxPerDay} places a day${turn}`;
     case "toolCalled":
       return `calls ${c.tool}${c.withArgs ? ` with ${JSON.stringify(c.withArgs)}` : ""}${turn}`;
     case "toolNotCalled":
@@ -116,6 +119,12 @@ export function grade(c: Check, turns: AgentResult[]): CheckResult {
       const rounds = (run.revisions as AgentResult["revisions"] | undefined) ?? [];
       const steps = rounds.map((r) => `${r.before.flightId}+${r.before.hotelId} → ${r.after.flightId}+${r.after.hotelId}`);
       return result(rounds.length >= c.min && rounds.length <= c.max, rounds.length ? steps.join(", ") : "no revisions");
+    }
+    case "bestMatchDayPlan": {
+      // Runs saved before Issue 055 have no dayPlan on their trips.
+      const days = (best?.dayPlan as NonNullable<typeof best>["dayPlan"] | undefined) ?? [];
+      const counts = days.map((d) => d.activityIds.length);
+      return result(days.length > 0 && counts.every((n) => n <= c.maxPerDay), best ? (days.length ? `${days.length} days: ${counts.join(", ")} places` : "no day plan") : "no trips");
     }
     case "bestMatchHotelMiles": {
       const miles = best?.hotel.milesToDowntown;

@@ -2,7 +2,7 @@ import { SourceBadge } from "@/components/SourceBadge";
 import { Badge } from "@/components/ui/Badge";
 import { traceSource } from "@/lib/freshness";
 import { formatMoney, plural } from "@/lib/format";
-import { activityView, assumptions, costLines, traceArgs, traceRound, traceSummary, type whatChanged } from "@/lib/tripDetail";
+import { activityView, assumptions, costLines, type PlanDay, traceArgs, traceRound, traceSummary, type whatChanged } from "@/lib/tripDetail";
 import { budgetLabel, type PublicRun, type PublicTrip } from "@/lib/tripRow";
 
 // The trip page's smaller sections. Each one only displays saved fields, through the helpers in lib/tripDetail.ts.
@@ -95,6 +95,37 @@ export function Assumptions({ trip, request }: { trip: PublicTrip; request: Publ
         <li key={a}>{a}</li>
       ))}
     </ul>
+  );
+}
+
+/** The trip's places day by day, each day with its weather and, when the agent gave one, an indoor place for rain. */
+export function DayByDay({ days }: { days: PlanDay[] }) {
+  return (
+    <ol className="space-y-4 text-sm">
+      {days.map((day) => (
+        <li key={day.date} className="border-l-2 border-line pl-3">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold text-ink">{day.heading}</span>
+            {day.weather && <span className="tabular-nums text-muted">{day.weather}</span>}
+            {day.wet && <Badge tone="warning">{day.wet}</Badge>}
+          </p>
+          <ol className="mt-1 space-y-1">
+            {day.places.map((place) => (
+              <li key={place.name}>
+                <span className="text-ink">{place.name}</span>
+                <span className="block text-muted">{place.facts}</span>
+              </li>
+            ))}
+          </ol>
+          {day.rainy && (
+            <p className={day.wet ? "mt-1 font-medium text-ink" : "mt-1 text-muted"}>
+              If it rains: {day.rainy.name}
+              {day.rainy.kind && <span className="font-normal text-muted"> · {day.rainy.kind}</span>}
+            </p>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 

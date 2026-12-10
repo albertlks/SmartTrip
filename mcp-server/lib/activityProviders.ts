@@ -25,6 +25,13 @@ export type ActivityRecord = {
   name: string;
   /** Google's category, e.g. "Tourist attraction". */
   type?: string;
+  /** Google's other categories for the place, without the generic "Tourist attraction" (e.g. "Art museum", "Park"). */
+  categories?: string[];
+  /**
+   * A letter shared by places within about a mile of one another (AREA_MILES), worked out from the coordinates when a
+   * search's results are saved for the run. Places in one area can be visited on the same day.
+   */
+  area?: string;
   rating: number;
   reviews: number;
   /** Google's price level ("$" to "$$$$") when it gave one; never a ticket price. */
@@ -62,6 +69,7 @@ type MapsPlace = {
   reviews?: unknown;
   price?: unknown;
   type?: string;
+  types?: unknown;
   address?: string;
   description?: string;
   gps_coordinates?: { latitude?: unknown; longitude?: unknown };
@@ -90,6 +98,17 @@ export async function activityParams(search: ActivitySearch): Promise<Record<str
   };
 }
 
+const MAX_CATEGORIES = 4;
+
+/** Google's categories for a place, as given, minus the generic "Tourist attraction"; undefined when none are left. */
+function categoriesOf(types: unknown): string[] | undefined {
+  if (!Array.isArray(types)) return undefined;
+  const kept = [...new Set(types.filter((t): t is string => typeof t === "string" && t.trim() !== "").map((t) => t.trim()))].filter(
+    (t) => t.toLowerCase() !== "tourist attraction",
+  );
+  return kept.length > 0 ? kept.slice(0, MAX_CATEGORIES) : undefined;
+}
+
 /** Maps a Google Maps response: drops places without a rating, coordinates, or enough reviews; best weighted rating first. */
 export function mapGoogleMaps(response: MapsResponse, search: ActivitySearch, source: Source, centre: { latitude: number; longitude: number } | null): ActivityRecord[] {
   const prefix = `a-${createHash("sha1").update(`${search.destination}|${slug(search.query)}`).digest("hex").slice(0, 4)}`;
@@ -114,6 +133,7 @@ export function mapGoogleMaps(response: MapsResponse, search: ActivitySearch, so
         destination: search.destination,
         name: p.title,
         type: p.type,
+        categories: categoriesOf(p.types),
         rating: p.rating,
         reviews: p.reviews,
         // Only Google's "$" to "$$$$" level; anything else is left out rather than guessed.

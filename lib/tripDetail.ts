@@ -2,7 +2,8 @@ import type { TripRequest } from "@/agent/recordRequest";
 import type { ReturnOption } from "@/mcp-server/lib/returnFlights";
 // Types only: ReturnFlights (a client component) imports this file, so nothing from the server code may come with it.
 import type { Revision } from "@/mcp-server/lib/revisions";
-import { formatMoney, plural } from "./format";
+import { formatDay, formatMoney, plural } from "./format";
+import { weatherView } from "./weatherView";
 import { budgetLabel, type PublicRun, type PublicTrip } from "./tripRow";
 
 // What the trip detail page shows besides the flight itself, worked out from saved fields only.
@@ -44,7 +45,8 @@ type Activity = PublicTrip["activities"][number];
 /** How one place reads on the trip page. Every value comes from the saved record; the price level only if Google gave one. */
 export function activityView(a: Activity): { name: string; facts: string; priceLevel: string | null; description: string | null } {
   const facts = [
-    a.type,
+    // Google's own categories say more than its generic type ("Art museum, Park" rather than "Tourist attraction").
+    a.categories?.length ? a.categories.slice(0, 2).join(", ") : a.type,
     `${a.rating.toFixed(1)} ★ (${a.reviews.toLocaleString("en-US")} reviews)`,
     a.milesFromCenter !== undefined && `${a.milesFromCenter} mi from downtown (straight line)`,
   ].filter(Boolean);
@@ -53,6 +55,49 @@ export function activityView(a: Activity): { name: string; facts: string; priceL
 
 /** A trip's activities; trips saved before activities existed may not have the field. */
 export const activitiesOf = (trip: PublicTrip): Activity[] => trip.activities ?? [];
+
+/** Rain worth planning around: a forecast chance of 50% or more, or a tenth of an inch on the same date last year. */
+const WET_CHANCE = 50;
+const WET_INCHES = 0.1;
+
+export type PlanDay = {
+  date: string;
+  /** "Fri, Dec 11" */
+  heading: string;
+  /** "55° / 44° · 0.58 in", from the trip's saved weather for that date; null when there is none. */
+  weather: string | null;
+  /** "Rain likely" (forecast) or "Rained last year" when the day is wet enough to plan around; null otherwise. */
+  wet: string | null;
+  places: ReturnType<typeof activityView>[];
+  /** The indoor place to swap in if it rains, with what kind of place it is; null when the agent gave none. */
+  rainy: { name: string; kind: string | null } | null;
+};
+
+/** The trip's activities day by day (Issue 055), with each day's weather; null for trips without a day plan. */
+export function dayByDay(trip: Pick<PublicTrip, "activities" | "dayPlan" | "weather">): PlanDay[] | null {
+  if (!trip.dayPlan?.length) return null;
+  const byId = new Map(activitiesOf(trip as PublicTrip).map((a) => [a.id, a]));
+  const days = trip.weather && "days" in trip.weather ? trip.weather.days : [];
+  const view = weatherView(trip.weather);
+  const shown = view.kind === "days" ? view.days : [];
+  return trip.dayPlan.map((day) => {
+    const w = days.find((d) => d.date === day.date);
+    const v = shown.find((d) => d.date === day.date);
+    const wet = !w
+      ? null
+      : w.basis === "forecast"
+        ? (w.rainChance ?? 0) >= WET_CHANCE ? "Rain likely" : null
+        : (w.rainInches ?? 0) >= WET_INCHES ? "Rained last year" : null;
+    return {
+      date: day.date,
+      heading: formatDay(day.date),
+      weather: v ? `${v.high} / ${v.low}${v.rain ? ` · ${v.rain}` : ""}` : null,
+      wet,
+      places: day.activityIds.flatMap((id) => (byId.has(id) ? [activityView(byId.get(id)!)] : [])),
+      rainy: day.rainyDay ? { name: day.rainyDay.name, kind: day.rainyDay.categories?.[0] ?? day.rainyDay.type ?? null } : null,
+    };
+  });
+}
 
 /** Plain statements of what the total takes for granted. Each comes from a field, never from the agent's text. */
 /** "1 stop via SFO" without a trailing period, so it can end a sentence. */

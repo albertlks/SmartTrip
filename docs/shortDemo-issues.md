@@ -6,7 +6,7 @@ in order.
 
 ## Overall summary
 
-The short demo covers Issues 036 to 054 (19 issues), plus fixes after 046, done between 2026-11-30 and
+The short demo covers Issues 036 to 055 (20 issues), plus fixes after 046, done between 2026-11-30 and
 2026-12-08. It answers the professor's three asks from demo 2 as follows.
 
 **New tools.**
@@ -42,19 +42,20 @@ descriptions, and the agent calls `loadSkill` for the full instructions when one
 is in the agent steps and on the trip page ("Skills used"). The first skill, `over-budget-revision` (052), tells the
 agent what to do when nothing fits: ask `budgetGap`, then relax as little as possible, one preference at a time, for
 at most two rounds. The server enforces those two rounds and saves each one on the run (053: what the best match was,
-what it became, what changed), and the trip page shows them in a "What changed" card (054). The activity-planning and hotel-choice skills
-follow (055, 056).
+what it became, what changed), and the trip page shows them in a "What changed" card (054). The second skill,
+`activity-planning` (055), plans sights day by day: 2 to 3 places a day, grouped by area, with an indoor place for
+rain, shown as "Day by day" on the trip page. The hotel-choice skill comes next (056).
 
 **Fixes from the M2 adversarial review** (036 to 040): live search no longer breaks after one failed disk write; saved
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 699 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 732 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
-from saved flights, hotels and activities: the price badge, the "Things to do" section, the activity allowance in the
-cost, and last year's weather all appear on one trip page, and "Add to calendar (.ics)" downloads it. Run `…0002`
+from saved flights, hotels and activities: the price badge, the "Day by day" plan (three days of sights grouped by
+neighborhood, with an indoor place on the days it rained last year), the activity allowance in the cost, and last year's weather all appear on one trip page, and "Add to calendar (.ics)" downloads it. Run `…0002`
 ("downtown hotel", $1,900) shows a relaxed preference: its best match is a hostel 1.5 mi out, with the badge, the
 note and the agent's assumption. Run `…0011` ("nonstop", $1,150) shows the over-budget-revision skill: the nonstop is
 $516 over, the agent loads the skill and asks `budgetGap`, and the 1-stop trip comes first, $19 under budget, with
@@ -93,6 +94,7 @@ trips from a run that stopped early.
 | 052 | The over-budget-revision skill | skills, reasoning | 670 |
 | 053 | The over-budget revision loop and recorded revisions | reasoning | 689 |
 | 054 | "What changed" on the trip page and in the trace | reasoning | 699 |
+| 055 | The activity-planning skill and day-by-day plans | skills, tools | 732 |
 
 "Checks after" is the number of PASS lines in `npm run check` once the issue was done (384 at the end of M2).
 
@@ -627,3 +629,61 @@ loop as steps a user can follow, and every amount in it is a saved server total,
 
 Files: `lib/tripDetail.ts` (`whatChanged`, `revisedInto`, `traceRound`, summaries), `components/trip/TripSections.tsx`
 (`WhatChanged`, the round badge), `app/results/[runId]/[tripId]/page.tsx`, tests in `lib/test-results.ts`.
+
+## Issue 055: Write the activity-planning skill
+
+**What.** The second skill, `skills/activity-planning/SKILL.md` (569 words, no prices), and what it needs to work:
+- **The skill.** Pick well-reviewed places that match what the user asked for; 2 to 3 places on a full day, at most 1
+  on the arrival day (none after an evening landing) and on check-out day; leave midday and evening free for meals
+  (there is no restaurant data, so no restaurant names); one area per day where possible; and an indoor place for
+  rain on any day with a park or viewpoint. It ends with a worked Seattle example. The prompt's activities bullet now
+  says to search, then load the skill.
+- **Areas and categories.** `searchActivities` results now carry Google's own `categories` ("Art museum", "Park"),
+  without the generic "Tourist attraction", and an `area` letter: places within about a mile of each other share one,
+  worked out from the coordinates the model never sees. Letters are kept per destination for the whole run, so a
+  second search labels nearby places the same way. In the saved Seattle search, Kerry Park and Chihuly Garden and
+  Glass share an area, and the three downtown places share another.
+- **`dayPlan` on `presentTrips`.** Optional per trip: `[{ date, activityIds (1 to 3, in visiting order),
+  rainyDayId? }]`. The server checks it with the other plan checks (new code `DAY_PLAN`): dates inside the hotel stay,
+  each date once, only the trip's own activities, each on exactly one day, at most 3 a day, and a rainy-day place from
+  the same destination that isn't already on that day. Every problem comes back with a fix.
+- **"Day by day" on the trip page.** When a trip has a plan, "Things to do" becomes "Day by day": each date with that
+  day's weather (forecast or last year's), the places in order with their categories, and "If it rains: …", in bold
+  with a "Rained last year" or "Rain likely" badge on wet days. Trips without a plan keep the plain list.
+- **Seed `…0010`** now loads the skill and plans Dec 12 to 14 (both flights land in the evening): Kerry Park and
+  Chihuly on Dec 12, the waterfront and the observatory on Dec 13, two parks on Dec 14 (it rained that day last year)
+  with the Klondike Gold Rush museum for rain.
+- **Eval:** a `bestMatchDayPlan` check on `see-the-sights` (a plan, at most 3 places a day), marked as needing 055.
+
+**Why.** The brief asks for pacing, grouping by area, rainy-day alternatives and meal breaks. Grouping only works if
+the model can tell which places are close, so the server works it out; and a plan shown on the page has to come from
+saved fields, so it is a checked field on `presentTrips`, not prose.
+
+**Real-model check (claude-haiku-4.5, about $0.10, 2026-12-10).** Both cases passed every check (10/10) under a
+separate label, so the "before" baseline is untouched:
+- `see-the-sights`: the model loaded `activity-planning` on its own and planned 4 days (1, 2, 2 and 1 places). Its
+  first `presentTrips` had 7 day-plan problems (rainy-day places already on that day); it fixed them all on the retry.
+  The plan isn't perfect: one day mixes two areas, and an outdoor day has no rainy-day place.
+- `relax-one-step`, which failed in the baseline: the model loaded `over-budget-revision`, used `budgetGap`, chose the
+  1-stop flight with `relaxedPreference` set, and the server recorded one revision round. This was its first real run.
+- **Two problems found in the answer text.** It mentioned "area A" to the user, so the skill now says the letters are
+  for planning only. And it called the cheapest trip ($1,251) "the best match", but the server's best match was the
+  $1,986 nonstop. The pages show the server's numbers, but the answer's prose is wrong. Worth fixing before the
+  after-eval (057).
+
+**Tricky.**
+- **Area letters across searches.** Letters are kept for the whole run, not per search, so two searches can't give
+  two different places the same letter. A place near one already labeled joins its area; a far one gets the next
+  unused letter.
+- **Every activity on a day.** The server requires each of a trip's activities to be on exactly one day of its plan,
+  so the "Day by day" list and the allowance never disagree about which places the trip includes.
+- **Client-safe again.** The day view reuses the weather helpers already used by the weather strip, and imports only
+  types from the server code.
+
+Files: `skills/activity-planning/SKILL.md` (new), `mcp-server/lib/activityAreas.ts` (new),
+`mcp-server/lib/activityProviders.ts`, `mcp-server/tools/searchActivities.ts`, `mcp-server/tools/presentTrips.ts`,
+`mcp-server/lib/trips.ts`, `mcp-server/lib/validateItinerary.ts`, `agent/systemPrompt.ts`, `lib/tripDetail.ts`,
+`components/trip/TripSections.tsx`, `app/results/[runId]/[tripId]/page.tsx`, `scripts/eval-checks.ts`,
+`data/eval/cases.json`, `scripts/seed-runs.ts`, and tests in `mcp-server/test-activities.ts`,
+`mcp-server/test-skills.ts`, `mcp-server/test-client.ts`, `agent/test-agent.ts`, `lib/test-results.ts`,
+`scripts/test-eval.ts`.

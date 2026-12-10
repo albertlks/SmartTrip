@@ -112,7 +112,8 @@
       { "check": "status", "is": "done" },
       { "check": "bestMatchFits" },
       { "check": "toolCalled", "tool": "searchActivities", "needs": "Issue 045" },
-      { "check": "bestMatchActivities", "min": 2, "needs": "Issue 045" }
+      { "check": "bestMatchActivities", "min": 2, "needs": "Issue 045" },
+      { "check": "bestMatchDayPlan", "maxPerDay": 3, "needs": "Issue 055" }
     ]
   }
 ]

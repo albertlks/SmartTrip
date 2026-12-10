@@ -8,7 +8,7 @@ import { formatDay, formatDayRange, formatDuration, formatMoney, formatTime } fr
 import { editMessage, editStart, parseEdit, toChips } from "./requestChips";
 import { ago, freshness, traceSource, weatherFreshness } from "./freshness";
 import { iconFor, weatherHint, weatherView } from "./weatherView";
-import { activitiesOf, activityView, allowancePerDay, assumptions, costLines, relaxedNote, returnMode, returnPriceLabel, revisedInto, skillsUsed, traceArgs, traceRound, traceSummary, whatChanged } from "./tripDetail";
+import { activitiesOf, activityView, allowancePerDay, dayByDay, assumptions, costLines, relaxedNote, returnMode, returnPriceLabel, revisedInto, skillsUsed, traceArgs, traceRound, traceSummary, whatChanged } from "./tripDetail";
 import { activitySummary, priceLevelView, shownTrips, toRowView, type PublicRun, type PublicTrip } from "./tripRow";
 
 let failures = 0;
@@ -501,6 +501,33 @@ same("weather names Open-Meteo and the basis", [weatherFreshness("forecast").lab
 same("trace steps show their source", traceSource('{"source":"fixture","count":8}')?.label, "Saved search");
 same("trace steps without a source show none", traceSource('{"recorded":true}'), null);
 same("rows badge the flight and hotel", Object.values(toRowView(redEye, request, undefined, NOW).sources).map((f) => f.label), ["Sample data", "Sample data"]);
+
+// ---- day by day (Issue 055) ----
+same("a place with Google categories shows two of them instead of its type", activityView(place("Glass", { categories: ["Art museum", "Garden", "Museum"] })).facts.split(" · ")[0], "Art museum, Garden");
+const planned: PublicTrip = {
+  ...withPlaces,
+  weather: pastWeather,
+  dayPlan: [
+    { date: "2026-12-11", activityIds: [withPlaces.activities[0].id], rainyDay: place("Museum", { id: "a-las-09", categories: ["Museum"] }) },
+    { date: "2026-12-12", activityIds: [withPlaces.activities[1].id, withPlaces.activities[2].id] },
+    { date: "2026-12-13", activityIds: [withPlaces.activities[3].id] },
+  ],
+};
+const plan = dayByDay(planned);
+same(
+  "each day has its heading, that date's weather, its places in order and the rainy-day place",
+  plan?.map((d) => [d.heading, d.weather, d.places.map((p) => p.name), d.rainy?.name ?? null]),
+  [
+    ["Fri, Dec 11", "55° / 44° · 0.58 in", ["Fountains"], "Museum"],
+    ["Sat, Dec 12", "58° / 44° · Dry", ["Strip", "Canyon"], null],
+    ["Sun, Dec 13", null, ["Museum"], null],
+  ],
+);
+same("the rainy-day place says what kind of place it is", plan?.[0].rainy, { name: "Museum", kind: "Museum" });
+same("a day that rained last year is marked; a dry day and one without weather aren't", plan?.map((d) => d.wet), ["Rained last year", null, null]);
+const forecastPlan = dayByDay({ ...planned, weather: { ...pastWeather, basis: "forecast", days: [{ ...forecastDay, date: "2026-12-11" }, { ...forecastDay, date: "2026-12-12", rainChance: 20 }] } });
+same("a forecast of 50% or more reads as rain likely", forecastPlan?.slice(0, 2).map((d) => [d.weather?.split(" · ")[1], d.wet]), [["88% rain", "Rain likely"], ["20% rain", null]]);
+same("trips without a day plan keep the plain list", [dayByDay(withPlaces), dayByDay({ ...withPlaces, dayPlan: [] })], [null, null]);
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll results checks passed");
 process.exit(failures ? 1 : 0);

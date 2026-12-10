@@ -6,11 +6,18 @@ import type { FlightRecord } from "./flightProviders";
 import type { Source } from "./providers";
 import { roundMoney, ToolFailure } from "./results";
 import type { RunContext } from "./runContext";
-import { describeViolations, validateItinerary, type RelaxedPreference } from "./validateItinerary";
+import { describeViolations, validateItinerary, type DayPlanChoice, type PlannedDay, type RelaxedPreference } from "./validateItinerary";
 import type { WeatherResult, WeatherUnavailable } from "./weather";
 
 /** One package the agent proposes: ids from this run's searches, and why it fits. */
-export type TripChoice = { flightId: string; hotelId: string; activityIds?: string[]; reason: string; relaxedPreference?: RelaxedPreference };
+export type TripChoice = {
+  flightId: string;
+  hotelId: string;
+  activityIds?: string[];
+  reason: string;
+  relaxedPreference?: RelaxedPreference;
+  dayPlan?: DayPlanChoice[];
+};
 
 export type TripTotals = {
   /** Round-trip fare per person x travelers. */
@@ -44,6 +51,8 @@ export type Trip = {
   sources: { flight: Source; hotel: Source };
   /** The one preference this trip gives up, as the agent named it; null when it meets them all (absent in older runs). */
   relaxedPreference?: RelaxedPreference | null;
+  /** The activities day by day, sorted by date (Issue 055); absent when the agent gave no day plan and in older runs. */
+  dayPlan?: PlannedDay[];
   /** What the agent assumed that the user didn't say (dates picked, main airport...), the same for every trip of a call. */
   assumptions?: string[];
 };
@@ -68,11 +77,19 @@ function lookup<K extends keyof RecordOf>(ctx: RunContext, kind: K, id: string, 
 export function lookUpChoices(
   choices: TripChoice[],
   ctx: RunContext,
-): { flight: FlightRecord; hotel: HotelRecord; activities: ActivityRecord[] }[] {
+): { flight: FlightRecord; hotel: HotelRecord; activities: ActivityRecord[]; dayPlan?: PlannedDay[] }[] {
   return choices.map((choice, i) => ({
     flight: lookup(ctx, "flight", choice.flightId, i + 1),
     hotel: lookup(ctx, "hotel", choice.hotelId, i + 1),
     activities: (choice.activityIds ?? []).map((id) => lookup(ctx, "activity", id, i + 1)),
+    ...(choice.dayPlan?.length
+      ? {
+          dayPlan: choice.dayPlan.map(({ rainyDayId, ...day }) => ({
+            ...day,
+            ...(rainyDayId ? { rainyDay: lookup(ctx, "activity", rainyDayId, i + 1) } : {}),
+          })),
+        }
+      : {}),
   }));
 }
 
@@ -129,7 +146,7 @@ export function buildTrips(choices: TripChoice[], budget: number, travelers: num
 
   const trips = choices.map((choice, i): Omit<Trip, "tripId" | "rank" | "bestMatch"> => {
     const n = i + 1;
-    const { flight, hotel, activities } = records[i];
+    const { flight, hotel, activities, dayPlan } = records[i];
 
     // Live hotels without coordinates are dropped by the search, so this only guards against bad data.
     const totals = tripTotals(flight, hotel, activities.length > 0, travelers, budget);
@@ -146,6 +163,7 @@ export function buildTrips(choices: TripChoice[], budget: number, travelers: num
       withinBudget: totals.total <= budget,
       sources: { flight: flight.source, hotel: hotel.source },
       relaxedPreference: choice.relaxedPreference ?? null,
+      ...(dayPlan ? { dayPlan: [...dayPlan].sort((a, b) => a.date.localeCompare(b.date)) } : {}),
       assumptions,
     };
   });

@@ -79,6 +79,14 @@ async function seeds(): Promise<Seed[]> {
   const fixture = await fixtureFlightIds();
   const liveHotels = await fixtureHotelIds();
   const places = await fixtureActivityIds();
+  const sightsPlan = {
+    activityIds: [0, 3, 5, 6, 2, 4].map((i) => places[i]),
+    dayPlan: [
+      { date: "2026-12-12", activityIds: [places[0], places[3]], rainyDayId: places[7] },
+      { date: "2026-12-13", activityIds: [places[5], places[6]] },
+      { date: "2026-12-14", activityIds: [places[2], places[4]], rainyDayId: places[7] },
+    ],
+  };
   return [
     {
       id: seedId(1),
@@ -429,7 +437,7 @@ async function seeds(): Promise<Seed[]> {
     {
       id: seedId(10),
       today: SEATTLE_DEC_TODAY,
-      title: "Dec 11-15 saved searches with things to do: price badge, activities, and the allowance",
+      title: "Dec 11-15 saved searches with things to do: price badge, day-by-day sights with rainy-day options, and the allowance",
       message: "2 of us, Honolulu to Seattle Dec 11-15, $2,400 total. We want to see the sights.",
       flights: "fixture",
       hotels: "fixture",
@@ -458,6 +466,10 @@ async function seeds(): Promise<Seed[]> {
             { name: "searchActivities", args: { destination: "SEA" } },
           ],
         },
+        // The activity-planning skill (Issue 055). Both flights land in the evening, so the plan starts on Dec 12. The
+        // saved search's places: 0 Kerry Park and 3 Chihuly Garden and Glass (area A), 2 Volunteer Park (C), 4 Gas Works
+        // Park (D), 5 Argosy Cruises, 6 Sky View Observatory and 7 the Klondike Gold Rush museum (area E, downtown).
+        { calls: [{ name: "loadSkill", args: { name: "activity-planning" } }] },
         {
           calls: [
             {
@@ -469,14 +481,16 @@ async function seeds(): Promise<Seed[]> {
                   {
                     flightId: "f-1444-01",
                     hotelId: liveHotels[0],
-                    activityIds: places.slice(0, 3),
-                    reason: "Cheapest fare and hotel, with the three best-rated parks and viewpoints.",
+                    activityIds: sightsPlan.activityIds,
+                    reason: "Cheapest fare and hotel, with three days of sights grouped by neighborhood.",
+                    dayPlan: sightsPlan.dayPlan,
                   },
                   {
                     flightId: "f-1444-02",
                     hotelId: liveHotels[1],
-                    activityIds: places.slice(3, 6),
-                    reason: "Mid-morning flight and a different hotel, with Chihuly Garden and Glass and two more top sights.",
+                    activityIds: sightsPlan.activityIds,
+                    reason: "Mid-morning flight and a different hotel, with the same three days of sights.",
+                    dayPlan: sightsPlan.dayPlan,
                   },
                 ],
                 assumptions: ['Took "see the sights" to mean the best-rated places to visit in a Google Maps search for Seattle.'],
@@ -484,7 +498,7 @@ async function seeds(): Promise<Seed[]> {
             },
           ],
         },
-        { text: "Both trips fit your budget, with a daily allowance for the sights." },
+        { text: "Both trips fit your budget, with three days of sights planned day by day and indoor options for rain." },
       ],
     },
     {

@@ -386,6 +386,60 @@ async function main() {
     JSON.stringify(overBudget.revisions),
   );
 
+  // ---- the activity-planning skill (Issue 055): search, load the skill, present a day plan ----
+  check(
+    "the prompt sends sights requests to the activity-planning skill",
+    /^- activity-planning: Use when the user wants sights/m.test(realPrompt) &&
+      realPrompt.includes("call searchActivities for each destination you will present, then load the activity-planning skill and follow it."),
+  );
+  process.env.ACTIVITY_PROVIDER = "fixture";
+  // The saved Seattle search: 01 Kerry Park and 04 Chihuly Garden and Glass (area A), 06 Argosy Cruises and
+  // 07 Sky View Observatory (area E), 08 the Klondike Gold Rush museum (area E, indoors).
+  const sights = await runAgent(user, undefined, {
+    llm: fakeLlm([
+      { calls: [{ name: "recordRequest", args: futureRequest }] },
+      { calls: [...(searchTurn.calls ?? []), { name: "searchActivities", args: { destination: "SEA" } }] },
+      { calls: [{ name: "loadSkill", args: { name: "activity-planning" } }] },
+      {
+        calls: [
+          {
+            name: "presentTrips",
+            args: {
+              budget: 1600,
+              travelers: 2,
+              trips: [
+                {
+                  flightId: "f001",
+                  hotelId: "h006",
+                  activityIds: ["a-68c9-01", "a-68c9-04", "a-68c9-06", "a-68c9-07"],
+                  reason: "Nonstop, with two days of sights around Seattle Center and downtown.",
+                  dayPlan: [
+                    { date: "2027-12-13", activityIds: ["a-68c9-06", "a-68c9-07"], rainyDayId: "a-68c9-08" },
+                    { date: "2027-12-12", activityIds: ["a-68c9-01", "a-68c9-04"] },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+      { text: "Plan." },
+    ]),
+  });
+  delete process.env.ACTIVITY_PROVIDER;
+  const planStep = sights.trace.find((t) => t.name === "loadSkill");
+  check("the agent loads the real activity-planning text", Boolean(planStep && !planStep.isError && /## 4\. Plan for rain/.test(planStep.result)), planStep?.result.slice(0, 120));
+  const dayPlan = sights.trips?.[0]?.dayPlan;
+  check(
+    "the trip keeps the day plan by date, with the rainy-day place",
+    JSON.stringify(dayPlan?.map((d) => [d.date, d.activityIds, d.rainyDay?.name ?? null])) ===
+      JSON.stringify([
+        ["2027-12-12", ["a-68c9-01", "a-68c9-04"], null],
+        ["2027-12-13", ["a-68c9-06", "a-68c9-07"], "Klondike Gold Rush National Historical Park"],
+      ]),
+    JSON.stringify(dayPlan) ?? JSON.stringify(sights.trace.filter((t) => t.isError)),
+  );
+
   const none = await presentWith({ relaxedPreference: relaxed });
   check("assumptions are optional: none saves an empty list", JSON.stringify(none.trips?.[0]?.assumptions) === "[]", JSON.stringify(none.trips?.[0]));
 

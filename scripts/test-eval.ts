@@ -144,6 +144,12 @@ async function main() {
     !roundsCheck.pass && roundsCheck.detail === "no revisions" && roundsCheck.name === "1 to 2 revision rounds recorded",
     JSON.stringify(roundsCheck),
   );
+  const dayCheck = grade({ check: "bestMatchDayPlan", maxPerDay: 3, needs: "Issue 055" }, [oldRun]);
+  check("the day-plan check reads older runs as no day plan", !dayCheck.pass && dayCheck.detail === "no day plan", JSON.stringify(dayCheck));
+  const planRun = (counts: number[]) =>
+    ({ ...oldRun, trips: [{ ...oldTrip, dayPlan: counts.map((n, i) => ({ date: `2026-12-1${i}`, activityIds: Array(n).fill("a") })) }] }) as typeof oldRun;
+  const [paced, crowded] = [planRun([1, 3, 2]), planRun([2, 4])].map((r) => grade({ check: "bestMatchDayPlan", maxPerDay: 3 }, [r]));
+  check("a paced plan passes and a crowded day fails", paced.pass && paced.detail === "3 days: 1, 3, 2 places" && !crowded.pass, JSON.stringify([paced, crowded]));
   const side = (flightId: string) => ({ tripId: "t1", flightId, hotelId: "h1", total: 1, withinBudget: false, overBy: 1 });
   const revisedRun = { ...oldRun, revisions: [{ round: 1, before: side("f1"), after: side("f2"), saves: 0, changes: "" }] } as typeof oldRun;
   const oneRound = grade({ check: "revisionRounds", min: 1, max: 2 }, [revisedRun]);

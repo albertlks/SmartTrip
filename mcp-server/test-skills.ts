@@ -9,7 +9,8 @@ import { GAP_FIELDS } from "./lib/budgetGap";
 import { newRunContext } from "./lib/runContext";
 import { loadSkills, MAX_SKILL_WORDS, parseSkill } from "./lib/skills";
 import { registerLoadSkill } from "./tools/loadSkill";
-import { presentTripsInput, relaxedPreferenceInput } from "./tools/presentTrips";
+import { dayPlanDayInput, presentTripsInput, relaxedPreferenceInput } from "./tools/presentTrips";
+import { ACTIVITY_FIELDS } from "./tools/searchActivities";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -34,7 +35,8 @@ const real = loadSkills(path.resolve(import.meta.dirname, "../skills"));
 check(`every skill in skills/ is valid (${real.length}: ${real.map((s) => s.name).join(", ") || "none yet"})`, true);
 check(`real skills are at most ${MAX_SKILL_WORDS} words`, real.every((s) => s.words <= MAX_SKILL_WORDS), real.map((s) => `${s.name}: ${s.words}`).join(", "));
 
-// Every name a skill puts in backticks must be a tool the agent has or a field of presentTrips or budgetGap, so a
+// Every name a skill puts in backticks must be a tool the agent has or a field of presentTrips, budgetGap or
+// searchActivities, so a
 // rename breaks this test rather than the agent's instructions.
 const known = new Set<string>([
   "recordRequest",
@@ -42,7 +44,9 @@ const known = new Set<string>([
   ...Object.keys(presentTripsInput.shape),
   ...Object.keys(presentTripsInput.shape.trips.element.shape),
   ...Object.keys(relaxedPreferenceInput.shape),
+  ...Object.keys(dayPlanDayInput.shape),
   ...GAP_FIELDS,
+  ...ACTIVITY_FIELDS,
 ]);
 for (const skill of real) {
   const named = [...skill.instructions.matchAll(/`([A-Za-z][A-Za-z0-9]*)`/g)].map((m) => m[1]);
@@ -54,6 +58,16 @@ check(
   "over-budget-revision starts with budgetGap, relaxes one preference at a time and stops after two rounds",
   Boolean(overBudget) && /Call `budgetGap`/.test(overBudget!.instructions) && /Never relax two preferences at once/.test(overBudget!.instructions) &&
     /After two rounds, stop/.test(overBudget!.instructions),
+);
+const activities = real.find((s) => s.name === "activity-planning");
+check(
+  "activity-planning paces 2 to 3 a day, groups by area, plans for rain, leaves meals free and never prices a place",
+  Boolean(activities) &&
+    /2 to 3 places on a full day, never more/.test(activities!.instructions) &&
+    /`area` letter/.test(activities!.instructions) &&
+    /set `rainyDayId` to an indoor place/.test(activities!.instructions) &&
+    /lunch/.test(activities!.instructions) &&
+    /Never state or estimate what a place costs/.test(activities!.instructions),
 );
 
 // ---- parsing ----

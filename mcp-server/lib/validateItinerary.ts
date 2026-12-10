@@ -20,7 +20,8 @@ export type ViolationCode =
   | "DESTINATION_NOT_REQUESTED"
   | "ACTIVITY_DESTINATION"
   | "PREFERENCE_NOT_MET"
-  | "RELAXED_UNKNOWN_PREFERENCE";
+  | "RELAXED_UNKNOWN_PREFERENCE"
+  | "DAY_PLAN";
 
 export type Violation = { code: ViolationCode; message: string; fixHint: string };
 export type Validation = { ok: boolean; violations: Violation[] };
@@ -28,11 +29,22 @@ export type Validation = { ok: boolean; violations: Violation[] };
 /** A preference a trip gives up, named as recorded, and how (e.g. { preference: "nonstop", how: "1 stop via SFO" }). */
 export type RelaxedPreference = { preference: string; how: string };
 
+/** One day of a trip's plan as the agent chose it: up to 3 of the trip's activities in visiting order, and an indoor place for rain. */
+export type DayPlanChoice = { date: string; activityIds: string[]; rainyDayId?: string };
+/** The same day with the rainy-day place looked up, as presentTrips saves it. */
+export type PlannedDay = { date: string; activityIds: string[]; rainyDay?: ActivityRecord };
+
 export type ItineraryPlan = {
   budget: number;
   travelers: number;
   /** The packages in the agent's order, with their full records already looked up by id. */
-  trips: { flight: FlightRecord; hotel: HotelRecord; activities?: ActivityRecord[]; relaxedPreference?: RelaxedPreference | null }[];
+  trips: {
+    flight: FlightRecord;
+    hotel: HotelRecord;
+    activities?: ActivityRecord[];
+    relaxedPreference?: RelaxedPreference | null;
+    dayPlan?: PlannedDay[];
+  }[];
 };
 export type ItineraryRequest = NonNullable<RunContext["request"]>;
 
@@ -168,6 +180,7 @@ export function validateItinerary(plan: ItineraryPlan, request?: ItineraryReques
         );
       }
     }
+    dayPlanProblems(trip, n).forEach((p) => add("DAY_PLAN", p.message, p.fix));
     // Preferences are requirements: a trip that breaks one must say so in relaxedPreference, naming it as recorded.
     if (request?.preferences) {
       const recorded = request.preferences;
@@ -194,6 +207,55 @@ export function validateItinerary(plan: ItineraryPlan, request?: ItineraryReques
   });
 
   return { ok: violations.length === 0, violations };
+}
+
+/**
+ * A day plan must stay inside the hotel stay, give each date once, use each of the trip's activities on exactly one
+ * day (only those), and offer a rainy-day place from the same destination that isn't already on that day.
+ */
+function dayPlanProblems(trip: PlanTrip, n: number): { message: string; fix: string }[] {
+  const days = trip.dayPlan ?? [];
+  if (days.length === 0) return [];
+  const activities = trip.activities ?? [];
+  if (activities.length === 0) {
+    return [{ message: `Trip ${n}: dayPlan lists days, but the trip has no activityIds.`, fix: "Put the day plan's places in activityIds too, or leave dayPlan out." }];
+  }
+  const problems: { message: string; fix: string }[] = [];
+  const ids = activities.map((a) => a.id);
+  const { checkIn, checkOut } = trip.hotel;
+  const dates = new Set<string>();
+  const placed = new Map<string, string>();
+  for (const day of days) {
+    if (day.date < checkIn || day.date > checkOut) {
+      problems.push({ message: `Trip ${n}: dayPlan date ${day.date} is outside the stay (${checkIn} to ${checkOut}).`, fix: `Use dates from ${checkIn} to ${checkOut}.` });
+    }
+    if (dates.has(day.date)) problems.push({ message: `Trip ${n}: dayPlan lists ${day.date} twice.`, fix: "Give each date once, with all of that day's places." });
+    dates.add(day.date);
+    for (const id of day.activityIds) {
+      if (!ids.includes(id)) {
+        problems.push({ message: `Trip ${n}: dayPlan ${day.date} has ${id}, which isn't in the trip's activityIds.`, fix: `Use the trip's activityIds (${ids.join(", ")}), or add it there.` });
+      } else if (placed.has(id)) {
+        problems.push({ message: `Trip ${n}: ${id} is planned on ${placed.get(id)} and again on ${day.date}.`, fix: "Put each place on one day." });
+      } else {
+        placed.set(id, day.date);
+      }
+    }
+    const rainy = day.rainyDay;
+    if (rainy && rainy.destination !== trip.flight.destination) {
+      problems.push({
+        message: `Trip ${n}: the rainy-day place for ${day.date}, ${rainy.id} (${rainy.name}), is in ${rainy.destination}, but the trip goes to ${trip.flight.destination}.`,
+        fix: `Use a place from a searchActivities call for ${trip.flight.destination}.`,
+      });
+    }
+    if (rainy && day.activityIds.includes(rainy.id)) {
+      problems.push({ message: `Trip ${n}: the rainy-day place for ${day.date}, ${rainy.id}, is already planned that day.`, fix: "Pick a different indoor place for rain, or leave rainyDayId out." });
+    }
+  }
+  const unplanned = ids.filter((id) => !placed.has(id));
+  if (unplanned.length > 0) {
+    problems.push({ message: `Trip ${n}: ${unplanned.join(", ")} ${unplanned.length === 1 ? "is" : "are"} in activityIds but on no day of the dayPlan.`, fix: "Put each place on a day, or remove it from activityIds." });
+  }
+  return problems;
 }
 
 /** The error presentTrips returns: every problem on its own line, with its fix. */

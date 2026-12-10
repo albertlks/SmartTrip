@@ -11,7 +11,7 @@ import { ReturnFlights } from "@/components/trip/ReturnFlights";
 import { WeatherStrip } from "@/components/trip/WeatherStrip";
 import { SourceBadge } from "@/components/SourceBadge";
 import { freshness, weatherFreshness, type Freshness } from "@/lib/freshness";
-import { ActivityList, AgentTrace, Assumptions, CostBreakdown, HotelCard, WhatChanged } from "@/components/trip/TripSections";
+import { ActivityList, AgentTrace, Assumptions, CostBreakdown, DayByDay, HotelCard, WhatChanged } from "@/components/trip/TripSections";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
@@ -20,7 +20,7 @@ import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WarningNote } from "@/components/ui/States";
 import { formatDay, formatDayRange, formatMoney, plural } from "@/lib/format";
-import { activitiesOf, relaxedNote, returnMode, revisedInto, skillsUsed, whatChanged } from "@/lib/tripDetail";
+import { activitiesOf, dayByDay, relaxedNote, returnMode, revisedInto, skillsUsed, whatChanged } from "@/lib/tripDetail";
 import { budgetLabel, placeName, priceLevelView, shownTrips } from "@/lib/tripRow";
 
 export const metadata: Metadata = { title: "Trip details" };
@@ -53,6 +53,7 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
   const budget = budgetLabel(shown.withinBudget, shown.totals.difference);
   const priceLevel = priceLevelView(shown.flight.priceInsights);
   const activities = activitiesOf(shown);
+  const days = dayByDay(shown);
   const relaxed = relaxedNote(shown);
   const skills = skillsUsed(run.trace);
   const changed = whatChanged(run.revisions, shown);
@@ -151,10 +152,10 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
           </Section>
           {activities.length > 0 && (
             <Section
-              title={`Things to do · ${plural(activities.length, "place")}`}
+              title={days ? `Day by day · ${plural(activities.length, "place")}` : `Things to do · ${plural(activities.length, "place")}`}
               source={freshness(activities[0].source, activities[0].cache, activities[0].fetchedAt, now)}
             >
-              <ActivityList activities={activities} />
+              {days ? <DayByDay days={days} /> : <ActivityList activities={activities} />}
             </Section>
           )}
         </div>
