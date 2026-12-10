@@ -23,11 +23,17 @@ export async function POST(request: Request) {
 
   const ip = clientIp(request);
   const busy = { error: "Too many wrong codes. Wait 15 minutes, then try again." };
-  if (await tooManyGuesses(ip)) return Response.json(busy, { status: 429, headers: NO_STORE });
-  if (!codeMatches(typed, config.code)) {
-    const left = await recordWrongGuess(ip);
-    if (left === 0) return Response.json(busy, { status: 429, headers: NO_STORE });
-    return Response.json({ error: `That code isn't right. ${left} ${left === 1 ? "try" : "tries"} left.` }, { status: 401, headers: NO_STORE });
+  try {
+    if (await tooManyGuesses(ip)) return Response.json(busy, { status: 429, headers: NO_STORE });
+    if (!codeMatches(typed, config.code)) {
+      const left = await recordWrongGuess(ip);
+      if (left === 0) return Response.json(busy, { status: 429, headers: NO_STORE });
+      return Response.json({ error: `That code isn't right. ${left} ${left === 1 ? "try" : "tries"} left.` }, { status: 401, headers: NO_STORE });
+    }
+  } catch (err) {
+    // Wrong guesses can't be counted, so no code is checked: guessing stays limited even when storage is down.
+    console.error(`[access] could not count guesses: ${err instanceof Error ? err.message : String(err)}`);
+    return Response.json({ error: "Codes can't be checked right now. Please try again in a few minutes." }, { status: 503, headers: NO_STORE });
   }
 
   const { value } = createSession(config);

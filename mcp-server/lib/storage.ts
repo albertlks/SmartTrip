@@ -14,6 +14,8 @@ import { writeFileAtomic } from "./writeAtomic";
  *   created.
  * - delete: removes a key (no error if it is missing).
  *
+ * Three kinds: files (local development), memory (tests) and Redis (the deployed site, Issue 063); see storageKind.
+ *
  * Keys are short names of letters, digits, dots, dashes and underscores, so a key can never name a path outside its
  * area. Values must survive JSON: a stored value is a copy, never the caller's object.
  */
@@ -24,7 +26,7 @@ export type Storage = {
   delete(key: string): Promise<void>;
 };
 
-/** The separate areas of storage: each is a folder locally, and will be a key prefix in Redis. */
+/** The separate areas of storage: each is a folder locally, and a key prefix in Redis. */
 export type StorageArea = "cache" | "runs" | "counters";
 
 const KEY = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
@@ -153,6 +155,106 @@ export function memoryStorage(now: () => number = Date.now): Storage {
   };
 }
 
+/** Where a Redis store connects: an Upstash-compatible REST endpoint and its token. */
+export type RedisConfig = {
+  url: string;
+  token: string;
+  /** Put before every key, so two setups can share one database. Default "smarttrip:". */
+  prefix?: string;
+  /** For tests: a stand-in for the REST endpoint. */
+  fetch?: typeof fetch;
+  /** How long one request may take. Default 5 seconds. */
+  timeoutMs?: number;
+};
+
+/**
+ * Adds to a counter and, only when it has no expiry yet (a new counter), sets one: both in one step on the server, so
+ * a crash between them can't leave a counter that never resets, and parallel requests on different servers can't
+ * both slip under a cap.
+ */
+const INCREMENT_SCRIPT = `local n = redis.call('INCRBY', KEYS[1], ARGV[1])
+if tonumber(ARGV[2]) > 0 and redis.call('TTL', KEYS[1]) == -1 then redis.call('EXPIRE', KEYS[1], ARGV[2]) end
+return n`;
+
+/**
+ * Redis over Upstash's REST API (Issue 063): one HTTPS request per call, which suits serverless functions that can't
+ * keep a connection open. Values are stored as JSON text; expiry is Redis's own. Errors never contain the token.
+ */
+export function redisStorage(area: StorageArea, config: RedisConfig): Storage {
+  const { token } = config;
+  const url = config.url.replace(/\/+$/, "");
+  const prefix = `${config.prefix ?? "smarttrip:"}${area}:`;
+  const doFetch = config.fetch ?? fetch;
+  const timeoutMs = config.timeoutMs ?? 5000;
+  const scrub = (text: string) => (token ? text.split(token).join("REDACTED") : text);
+  const keyOf = (key: string) => {
+    checkKey(key);
+    return prefix + key;
+  };
+
+  async function command(args: (string | number)[]): Promise<unknown> {
+    let res: Response;
+    try {
+      res = await doFetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(args.map(String)),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      throw new StorageError(timedOut ? `Redis didn't answer within ${timeoutMs / 1000} seconds.` : `Could not reach Redis (${scrub(err instanceof Error ? err.message : String(err))}).`);
+    }
+    const body = (await res.json().catch(() => null)) as { result?: unknown; error?: string } | null;
+    if (res.status === 401) throw new StorageError("Redis refused the token (401). Check KV_REST_API_TOKEN.");
+    if (!res.ok || !body || body.error !== undefined) {
+      throw new StorageError(`Redis ${args[0]} failed (${res.status}): ${scrub(body?.error ?? "no readable answer")}`);
+    }
+    return body.result;
+  }
+
+  return {
+    async get<T>(key: string) {
+      const result = await command(["GET", keyOf(key)]);
+      if (result === null || result === undefined) return null;
+      if (typeof result !== "string") throw new StorageError(`Redis returned something other than text for "${key}".`);
+      try {
+        return JSON.parse(result) as T;
+      } catch {
+        throw new StorageError(`The value stored for "${key}" is not JSON.`);
+      }
+    },
+    async set(key, value, ttlSeconds) {
+      const json = JSON.stringify(value);
+      await command(ttlSeconds && ttlSeconds > 0 ? ["SET", keyOf(key), json, "EX", Math.ceil(ttlSeconds)] : ["SET", keyOf(key), json]);
+    },
+    async increment(key, ttlSeconds, by = 1) {
+      checkAmount(by);
+      const ttl = ttlSeconds && ttlSeconds > 0 ? Math.ceil(ttlSeconds) : 0;
+      const result = await command(["EVAL", INCREMENT_SCRIPT, 1, keyOf(key), by, ttl]);
+      const count = Number(result);
+      if (!Number.isInteger(count)) throw new StorageError(`Redis returned ${JSON.stringify(result)} for a count.`);
+      return count;
+    },
+    async delete(key) {
+      await command(["DEL", keyOf(key)]);
+    },
+  };
+}
+
+/**
+ * Redis credentials from the environment: Vercel's names (KV_REST_API_URL, KV_REST_API_TOKEN, set when an Upstash
+ * database is connected to the project) or Upstash's own (UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN).
+ * Never the read-only token. Null when either half is missing.
+ */
+export function redisConfigFromEnv(): RedisConfig | null {
+  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL)?.trim();
+  const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN)?.trim();
+  if (!url || !token) return null;
+  const prefix = process.env.SMARTTRIP_REDIS_PREFIX?.trim();
+  return { url, token, ...(prefix ? { prefix } : {}) };
+}
+
 /** Local folders, each overridable for tests: SMARTTRIP_CACHE_DIR, SMARTTRIP_RUNS_DIR and SMARTTRIP_COUNTERS_DIR. */
 const FOLDERS: Record<StorageArea, () => string> = {
   cache: () => process.env.SMARTTRIP_CACHE_DIR ?? path.join(DATA_DIR, "cache"),
@@ -161,18 +263,45 @@ const FOLDERS: Record<StorageArea, () => string> = {
   counters: () => process.env.SMARTTRIP_COUNTERS_DIR ?? path.join(projectRoot(), "data/counters"),
 };
 
-const memoryAreas = new Map<StorageArea, Storage>();
+export type StorageKind = "file" | "memory" | "redis";
 
 /**
- * The storage for an area, chosen by SMARTTRIP_STORAGE: "file" (the default: data/cache and data/runs) or "memory"
- * (nothing survives a restart). Redis is added in Issue 063.
+ * Which storage to use, from SMARTTRIP_STORAGE: "file", "memory" or "redis". Unset means Redis on Vercel when its
+ * credentials are there, and files everywhere else, so a laptop with Redis credentials in .env.local still keeps
+ * development and tests on local files unless SMARTTRIP_STORAGE=redis asks otherwise.
  */
+let warnedNoRedis = false;
+
+export function storageKind(): StorageKind {
+  const kind = (process.env.SMARTTRIP_STORAGE ?? "").trim().toLowerCase();
+  if (kind === "") {
+    if (!process.env.VERCEL) return "file";
+    if (redisConfigFromEnv()) return "redis";
+    if (!warnedNoRedis) {
+      warnedNoRedis = true;
+      console.error("[storage] On Vercel without Redis: connect the Upstash database to the project (KV_REST_API_URL, KV_REST_API_TOKEN). Files can't be saved here, so live search stays refused.");
+    }
+    return "file";
+  }
+  if (kind === "file" || kind === "memory" || kind === "redis") return kind;
+  throw new StorageError(`SMARTTRIP_STORAGE must be "file", "memory" or "redis", not "${kind}".`);
+}
+
+const memoryAreas = new Map<StorageArea, Storage>();
+
+/** The storage for an area, of the kind storageKind chooses. */
 export function storageFor(area: StorageArea): Storage {
-  const kind = (process.env.SMARTTRIP_STORAGE ?? "file").trim().toLowerCase();
+  const kind = storageKind();
   if (kind === "memory") {
     if (!memoryAreas.has(area)) memoryAreas.set(area, memoryStorage());
     return memoryAreas.get(area)!;
   }
-  if (kind !== "file") throw new StorageError(`SMARTTRIP_STORAGE must be "file" or "memory", not "${kind}".`);
+  if (kind === "redis") {
+    const config = redisConfigFromEnv();
+    if (!config) {
+      throw new StorageError("SMARTTRIP_STORAGE is redis but KV_REST_API_URL and KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) are not both set.");
+    }
+    return redisStorage(area, config);
+  }
   return fileStorage(FOLDERS[area]);
 }

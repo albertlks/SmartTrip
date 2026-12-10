@@ -57,7 +57,7 @@ with the checks later issues added. The two cases that failed before now pass: "
 sights". The one check still failing is a revision round on the impossible budget, where nothing cheaper exists.
 `docs/eval-results.md` has the tables.
 
-**By the numbers.** `npm run check` went from 384 to 910 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 949 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -1061,3 +1061,50 @@ Files: `mcp-server/lib/today.ts` (new), `mcp-server/lib/publicText.ts` (new), `s
 `app/api/run/route.ts`, `agent/runService.ts`, `agent/runStore.ts`, `agent/runReturns.ts`, `agent/systemPrompt.ts`,
 `lib/runClient.ts`, `mcp-server/tools/getWeather.ts`, `mcp-server/tools/presentTrips.ts`, `package.json`, and
 `agent/test-deploy.ts` (new).
+
+## Issue 063: Add Redis storage for the deployed site
+
+**What.** This is the third kind of storage, behind the same four calls as files and memory (`get`, `set` with an
+expiry, `increment`, `delete`). Vercel can only write to `/tmp`, and each request may land on a different server, so
+the deployed site keeps the cache, saved runs and counters in one shared Upstash Redis database.
+- **Plain `fetch` to Upstash's REST API**, with no new package. Each call is one HTTPS request, which suits
+  serverless functions that can't keep a connection open. Keys are `smarttrip:<area>:<key>`, values are JSON text,
+  and expiry is Redis's own. `SMARTTRIP_REDIS_PREFIX` lets two setups share one database.
+- **Counts are atomic across servers.** One small Lua script adds to the count and, when the counter is new, sets
+  its expiry, both in one step on the Redis server. The file store could only promise this within one process.
+- **Choosing the storage.** `SMARTTRIP_STORAGE` can be `file`, `memory` or `redis`. When it's unset, Redis is used
+  on Vercel when its credentials are there (Vercel's `KV_REST_API_URL` and `KV_REST_API_TOKEN`, or Upstash's own
+  names), and files everywhere else. Redis credentials in `.env.local` never move local development or tests onto the
+  real database unless `SMARTTRIP_STORAGE=redis` says so. On Vercel without Redis, the log says to connect the
+  database.
+- **Failures are safe and never show the token.** Each request has a 5-second limit. If Redis is down:
+  - searches are refused (503), as 061 set up;
+  - the access-code route now also refuses (503) instead of crashing, so wrong guesses can't go uncounted;
+  - SerpApi counters still let a search through, as before;
+  - a run that can't be read shows "not found".
+- **`npm run storage:check`** does a write, a read, counts (20 at once) and a delete against the configured
+  storage (`-- --redis` for Redis), under throwaway keys that expire within a minute. It reports only which kind it
+  used. It's the first check after a deploy.
+
+**Checked.**
+- **Tests:** the storage contract (expiry, copies, 25 parallel increments, amounts, bad keys) now also runs against
+  Redis, through a fake Upstash endpoint on the test's clock. Redis-only checks cover:
+  - the key layout and prefix;
+  - `SET … EX` and the one-step increment;
+  - a non-JSON value, a refused token, an unreachable server, a hang and a 502, none of which shows the token;
+  - which storage is chosen in seven situations.
+
+  The cap and access tests check the 503s with Redis unreachable. That's 87 storage checks, up from 50.
+- **Live:** you created a free Upstash database through Vercel's Storage tab, without a project. `npm run
+  storage:check -- --redis` against it worked: write, read, count, 20 counts at once (exactly 1 to 20) and delete,
+  each 150–900 ms from Hawaii to US East.
+
+**Tricky.**
+- **`AbortSignal.timeout` doesn't keep Node running.** In the hang test nothing else did, so the test process
+  quit mid-await (exit code 13). A real request's socket keeps it alive. The test now holds the process open for
+  that one check.
+- **Credentials alone don't choose Redis locally.** This was a change from the plan: `next dev` loads `.env.local`,
+  so "Redis when credentials exist" would have pointed development, and maybe tests, at the real database.
+
+Files: `mcp-server/lib/storage.ts`, `app/api/access/route.ts`, `scripts/storage-check.ts` (new), `package.json`, and
+tests in `mcp-server/test-storage.ts`, `lib/test-caps.ts`, `lib/test-access.ts`.

@@ -137,6 +137,23 @@ async function main() {
   console.error = consoleError;
   check("when the caps can't be counted, nothing is spent: 503", unavailable.status === 503 && /Live search is unavailable right now/.test(((await unavailable.json()) as { error: string }).error) && logs.some((l) => /\[caps\]/.test(l)), logs.join(" | "));
 
+  // Redis unreachable (Issue 063): the same refusal, and the token stays out of the log.
+  const storageEnv = { SMARTTRIP_STORAGE: process.env.SMARTTRIP_STORAGE, KV_REST_API_URL: process.env.KV_REST_API_URL, KV_REST_API_TOKEN: process.env.KV_REST_API_TOKEN };
+  Object.assign(process.env, { SMARTTRIP_STORAGE: "redis", KV_REST_API_URL: "http://127.0.0.1:9", KV_REST_API_TOKEN: "caps-test-token" });
+  const redisLogs: string[] = [];
+  console.error = (...args: unknown[]) => void redisLogs.push(args.join(" "));
+  const redisDown = await runPost(post({ message: "Honolulu to Seattle Dec 11-15, $1,500" }, "9.9.9.8"));
+  console.error = consoleError;
+  for (const [k, v] of Object.entries(storageEnv)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  check(
+    "when Redis can't be reached, nothing is spent: 503, logged without the token",
+    redisDown.status === 503 && redisLogs.some((l) => /\[caps\].*Redis/.test(l)) && !redisLogs.join(" ").includes("caps-test-token"),
+    `${redisDown.status} | ${redisLogs.join(" | ")}`,
+  );
+
   // ---- a finished run adds its tokens ----
   await freshCounters();
   caps({});

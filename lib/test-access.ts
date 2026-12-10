@@ -152,6 +152,20 @@ async function main() {
   const prodCookie = (await accessPost(post("/api/access", { body: JSON.stringify({ code: CODE }), ip: "4.4.4.4" }))).headers.get("set-cookie") ?? "";
   setEnv({ NODE_ENV: nodeEnv });
   check("the cookie is Secure in production, and not in development (http://localhost)", /;\s*Secure/i.test(prodCookie) && !/;\s*Secure/i.test(setCookie), prodCookie);
+  // Redis unreachable (Issue 063): no code is checked, because wrong guesses couldn't be counted.
+  const storageEnv = { SMARTTRIP_STORAGE: process.env.SMARTTRIP_STORAGE, KV_REST_API_URL: process.env.KV_REST_API_URL, KV_REST_API_TOKEN: process.env.KV_REST_API_TOKEN };
+  setEnv({ SMARTTRIP_STORAGE: "redis", KV_REST_API_URL: "http://127.0.0.1:9", KV_REST_API_TOKEN: "access-test-token" });
+  const accessLogs: string[] = [];
+  const consoleErrorBefore = console.error;
+  console.error = (...args: unknown[]) => void accessLogs.push(args.join(" "));
+  const [downStatus, downBody] = await statusAndBody(await accessPost(post("/api/access", { body: JSON.stringify({ code: CODE }), ip: "5.5.5.5" })));
+  console.error = consoleErrorBefore;
+  setEnv(storageEnv);
+  check(
+    "with storage down, even the right code gets 503 (guessing stays limited), logged without the token",
+    downStatus === 503 && /can't be checked right now/.test(String(downBody.error)) && accessLogs.some((l) => /\[access\]/.test(l)) && !accessLogs.join(" ").includes("access-test-token"),
+    `${downStatus} ${JSON.stringify(downBody)} | ${accessLogs.join(" | ")}`,
+  );
   const signedOut = (await DELETE()).headers.get("set-cookie") ?? "";
   check("DELETE /api/access clears the cookie", /smarttrip_access=;/.test(signedOut) && /Max-Age=0/.test(signedOut), signedOut);
 
