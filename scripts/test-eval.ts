@@ -178,7 +178,17 @@ async function main() {
     cases: [{ id: "basic", title: "Simple trip", statuses: ["done"], checks: [{ name: "a", pass: passed > 0, detail: "" }], passed, usage: { llmCalls: 1, promptTokens: 10, completionTokens: 1 }, seconds: 1 }],
   });
   const compared = renderDoc([summary("before", 0), summary("after", 1)]);
-  check("with before and after, the document starts with a comparison", compared.includes("## Before and after") && compared.includes("| Simple trip | 0/1 | 1/1 |"), compared);
+  check("with before and after, the document starts with a comparison", compared.includes("## Before and after") && compared.includes("| Simple trip | 0/1 | 1/1 | 1/1 |"), compared);
+  // A check added after the before run counts only under "all checks".
+  const later = summary("after", 1);
+  later.cases[0].checks.push({ name: "b", pass: false, detail: "", needs: "Issue 056" });
+  later.note = "Rerun after the fix.";
+  const widened = renderDoc([summary("before", 0), later]);
+  check(
+    "the comparison scores the after run on the before run's checks too, and shows a label's note",
+    widened.includes("| Simple trip | 0/1 | 1/1 | 1/2 |") && widened.includes("**1/1 checks**") && widened.includes("\nRerun after the fix.\n"),
+    widened,
+  );
 
   const unused: EvalCase[] = [];
   const empty = await dirs();

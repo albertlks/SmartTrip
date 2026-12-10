@@ -5,6 +5,25 @@ sample flights and hotels and saved activity searches (no SerpApi searches), and
 recorded request, the presented trips, and the tool trace. The agent's prose is never graded. One run per case, so a
 single case can pass or fail by chance.
 
+## Before and after
+
+"Same checks" scores the after run only on the checks the before run had; "All checks" adds the ones later issues
+added (each marked with the issue it needs in the tables below).
+
+| Case | Before | After, same checks | After, all checks |
+|---|---|---|---|
+| Simple trip that fits | 7/7 | 7/7 | 7/7 |
+| Nonstop preference | 4/4 | 4/4 | 4/4 |
+| Nonstop doesn't fit: relax to 1 stop, not 2 | 2/4 | 4/4 | 5/5 |
+| Impossible budget: still show the cheapest | 4/4 | 4/4 | 4/5 |
+| Missing budget: ask first, then plan | 6/6 | 6/6 | 6/6 |
+| No destination: choose warm ideas in season | 4/4 | 4/4 | 4/4 |
+| "LA" means Los Angeles | 3/3 | 3/3 | 3/3 |
+| Group of 4: hotels searched for 4 guests | 4/4 | 4/4 | 4/4 |
+| Hotel walkable to downtown | 3/3 | 3/3 | 5/5 |
+| Wants to see the sights: plan activities | 2/4 | 4/4 | 5/5 |
+| **All cases** | **8/10 cases, 39/43 checks** | **43/43 checks** | **9/10 cases, 47/48 checks** |
+
 ## before
 
 2026-12-08, claude-haiku-4.5 via course LLM gateway, "today" fixed to 2026-12-01. 8 of 10 cases fully passed, 39 of 43 checks. 36 LLM calls, 224,161 prompt and 9,776 completion tokens.
@@ -21,3 +40,41 @@ single case can pass or fail by chance.
 | Group of 4: hotels searched for 4 guests | 4/4 | done | 3 | 17,638 | 9 |  |
 | Hotel walkable to downtown | 3/3 | done | 4 | 25,546 | 12 |  |
 | Wants to see the sights: plan activities | 2/4 | done | 3 | 19,921 | 11 | calls searchActivities (needs Issue 045): searchActivities not called<br>best match has at least 2 activities (needs Issue 045): 0 activities |
+
+## after-first
+
+2026-12-10, claude-haiku-4.5 via course LLM gateway, "today" fixed to 2026-12-01. 8 of 10 cases fully passed, 44 of 48 checks. 41 LLM calls, 340,054 prompt and 12,791 completion tokens.
+
+The first after run (Issue 057), before its fix. Two cases failed the same way: presentTrips showed nothing within budget, and the model answered at once, estimating cheaper totals in its own words, instead of loading over-budget-revision and calling budgetGap. Kept so the fix can be compared.
+
+| Case | Checks | Status | LLM calls | Prompt tokens | Seconds | Failed checks |
+|---|---|---|---|---|---|---|
+| Simple trip that fits | 7/7 | done | 3 | 24,862 | 9 |  |
+| Nonstop preference | 4/4 | done | 4 | 30,292 | 10 |  |
+| Nonstop doesn't fit: relax to 1 stop, not 2 | 2/5 | done | 4 | 31,766 | 12 | best match fits the budget: total 1351, budget 1150<br>best match has 1 stop: 0 stops<br>best match records "nonstop" as relaxed (needs Issue 048): nothing recorded |
+| Impossible budget: still show the cheapest | 4/5 | done | 4 | 30,703 | 11 | 1 to 2 revision rounds recorded (needs Issue 053): no revisions |
+| Missing budget: ask first, then plan | 6/6 | needs_input, done | 6 | 48,891 | 15 |  |
+| No destination: choose warm ideas in season | 4/4 | done | 3 | 26,214 | 14 |  |
+| "LA" means Los Angeles | 3/3 | done | 3 | 22,718 | 8 |  |
+| Group of 4: hotels searched for 4 guests | 4/4 | done | 4 | 29,916 | 10 |  |
+| Hotel walkable to downtown | 5/5 | done | 4 | 34,439 | 13 |  |
+| Wants to see the sights: plan activities | 5/5 | done | 6 | 60,253 | 31 |  |
+
+## after
+
+2026-12-10, claude-haiku-4.5 via course LLM gateway, "today" fixed to 2026-12-01. 9 of 10 cases fully passed, 47 of 48 checks. 46 LLM calls, 395,747 prompt and 12,775 completion tokens.
+
+After Issue 057's fix: when no trip is within budget, presentTrips now returns a nextStep telling the model to load over-budget-revision and start with budgetGap (or, after two rounds, to answer with the server's totals). In four extra runs of the two over-budget cases (not in this table), relax-one-step passed 2 of 2; impossible-budget missed the revision-round check both times: once the model ignored nextStep, once it called budgetGap, which found nothing cheaper, so there was no revised trip to present.
+
+| Case | Checks | Status | LLM calls | Prompt tokens | Seconds | Failed checks |
+|---|---|---|---|---|---|---|
+| Simple trip that fits | 7/7 | done | 4 | 31,864 | 11 |  |
+| Nonstop preference | 4/4 | done | 3 | 22,837 | 8 |  |
+| Nonstop doesn't fit: relax to 1 stop, not 2 | 5/5 | done | 9 | 89,712 | 22 |  |
+| Impossible budget: still show the cheapest | 4/5 | done | 6 | 50,966 | 17 | 1 to 2 revision rounds recorded (needs Issue 053): no revisions |
+| Missing budget: ask first, then plan | 6/6 | needs_input, done | 5 | 39,512 | 13 |  |
+| No destination: choose warm ideas in season | 4/4 | done | 3 | 26,354 | 14 |  |
+| "LA" means Los Angeles | 3/3 | done | 3 | 22,769 | 8 |  |
+| Group of 4: hotels searched for 4 guests | 4/4 | done | 4 | 29,892 | 10 |  |
+| Hotel walkable to downtown | 5/5 | done | 4 | 35,463 | 15 |  |
+| Wants to see the sights: plan activities | 5/5 | done | 5 | 46,378 | 21 |  |

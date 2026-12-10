@@ -39,7 +39,16 @@ export type CaseOutcome = {
   seconds: number;
   error?: string;
 };
-export type EvalSummary = { label: string; date: string; model: string; provider: string; today: string; cases: CaseOutcome[] };
+export type EvalSummary = {
+  label: string;
+  date: string;
+  model: string;
+  provider: string;
+  today: string;
+  cases: CaseOutcome[];
+  /** Written by hand in the summary file: what this run was, shown under its heading. Kept when the label is re-run. */
+  note?: string;
+};
 
 /**
  * Sample flights and hotels, saved activity searches (there are no sample activities), and saved weather, with no
@@ -192,6 +201,7 @@ export async function runEval(opts: EvalOptions): Promise<EvalSummary | null> {
     provider: provider.name,
     today: EVAL_TODAY,
     cases: merged,
+    ...(previous?.note ? { note: previous.note } : {}),
   };
   await mkdir(summaryDir, { recursive: true });
   await writeFile(summaryFile, `${JSON.stringify(summary, null, 2)}\n`);
@@ -199,7 +209,7 @@ export async function runEval(opts: EvalOptions): Promise<EvalSummary | null> {
   return summary;
 }
 
-async function loadSummaries(dir: string): Promise<EvalSummary[]> {
+export async function loadSummaries(dir: string): Promise<EvalSummary[]> {
   const files = (await readdir(dir)).filter((f) => /^summary-.+\.json$/.test(f));
   const all = await Promise.all(files.map(async (f) => JSON.parse(await readFile(path.join(dir, f), "utf8")) as EvalSummary));
   // "before" first, then the rest by date.
@@ -225,13 +235,38 @@ export function renderDoc(summaries: EvalSummary[]): string {
   const before = summaries.find((s) => s.label === "before");
   const after = summaries.find((s) => s.label === "after");
   if (before && after) {
-    out.push("## Before and after", "", "| Case | Before | After |", "|---|---|---|");
+    // Later issues added checks the "before" run never had, so "after" is also scored on the checks both runs share.
+    const shared = (c: CaseOutcome) => {
+      const names = new Set(before.cases.find((b) => b.id === c.id)?.checks.map((r) => r.name) ?? []);
+      const checks = c.checks.filter((r) => names.has(r.name));
+      return { passed: checks.filter((r) => r.pass).length, total: checks.length };
+    };
+    out.push(
+      "## Before and after",
+      "",
+      "\"Same checks\" scores the after run only on the checks the before run had; \"All checks\" adds the ones later issues",
+      "added (each marked with the issue it needs in the tables below).",
+      "",
+      "| Case | Before | After, same checks | After, all checks |",
+      "|---|---|---|---|",
+    );
+    let sharedPassed = 0;
+    let sharedTotal = 0;
     for (const c of before.cases) {
       const a = after.cases.find((x) => x.id === c.id);
-      out.push(`| ${c.title} | ${c.passed}/${c.checks.length} | ${a ? `${a.passed}/${a.checks.length}` : "not run"} |`);
+      const same = a ? shared(a) : null;
+      if (same) {
+        sharedPassed += same.passed;
+        sharedTotal += same.total;
+      }
+      out.push(
+        `| ${c.title} | ${c.passed}/${c.checks.length} | ${same ? `${same.passed}/${same.total}` : "not run"} | ` +
+          `${a ? `${a.passed}/${a.checks.length}` : "not run"} |`,
+      );
     }
     out.push(
       `| **All cases** | **${casesPassed(before)}/${before.cases.length} cases, ${passedChecks(before)}/${totalChecks(before)} checks** | ` +
+        `**${sharedPassed}/${sharedTotal} checks** | ` +
         `**${casesPassed(after)}/${after.cases.length} cases, ${passedChecks(after)}/${totalChecks(after)} checks** |`,
       "",
     );
@@ -245,6 +280,7 @@ export function renderDoc(summaries: EvalSummary[]): string {
         `${sum(s, "llmCalls")} LLM calls, ${sum(s, "promptTokens").toLocaleString("en-US")} prompt and ` +
         `${sum(s, "completionTokens").toLocaleString("en-US")} completion tokens.`,
       "",
+      ...(s.note ? [s.note, ""] : []),
       "| Case | Checks | Status | LLM calls | Prompt tokens | Seconds | Failed checks |",
       "|---|---|---|---|---|---|---|",
     );

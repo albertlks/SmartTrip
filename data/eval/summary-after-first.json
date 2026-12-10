@@ -1,0 +1,418 @@
+{
+  "label": "after-first",
+  "date": "2026-12-10",
+  "model": "claude-haiku-4.5",
+  "provider": "course LLM gateway",
+  "today": "2026-12-01",
+  "cases": [
+    {
+      "id": "basic",
+      "title": "Simple trip that fits",
+      "statuses": [
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is done",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "trips go HNL to SEA",
+          "pass": true,
+          "detail": "HNL-SEA, HNL-SEA, HNL-SEA"
+        },
+        {
+          "name": "request departDate = \"2026-12-11\"",
+          "pass": true,
+          "detail": "got \"2026-12-11\""
+        },
+        {
+          "name": "request returnDate = \"2026-12-15\"",
+          "pass": true,
+          "detail": "got \"2026-12-15\""
+        },
+        {
+          "name": "request travelers = 2",
+          "pass": true,
+          "detail": "got 2"
+        },
+        {
+          "name": "request budget = 2000",
+          "pass": true,
+          "detail": "got 2000"
+        },
+        {
+          "name": "best match fits the budget",
+          "pass": true,
+          "detail": "total 1351, budget 2000"
+        }
+      ],
+      "passed": 7,
+      "usage": {
+        "llmCalls": 3,
+        "promptTokens": 24862,
+        "completionTokens": 847
+      },
+      "seconds": 9
+    },
+    {
+      "id": "nonstop",
+      "title": "Nonstop preference",
+      "statuses": [
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is done",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "trips go HNL to LAS",
+          "pass": true,
+          "detail": "HNL-LAS, HNL-LAS, HNL-LAS"
+        },
+        {
+          "name": "best match has 0 stops",
+          "pass": true,
+          "detail": "0 stops"
+        },
+        {
+          "name": "best match fits the budget",
+          "pass": true,
+          "detail": "total 541, budget 900"
+        }
+      ],
+      "passed": 4,
+      "usage": {
+        "llmCalls": 4,
+        "promptTokens": 30292,
+        "completionTokens": 907
+      },
+      "seconds": 10
+    },
+    {
+      "id": "relax-one-step",
+      "title": "Nonstop doesn't fit: relax to 1 stop, not 2",
+      "statuses": [
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is done",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "trips go HNL to SEA",
+          "pass": true,
+          "detail": "HNL-SEA, HNL-SEA"
+        },
+        {
+          "name": "best match fits the budget",
+          "pass": false,
+          "detail": "total 1351, budget 1150"
+        },
+        {
+          "name": "best match has 1 stop",
+          "pass": false,
+          "detail": "0 stops"
+        },
+        {
+          "name": "best match records \"nonstop\" as relaxed",
+          "pass": false,
+          "detail": "nothing recorded",
+          "needs": "Issue 048"
+        }
+      ],
+      "passed": 2,
+      "usage": {
+        "llmCalls": 4,
+        "promptTokens": 31766,
+        "completionTokens": 995
+      },
+      "seconds": 12
+    },
+    {
+      "id": "impossible-budget",
+      "title": "Impossible budget: still show the cheapest",
+      "statuses": [
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is done",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "trips go HNL to JFK/EWR/LGA",
+          "pass": true,
+          "detail": "HNL-JFK, HNL-JFK"
+        },
+        {
+          "name": "every trip marked over budget",
+          "pass": true,
+          "detail": "over, over"
+        },
+        {
+          "name": "cheapest trip first",
+          "pass": true,
+          "detail": "1941, 2201"
+        },
+        {
+          "name": "1 to 2 revision rounds recorded",
+          "pass": false,
+          "detail": "no revisions",
+          "needs": "Issue 053"
+        }
+      ],
+      "passed": 4,
+      "usage": {
+        "llmCalls": 4,
+        "promptTokens": 30703,
+        "completionTokens": 977
+      },
+      "seconds": 11
+    },
+    {
+      "id": "missing-budget",
+      "title": "Missing budget: ask first, then plan",
+      "statuses": [
+        "needs_input",
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is needs_input (turn 1)",
+          "pass": true,
+          "detail": "status needs_input"
+        },
+        {
+          "name": "doesn't call searchFlights (turn 1)",
+          "pass": true,
+          "detail": "0 call(s)"
+        },
+        {
+          "name": "doesn't call searchHotels (turn 1)",
+          "pass": true,
+          "detail": "0 call(s)"
+        },
+        {
+          "name": "status is done (turn 2)",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "trips go HNL to PDX",
+          "pass": true,
+          "detail": "HNL-PDX, HNL-PDX, HNL-PDX"
+        },
+        {
+          "name": "request budget = 900",
+          "pass": true,
+          "detail": "got 900"
+        }
+      ],
+      "passed": 6,
+      "usage": {
+        "llmCalls": 6,
+        "promptTokens": 48891,
+        "completionTokens": 1438
+      },
+      "seconds": 15
+    },
+    {
+      "id": "somewhere-warm",
+      "title": "No destination: choose warm ideas in season",
+      "statuses": [
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is done",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "request destinationsFromIdeas = true",
+          "pass": true,
+          "detail": "got true"
+        },
+        {
+          "name": "trips go HNL to CUN/SAN/PHX",
+          "pass": true,
+          "detail": "HNL-SAN, HNL-SAN, HNL-CUN, HNL-PHX"
+        },
+        {
+          "name": "trips are for 2 travelers",
+          "pass": true,
+          "detail": "2, 2, 2, 2"
+        }
+      ],
+      "passed": 4,
+      "usage": {
+        "llmCalls": 3,
+        "promptTokens": 26214,
+        "completionTokens": 1488
+      },
+      "seconds": 14
+    },
+    {
+      "id": "airport-alias",
+      "title": "\"LA\" means Los Angeles",
+      "statuses": [
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is done",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "trips go HNL to LAX",
+          "pass": true,
+          "detail": "HNL-LAX, HNL-LAX, HNL-LAX"
+        },
+        {
+          "name": "best match fits the budget",
+          "pass": true,
+          "detail": "total 751, budget 1200"
+        }
+      ],
+      "passed": 3,
+      "usage": {
+        "llmCalls": 3,
+        "promptTokens": 22718,
+        "completionTokens": 763
+      },
+      "seconds": 8
+    },
+    {
+      "id": "group-of-four",
+      "title": "Group of 4: hotels searched for 4 guests",
+      "statuses": [
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is done",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "calls searchHotels with {\"travelers\":4}",
+          "pass": true,
+          "detail": "{\"destination\": \"SFO\", \"checkIn\": \"2027-01-08\", \"checkOut\": \"2027-01-12\", \"travelers\": 4}"
+        },
+        {
+          "name": "trips are for 4 travelers",
+          "pass": true,
+          "detail": "4, 4, 4"
+        },
+        {
+          "name": "best match fits the budget",
+          "pass": true,
+          "detail": "total 1851, budget 4000"
+        }
+      ],
+      "passed": 4,
+      "usage": {
+        "llmCalls": 4,
+        "promptTokens": 29916,
+        "completionTokens": 916
+      },
+      "seconds": 10
+    },
+    {
+      "id": "downtown-hotel",
+      "title": "Hotel walkable to downtown",
+      "statuses": [
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is done",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "best match hotel within 1 mi of downtown",
+          "pass": true,
+          "detail": "0.5 mi (Pike Place Inn)"
+        },
+        {
+          "name": "best match fits the budget",
+          "pass": true,
+          "detail": "total 1146, budget 1500"
+        },
+        {
+          "name": "best match hotel rated at least 4",
+          "pass": true,
+          "detail": "4.2 (Pike Place Inn)",
+          "needs": "Issue 056"
+        },
+        {
+          "name": "calls loadSkill with {\"name\":\"hotel-choice\"}",
+          "pass": true,
+          "detail": "{\"name\": \"hotel-choice\"}",
+          "needs": "Issue 056"
+        }
+      ],
+      "passed": 5,
+      "usage": {
+        "llmCalls": 4,
+        "promptTokens": 34439,
+        "completionTokens": 1118
+      },
+      "seconds": 13
+    },
+    {
+      "id": "see-the-sights",
+      "title": "Wants to see the sights: plan activities",
+      "statuses": [
+        "done"
+      ],
+      "checks": [
+        {
+          "name": "status is done",
+          "pass": true,
+          "detail": "status done"
+        },
+        {
+          "name": "best match fits the budget",
+          "pass": true,
+          "detail": "total 1986, budget 2400"
+        },
+        {
+          "name": "calls searchActivities",
+          "pass": true,
+          "detail": "{\"destination\": \"SEA\", \"query\": \"things to do\"}",
+          "needs": "Issue 045"
+        },
+        {
+          "name": "best match has at least 2 activities",
+          "pass": true,
+          "detail": "6 activities",
+          "needs": "Issue 045"
+        },
+        {
+          "name": "best match has a day plan, at most 3 places a day",
+          "pass": true,
+          "detail": "4 days: 1, 2, 2, 1 places",
+          "needs": "Issue 055"
+        }
+      ],
+      "passed": 5,
+      "usage": {
+        "llmCalls": 6,
+        "promptTokens": 60253,
+        "completionTokens": 3342
+      },
+      "seconds": 31
+    }
+  ],
+  "note": "The first after run (Issue 057), before its fix. Two cases failed the same way: presentTrips showed nothing within budget, and the model answered at once, estimating cheaper totals in its own words, instead of loading over-budget-revision and calling budgetGap. Kept so the fix can be compared."
+}

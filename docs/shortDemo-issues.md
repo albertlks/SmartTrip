@@ -51,7 +51,13 @@ them, location against price, and says when a hotel's location couldn't be check
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 739 passing checks. No live SerpApi searches were spent during
+**Before and after (057).** The same 10 evaluation cases on the same model (claude-haiku-4.5), before the reasoning
+work (2026-12-08) and after it (2026-12-10): 39 of 43 checks before; 43 of 43 on the same checks after, and 47 of 48
+with the checks later issues added. The two cases that failed before now pass: "relax to 1 stop" and "see the
+sights". The one check still failing is a revision round on the impossible budget, where nothing cheaper exists.
+`docs/eval-results.md` has the tables.
+
+**By the numbers.** `npm run check` went from 384 to 744 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -67,8 +73,9 @@ hotel-choice skill skipping the two cheapest, low-rated hotels for well-reviewed
 trips from a run that stopped early.
 
 **Not done, or known limits.**
-- The baseline exists, but no "after" run yet, so no before/after table to show (Issue 057).
-- Skills, the over-budget revision loop, structured assumptions (048 to 057) and deployment (058 to 068) are next.
+- Deployment (058 to 068) is next.
+- The agent's prose is not graded and still sometimes makes up prices ("a 1-stop would total around $1,090") or
+  calls the wrong trip "the best match". The pages show only the server's numbers.
 - Weather is still fetched at the airport's coordinates, not the city centre (decided in 039).
 - Seeded runs 1 and 3 have no weather (nothing saved for those places and dates).
 - "Low" and "high" price levels, Google Maps price levels, and places with few reviews are only tested with made-up
@@ -741,3 +748,54 @@ separate label, so the "before" baseline is untouched:
 Files: `skills/hotel-choice/SKILL.md` (new), `skills/over-budget-revision/SKILL.md`, `agent/systemPrompt.ts`,
 `mcp-server/tools/searchHotels.ts`, `scripts/eval-checks.ts`, `data/eval/cases.json`, `scripts/seed-runs.ts`, and
 tests in `mcp-server/test-skills.ts`, `agent/test-agent.ts`, `scripts/test-eval.ts`.
+
+## Issue 057: Run the evaluation after the reasoning work and publish before/after
+
+**What.** The full evaluation (10 cases, claude-haiku-4.5, sample data, no SerpApi searches) was run again under the
+label `after`, and `docs/eval-results.md` now opens with a before/after table:
+
+| | Before (2026-12-08) | After, same checks | After, all checks |
+|---|---|---|---|
+| Cases fully passed | 8 of 10 | 10 of 10 | 9 of 10 |
+| Checks | 39 of 43 | 43 of 43 | 47 of 48 |
+
+- **Fixed since the baseline:** "relax to 1 stop" (it presented the over-budget nonstop and stopped) and "see the
+  sights" (no activities searched). Both pass every check now, including the newer ones: the relaxed preference is
+  recorded, one revision round is saved, and the sights come with a day plan.
+- **Still failing:** "1 to 2 revision rounds recorded" on the impossible budget (New York, $1,200 for two).
+- **Fair comparison.** Issues 053, 055 and 056 added 5 checks that the baseline never had, so the table scores the
+  after run twice: on the baseline's own checks, and on all of them. Each summary can also carry a hand-written
+  `note`, shown under its heading, which says what that run was.
+
+**The first after run failed, so this issue includes a fix.** The first run (kept as `after-first`, 44 of 48)
+failed "relax to 1 stop" and the impossible budget the same way. `presentTrips` showed nothing within the budget,
+and the model answered at once, without loading `over-budget-revision` or calling `budgetGap`. It also made up
+prices in its answer ("a 1-stop would total around $1,090 to $1,150", "cut hotel costs by $300"). The prompt's step
+6 was the only thing pointing at the skill. Now the server says it too:
+- **`nextStep` on `presentTrips`.** When no trip shown is within the budget, the result carries a `nextStep`: load
+  the skill (or follow it, if loaded) and start with `budgetGap`, round N of 2, and never estimate prices. After both
+  rounds it says to answer with the server's totals instead. It has no prices in it, and it is tested in
+  `mcp-server/test-revisions.ts`.
+- **After the fix** (the `after` run, 47 of 48), plus four extra runs of the two over-budget cases (kept out of the
+  table, about 180k prompt tokens): "relax to 1 stop" passed 3 of 3. It loaded the skill, took `budgetGap`'s
+  1-stop option, recorded "nonstop" as relaxed, and ended one round. The impossible budget missed the round check
+  all 3 times. Twice the model followed `nextStep`, but `budgetGap` found nothing cheaper than the trip shown, so
+  there was no revised trip to present and no round to close. Once it ignored `nextStep`.
+
+**Left as found, on purpose.**
+- **The impossible-budget check.** One could argue it's too strict when nothing cheaper exists. But changing a check
+  after seeing the results would make the comparison worthless, so it stays, and this entry explains the failure.
+- **The prose.** The evaluation never grades the agent's prose, and the prose still sometimes makes up a price or
+  calls the wrong trip "the best match". The pages show only server numbers, so the user-visible damage is the
+  answer text. Grading it, or checking dollar amounts in the answer against the server's totals, would be the next
+  step.
+- **`basic` picks a shared-dorm hostel for two travelers** who said nothing about hotels, because hotel-choice loads
+  only on a hotel preference (056).
+
+**Cost.** The after runs use more tokens: 396k prompt tokens against 224k before, because skills add their text
+and over-budget runs take more steps. All of 057's model use (two full runs and four single cases) was about 920k
+prompt and 35k completion tokens. That is roughly $1 at Haiku 4.5 list prices.
+
+Files: `mcp-server/lib/revisions.ts` (`overBudgetNextStep`), `mcp-server/tools/presentTrips.ts`, `scripts/eval.ts`
+(same-checks column, notes), `data/eval/summary-after.json`, `data/eval/summary-after-first.json`,
+`docs/eval-results.md`, and tests in `mcp-server/test-revisions.ts`, `scripts/test-eval.ts`.

@@ -100,3 +100,26 @@ export function closeRound(ctx: RunContext, trips: Trip[]): Revision | null {
   ctx.openRevision = undefined;
   return revision;
 }
+
+/**
+ * What presentTrips tells the agent when no trip it shows is within the budget, so the over-budget path doesn't hang
+ * on the prompt alone: in the "after" evaluation the model twice answered straight away, estimating cheaper totals in
+ * its own words, instead of loading the skill and asking budgetGap. Undefined when a trip fits.
+ */
+export function overBudgetNextStep(ctx: RunContext, trips: Trip[]): string | undefined {
+  if (trips.length === 0 || trips.some((t) => t.withinBudget)) return undefined;
+  const used = ctx.revisionRounds ?? 0;
+  if (used >= MAX_REVISION_ROUNDS) {
+    return (
+      `No trip is within the budget, and this run has used its ${MAX_REVISION_ROUNDS} revision rounds. Answer now: say nothing ` +
+      "fits and by how much, using only totals and gaps from presentTrips and budgetGap; never estimate other prices."
+    );
+  }
+  const skill = ctx.skillsLoaded?.includes("over-budget-revision")
+    ? "Follow the over-budget-revision skill"
+    : "Load the over-budget-revision skill with loadSkill and follow it";
+  return (
+    `No trip is within the budget. Before answering: ${skill}, starting with budgetGap (round ${used + 1} of ` +
+    `${MAX_REVISION_ROUNDS}). Never estimate prices or totals yourself.`
+  );
+}

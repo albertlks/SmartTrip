@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import { jsonResult, PRICE_IN_TEXT, ToolFailure, toolError } from "../lib/results";
-import { closeRound } from "../lib/revisions";
+import { closeRound, overBudgetNextStep } from "../lib/revisions";
 import type { RunContext } from "../lib/runContext";
 import { buildTrips, type Trip } from "../lib/trips";
 import { tripWeather } from "../lib/weather";
@@ -121,7 +121,7 @@ export function registerPresentTrips(server: McpServer, ctx: RunContext) {
         "your order is kept, except that over-budget trips move after those within budget. Never pass prices. " +
         "It also looks up each trip's weather (forecast, or last year's actuals beyond 16 days). It checks the plan against the " +
         "request first: a trip that breaks a recorded preference must name it in relaxedPreference. Returns { trips: [{ tripId, rank, flightId, hotelId, total, withinBudget, weather }] }, " +
-        "plus revision: { round, changes } when it ends a budgetGap revision round; an unknown or mismatched id returns " +
+        "plus revision: { round, changes } when it ends a budgetGap revision round, and nextStep when no trip is within budget (do it before answering); an unknown or mismatched id returns " +
         "an error naming it so you can fix the call. Call it once you have chosen; a later call replaces the trips shown.",
       inputSchema: presentTripsInput,
       annotations: { readOnlyHint: true },
@@ -141,6 +141,7 @@ export function registerPresentTrips(server: McpServer, ctx: RunContext) {
         ctx.trips = trips;
         // Ends an over-budget revision round started by budgetGap, recording what the best match became.
         const revision = closeRound(ctx, trips);
+        const nextStep = overBudgetNextStep(ctx, trips);
         return jsonResult({
           trips: trips.map((t) => ({
             tripId: t.tripId,
@@ -153,6 +154,7 @@ export function registerPresentTrips(server: McpServer, ctx: RunContext) {
             ...(t.relaxedPreference ? { relaxedPreference: t.relaxedPreference.preference } : {}),
           })),
           ...(revision ? { revision: { round: revision.round, changes: revision.changes } } : {}),
+          ...(nextStep ? { nextStep } : {}),
         });
       } catch (err) {
         if (err instanceof ToolFailure) return toolError(err.message);

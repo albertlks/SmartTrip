@@ -5,7 +5,7 @@
 import type { HotelRecord } from "./lib/data";
 import type { FlightRecord } from "./lib/flightProviders";
 import { PRICE_IN_TEXT } from "./lib/results";
-import { closeRound, MAX_REVISION_ROUNDS } from "./lib/revisions";
+import { closeRound, MAX_REVISION_ROUNDS, overBudgetNextStep } from "./lib/revisions";
 import { newRunContext, type RunContext } from "./lib/runContext";
 import { buildTrips, type TripChoice } from "./lib/trips";
 import { registerBudgetGap } from "./tools/budgetGap";
@@ -126,6 +126,27 @@ same("the refusal starts no round and the run keeps its two revisions", [tight.c
   ],
 ]);
 same("round 2 starts from the trip round 1 ended with", tight.ctx.revisions?.[1].before.flightId, "f1");
+
+// ---- presentTrips' nextStep when nothing fits (Issue 057) ----
+const steps = context(1150);
+steps.present({ flightId: "fN", hotelId: "hA" });
+const firstStep = overBudgetNextStep(steps.ctx, steps.ctx.trips!);
+check(
+  "nothing fits and no skill loaded: load over-budget-revision and start with budgetGap, round 1 of 2",
+  /Load the over-budget-revision skill with loadSkill and follow it, starting with budgetGap \(round 1 of 2\)/.test(firstStep ?? "") &&
+    /Never estimate prices or totals yourself/.test(firstStep ?? ""),
+  firstStep,
+);
+steps.ctx.skillsLoaded = ["over-budget-revision"];
+check("with the skill loaded it says to follow it", /^No trip is within the budget\. Before answering: Follow the over-budget-revision skill/.test(overBudgetNextStep(steps.ctx, steps.ctx.trips!) ?? ""));
+steps.present({ flightId: "f1", hotelId: "hB", relaxedPreference: relaxed }, { flightId: "fN", hotelId: "hA" });
+same("no next step once a trip fits", overBudgetNextStep(steps.ctx, steps.ctx.trips!), undefined);
+const usedUp = overBudgetNextStep(tight.ctx, tight.ctx.trips!);
+check(
+  "after both rounds it says to answer now with the server's totals",
+  /used its 2 revision rounds\. Answer now/.test(usedUp ?? "") && !PRICE_IN_TEXT.test(usedUp ?? "") && !PRICE_IN_TEXT.test(firstStep ?? ""),
+  usedUp,
+);
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll revision checks passed");
 process.exit(failures ? 1 : 0);
