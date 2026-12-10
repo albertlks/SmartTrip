@@ -44,6 +44,8 @@ export type RunContext = {
   maxSerpapiCalls: number;
   /** "Today" (YYYY-MM-DD, local) for weather's forecast/last-year split; set by runAgent. Defaults to the real date. */
   today?: string;
+  /** Aborted when the run's deadline passes (Issue 059); live searches stop waiting and new ones aren't started. */
+  signal?: AbortSignal;
 };
 
 const DEFAULT_MAX_SERPAPI_CALLS = 12;

@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createServer } from "../mcp-server/createServer";
 import { loadAirports } from "../mcp-server/lib/data";
+import { maxCompletionTokens, maxRunTokens, runDeadlineMs } from "../mcp-server/lib/limits";
 import { newRunContext, type StoredResult } from "../mcp-server/lib/runContext";
 import type { Revision } from "../mcp-server/lib/revisions";
 import type { Trip } from "../mcp-server/lib/trips";
@@ -54,9 +55,11 @@ export type AgentEvent =
   | { type: "tool_result"; entry: TraceEntry };
 
 export type AgentStatus = "done" | "needs_input" | "stopped_early";
+/** Why a run stopped early: the step cap, the run's deadline, or its token budget (Issue 059). */
+export type StopReason = "steps" | "deadline" | "tokens";
 
 export type AgentResult = {
-  /** done: final answer; needs_input: answer is the one question for the user; stopped_early: step cap hit. */
+  /** done: final answer; needs_input: answer is the one question for the user; stopped_early: a limit was hit. */
   status: AgentStatus;
   /** What the agent understood, from its last recordRequest call in this run. */
   request: TripRequest | null;
@@ -67,6 +70,8 @@ export type AgentResult = {
   /** Over-budget revision rounds this run finished (budgetGap then presentTrips), in order; at most 2. */
   revisions: Revision[];
   trace: TraceEntry[];
+  /** Which limit stopped the run, when status is stopped_early. */
+  stopReason?: StopReason;
   /** LLM calls and tokens this run used (tokens are 0 when the provider doesn't report them). */
   usage: { llmCalls: number; promptTokens: number; completionTokens: number };
   /** The conversation without the system prompt, to pass back in with the user's next message. */
@@ -110,8 +115,15 @@ export async function runAgent(
   const ctx = newRunContext();
   for (const r of deps.priorResults ?? []) ctx.results.set(r.id, r);
   ctx.today = today;
-  const result = (status: AgentStatus, answer: string | null): AgentResult => ({
+  // The run's deadline: aborts a model call or live search in progress, and the loop stops at its next step.
+  const deadline = new AbortController();
+  const deadlineMs = runDeadlineMs();
+  const timer = setTimeout(() => deadline.abort(new Error(`The run's ${deadlineMs / 1000}-second deadline passed.`)), deadlineMs);
+  ctx.signal = deadline.signal;
+  const tokenBudget = maxRunTokens();
+  const result = (status: AgentStatus, answer: string | null, stopReason?: StopReason): AgentResult => ({
     status,
+    ...(stopReason ? { stopReason } : {}),
     request,
     trips: ctx.trips ?? null,
     answer,
@@ -180,9 +192,22 @@ export async function runAgent(
     ];
 
     const limit = maxSteps();
+    const maxTokens = maxCompletionTokens();
     for (let step = 1; step <= limit; step++) {
+      // Checked before each model call, so a run can go over its token budget by at most one call.
+      if (deadline.signal.aborted) return result("stopped_early", null, "deadline");
+      if (usage.promptTokens + usage.completionTokens >= tokenBudget) return result("stopped_early", null, "tokens");
       onEvent?.({ type: "llm_request", step, model: provider.model, provider: provider.name });
-      const response = await llm.chat.completions.create({ model: provider.model, messages: conversation, tools: llmTools });
+      let response: OpenAI.Chat.ChatCompletion;
+      try {
+        response = await llm.chat.completions.create(
+          { model: provider.model, messages: conversation, tools: llmTools, max_tokens: maxTokens },
+          { signal: deadline.signal },
+        );
+      } catch (err) {
+        if (deadline.signal.aborted) return result("stopped_early", null, "deadline");
+        throw err;
+      }
       const promptTokens = response.usage?.prompt_tokens ?? 0;
       const completionTokens = response.usage?.completion_tokens ?? 0;
       usage.llmCalls++;
@@ -231,8 +256,9 @@ export async function runAgent(
         return result("needs_input", question);
       }
     }
-    return result("stopped_early", null);
+    return result("stopped_early", null, "steps");
   } finally {
+    clearTimeout(timer);
     await mcp.close();
     await server.close();
   }

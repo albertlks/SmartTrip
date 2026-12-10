@@ -109,6 +109,30 @@ async function main() {
   await deleteRun(copyId);
   check("deleteRun removes a saved run", (await getRun(copyId)) === null);
 
+  // ---- a conversation can be refined only so far (Issue 059, review finding #9) ----
+  const userMsg = (content: string) => ({ role: "user" as const, content });
+  const withTurns = (n: number, filler = "") => ({
+    ...saved!,
+    runId: copyId,
+    messages: [
+      ...Array.from({ length: n }, (_, i) => [userMsg(`request ${i}${filler}`), { role: "assistant" as const, content: "ok" }]).flat(),
+      userMsg("(SmartTrip) Before answering, call presentTrips."),
+    ],
+  });
+  const refineFrom = async (parent: ReturnType<typeof withTurns>) => {
+    await saveRun(parent);
+    return prepareRun({ message: "cheaper", parentRunId: copyId }).then(
+      () => "",
+      (err: Error) => err.message,
+    );
+  };
+  check("a conversation with 7 user messages can be refined once more (reminders don't count)", (await refineFrom(withTurns(7))) === "");
+  const eighth = await refineFrom(withTurns(8));
+  check("an 8th refine is refused with a readable message", /refined 7 times, the most one search can take\. Start a new search/.test(eighth), eighth);
+  const long = await refineFrom(withTurns(2, "x".repeat(85_000)));
+  check("a conversation over 80,000 characters is refused", /too long to continue/.test(long), long);
+  await deleteRun(copyId);
+
   const view = publicRun({ ...saved!, trips: saved!.trips!.map((t) => ({ ...t, flight: { ...t.flight, departureToken: "secret" } })) });
   check("the browser's view has no conversation or flight tokens", !("messages" in view) && !JSON.stringify(view).includes("secret"));
 

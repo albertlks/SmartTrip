@@ -475,6 +475,68 @@ async function main() {
   );
   check("the hotel-choice run presents its trip", hotelPick.trips?.[0]?.hotel.id === "h002", JSON.stringify(hotelPick.trips?.[0]?.hotel));
 
+  // ---- limits on one run (Issue 059) ----
+  /** A model that keeps searching, reports usage, and records what it was sent. */
+  const sent: { max_tokens?: number; signal?: AbortSignal }[] = [];
+  const looping = (promptTokens: number, wait?: (signal: AbortSignal) => Promise<void>) => {
+    let n = 0;
+    const create = async (body: { max_tokens?: number }, opts?: { signal?: AbortSignal }) => {
+      sent.push({ max_tokens: body.max_tokens, signal: opts?.signal });
+      if (wait && opts?.signal) await wait(opts.signal);
+      n++;
+      const calls = n === 1 ? [{ name: "recordRequest", args: futureRequest }] : [{ name: "lookupAirport", args: { query: `Seattle ${n}` } }];
+      return {
+        usage: { prompt_tokens: promptTokens, completion_tokens: 100 },
+        choices: [{ message: { role: "assistant", content: null, tool_calls: calls.map((c, i) => ({ id: `c${n}_${i}`, type: "function", function: { name: c.name, arguments: JSON.stringify(c.args) } })) } }],
+      };
+    };
+    return { chat: { completions: { create } } } as unknown as Pick<OpenAI, "chat">;
+  };
+  const limitEnv = ["AGENT_MAX_RUN_TOKENS", "AGENT_DEADLINE_SECONDS", "AGENT_MAX_COMPLETION_TOKENS"].map((k) => [k, process.env[k]] as const);
+
+  process.env.AGENT_MAX_RUN_TOKENS = "250";
+  const spent = await runAgent(user, undefined, { llm: looping(100) });
+  check(
+    "a run stops at its token budget, after at most one call past it",
+    spent.status === "stopped_early" && spent.stopReason === "tokens" && spent.usage.llmCalls === 2 && spent.usage.promptTokens + spent.usage.completionTokens === 400,
+    JSON.stringify({ status: spent.status, reason: spent.stopReason, usage: spent.usage }),
+  );
+  check("each model call is capped at 4000 completion tokens by default, and gets the run's abort signal", sent.every((s) => s.max_tokens === 4000 && s.signal instanceof AbortSignal), JSON.stringify(sent.map((s) => s.max_tokens)));
+  delete process.env.AGENT_MAX_RUN_TOKENS;
+
+  process.env.AGENT_MAX_COMPLETION_TOKENS = "1500";
+  sent.length = 0;
+  process.env.AGENT_DEADLINE_SECONDS = "1";
+  const started = Date.now();
+  // The second model call hangs until the deadline aborts it, as a slow gateway would.
+  let calls = 0;
+  const hung = await runAgent(user, undefined, {
+    llm: looping(10, (signal) => {
+      calls++;
+      if (calls === 1) return Promise.resolve();
+      return new Promise<void>((_, reject) => signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+    }),
+  });
+  const took = Date.now() - started;
+  check(
+    "a model call still running at the deadline is aborted and the run stops early",
+    hung.status === "stopped_early" && hung.stopReason === "deadline" && took >= 1000 && took < 3000 && hung.trace[0]?.name === "recordRequest",
+    JSON.stringify({ status: hung.status, reason: hung.stopReason, took }),
+  );
+  check("AGENT_MAX_COMPLETION_TOKENS sets the per-call cap", sent.every((s) => s.max_tokens === 1500), JSON.stringify(sent.map((s) => s.max_tokens)));
+  process.env.AGENT_DEADLINE_SECONDS = "0";
+  const badLimit = await runAgent(user, undefined, { llm: looping(10) }).then(
+    () => "",
+    (err: Error) => err.message,
+  );
+  check("a limit set to 0 or a non-number is a configuration error", /AGENT_DEADLINE_SECONDS must be a whole number above 0, not "0"/.test(badLimit), badLimit);
+  for (const [k, v] of limitEnv) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  const looped = await runAgent(user, undefined, { llm: looping(10) });
+  check("the step cap still stops a looping run, now saying so", looped.status === "stopped_early" && looped.stopReason === "steps", JSON.stringify(looped.stopReason));
+
   const none = await presentWith({ relaxedPreference: relaxed });
   check("assumptions are optional: none saves an empty list", JSON.stringify(none.trips?.[0]?.assumptions) === "[]", JSON.stringify(none.trips?.[0]));
 

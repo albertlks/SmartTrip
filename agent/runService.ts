@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type OpenAI from "openai";
+import { maxConversationChars, maxConversationTurns } from "../mcp-server/lib/limits";
 import { describeLlmError, llmProvider } from "./llm";
 import { runAgent, type AgentDeps, type AgentEvent } from "./runAgent";
 import { getRun, saveRun, type SavedRun } from "./runStore";
@@ -32,7 +33,26 @@ export async function prepareRun(body: unknown): Promise<PreparedRun> {
   if (parentRunId === undefined || parentRunId === null) return { message: message.trim(), parent: null };
   const parent = typeof parentRunId === "string" ? await getRun(parentRunId) : null;
   if (!parent) throw new RunInputError("The earlier search could not be found. Start a new search.");
+  checkConversationLength(parent);
   return { message: message.trim(), parent };
+}
+
+/** The user's own messages in a conversation, without SmartTrip's reminders to the model. */
+const userTurns = (messages: SavedRun["messages"]) =>
+  messages.filter((m) => m.role === "user" && !(typeof m.content === "string" && m.content.startsWith("(SmartTrip)"))).length;
+
+/**
+ * Every refine re-sends the whole conversation with each model call, so a long one gets slower and costlier each time
+ * (review finding #9). Past the limits, the user starts a new search instead.
+ */
+function checkConversationLength(parent: SavedRun): void {
+  const turns = maxConversationTurns();
+  if (userTurns(parent.messages) + 1 > turns) {
+    throw new RunInputError(`This search has been refined ${turns - 1} times, the most one search can take. Start a new search to keep going.`);
+  }
+  if (JSON.stringify(parent.messages).length > maxConversationChars()) {
+    throw new RunInputError("This search's conversation is too long to continue. Start a new search to keep going.");
+  }
 }
 
 const GENERIC_ERROR = "Something went wrong while planning your trip. Please try again.";
@@ -74,6 +94,7 @@ export function runStream({ message, parent }: PreparedRun, deps: AgentDeps = {}
         await saveRun({
           ...base,
           status: result.status,
+          ...(result.stopReason ? { stopReason: result.stopReason } : {}),
           request: result.request,
           trips: result.trips,
           answer: result.answer,

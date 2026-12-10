@@ -9,12 +9,19 @@ const newSearch = (
   </Link>
 );
 
+/** Why a run stopped before choosing trips, by the limit it hit (runs saved before Issue 059 hit the step cap). */
+const STOPPED: Record<NonNullable<PublicRun["stopReason"]>, string> = {
+  steps: "It ran out of steps before choosing trips. Try a simpler request, for example one destination.",
+  deadline: "It ran out of time before choosing trips. Try again, or try a simpler request, for example one destination.",
+  tokens: "It reached its usage limit before choosing trips. Try a simpler request, for example one destination.",
+};
+
 /** What the results page shows for a run without trips: an empty result or an error. Questions are answered in RefineControls. */
 export function RunStatusView({ run }: { run: PublicRun }) {
   if (run.status === "stopped_early") {
     return (
       <ErrorState title="The search stopped before it finished" action={newSearch}>
-        It ran out of steps before choosing trips. Try a simpler request, for example one destination.
+        {STOPPED[run.stopReason ?? "steps"]}
       </ErrorState>
     );
   }

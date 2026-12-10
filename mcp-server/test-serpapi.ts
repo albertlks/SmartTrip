@@ -170,6 +170,52 @@ const noKey = await errorOf(() => serpapiSearch("google_flights", params("no key
 check("no key: clear error and no request", /SERPAPI_API_KEY is not set/.test(noKey) && fetchCalls === before, noKey);
 process.env.SERPAPI_API_KEY = KEY;
 
+// ---- the monthly limit (Issue 059) ----
+await freshCache();
+reply = () => Response.json({ ok: true });
+process.env.SERPAPI_MONTHLY_LIMIT = "2";
+ctx = newRunContext();
+await serpapiSearch("google_flights", params("month 1"), ctx);
+await serpapiSearch("google_flights", params("month 2"), ctx);
+before = fetchCalls;
+const overMonth = await errorOf(() => serpapiSearch("google_flights", params("month 3"), ctx));
+check(
+  "past the monthly limit a search is refused before any request, and doesn't count against the run",
+  /This month's limit of 2 live searches is reached/.test(overMonth) && fetchCalls === before && ctx.serpapiCalls === 2,
+  `${overMonth} | fetches ${fetchCalls - before}, run ${ctx.serpapiCalls}`,
+);
+check("cached searches still work past the monthly limit", (await serpapiSearch("google_flights", params("month 1"), ctx)).cache === "hit");
+await freshCache();
+process.env.SERPAPI_MONTHLY_LIMIT = "3";
+before = fetchCalls;
+const racing = await Promise.allSettled(["r1", "r2", "r3", "r4", "r5"].map((q) => serpapiSearch("google_flights", params(q), newRunContext())));
+check(
+  "5 different searches at once with a limit of 3: exactly 3 requests, 2 refused",
+  fetchCalls === before + 3 && racing.filter((r) => r.status === "rejected").length === 2,
+  `fetches ${fetchCalls - before}`,
+);
+process.env.SERPAPI_MONTHLY_LIMIT = "lots";
+check("a monthly limit that isn't a number is a clear error", /SERPAPI_MONTHLY_LIMIT must be a whole number above 0, not "lots"/.test(await errorOf(() => serpapiSearch("google_flights", params("x"), newRunContext()))));
+delete process.env.SERPAPI_MONTHLY_LIMIT;
+
+// ---- the run's deadline (Issue 059) ----
+await freshCache();
+const late = new AbortController();
+late.abort();
+before = fetchCalls;
+const lateError = await errorOf(() => serpapiSearch("google_flights", params("too late"), { ...newRunContext(), signal: late.signal }));
+check("after the run's deadline no new search is made", /ran out of time/.test(lateError) && fetchCalls === before, lateError);
+const slow = new AbortController();
+// A SerpApi that never answers, but stops when its request is aborted (the real fetch does).
+const stub = globalThis.fetch;
+globalThis.fetch = ((_url: string, init?: RequestInit) =>
+  new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))))) as typeof fetch;
+setTimeout(() => slow.abort(), 20);
+const cutOff = await errorOf(() => serpapiSearch("google_flights", params("slow"), { ...newRunContext(), signal: slow.signal }));
+globalThis.fetch = stub;
+check("a search in flight when the deadline passes stops waiting, with a readable error", /ran out of time while waiting for SerpApi/.test(cutOff), cutOff);
+reply = () => Response.json({ ok: true });
+
 // ---- searchFlights in serpapi mode goes through the helper ----
 await freshCache();
 process.env.FLIGHT_PROVIDER = "serpapi";

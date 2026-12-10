@@ -5,7 +5,7 @@ import type { StoredResult } from "../mcp-server/lib/runContext";
 import type { Trip } from "../mcp-server/lib/trips";
 import { storageFor } from "../mcp-server/lib/storage";
 import type { TripRequest } from "./recordRequest";
-import type { AgentResult, AgentStatus, TraceEntry } from "./runAgent";
+import type { AgentResult, AgentStatus, StopReason, TraceEntry } from "./runAgent";
 
 /** Everything the results and detail pages need about one run, plus the conversation for a follow-up. */
 export type SavedRun = {
@@ -14,6 +14,8 @@ export type SavedRun = {
   parentRunId?: string;
   createdAt: string;
   status: AgentStatus | "error";
+  /** Which limit stopped the run, when status is stopped_early (Issue 059). Absent in older runs: the step cap. */
+  stopReason?: StopReason;
   /** The user's message for this run. */
   message: string;
   request: TripRequest | null;

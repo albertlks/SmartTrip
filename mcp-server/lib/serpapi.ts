@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { serpapiMonthlyLimit } from "./limits";
 import { demoOffline } from "./providers";
 import { ToolFailure } from "./results";
 import type { RunContext } from "./runContext";
@@ -73,8 +74,10 @@ export async function monthlyUsage(): Promise<Usage> {
 }
 
 /**
- * Adds one live call to this month's counter (a new key each month, so it starts over by itself). Returns null when
- * the count could not be saved: the counter is informational, so a failed write is logged and the search goes ahead.
+ * Reserves one live call on this month's counter (a new key each month, so it starts over by itself) before the
+ * search is made, so parallel searches can't overshoot the limit. Returns the count with this call, or null when the
+ * counter could not be saved: then the failure is logged and the search goes ahead (an unreachable counter must not
+ * stop live search; the SerpApi plan's own quota is the backstop).
  */
 async function countCall(): Promise<Usage | null> {
   const month = thisMonth();
@@ -129,6 +132,9 @@ async function fetchLive<T>(engine: string, params: Record<string, string>, key:
       "A provider is set to serpapi but SERPAPI_API_KEY is not set. Add it to .env.local, or use the fixture provider.",
     );
   }
+  if (ctx.signal?.aborted) {
+    throw new SerpApiError("This search ran out of time, so no new searches are made. Present what you have.");
+  }
   if (ctx.serpapiCalls >= ctx.maxSerpapiCalls) {
     throw new SerpApiError(
       `SerpApi call limit for this run reached (${ctx.maxSerpapiCalls}). ` +
@@ -137,8 +143,18 @@ async function fetchLive<T>(engine: string, params: Record<string, string>, key:
   }
   // Counted before the request so parallel calls can't overshoot the cap.
   ctx.serpapiCalls++;
+  const limit = serpapiMonthlyLimit();
   const usage = await countCall();
-  log(`${engine} miss, calling SerpApi (run ${ctx.serpapiCalls}/${ctx.maxSerpapiCalls}, this month ${usage?.calls ?? "?"})`);
+  // A reserved call over the limit is refused before any request: the counter may pass the limit, the plan never does.
+  if (usage && usage.calls > limit) {
+    ctx.serpapiCalls--;
+    log(`${engine} refused: monthly limit of ${limit} live searches reached`);
+    throw new SerpApiError(
+      `This month's limit of ${limit} live searches is reached, so no new search was made. ` +
+        "Searches already made in the last day still work; reuse one, or present what you have.",
+    );
+  }
+  log(`${engine} miss, calling SerpApi (run ${ctx.serpapiCalls}/${ctx.maxSerpapiCalls}, this month ${usage?.calls ?? "?"}/${limit})`);
 
   const url = new URL("https://serpapi.com/search");
   url.search = new URLSearchParams({ engine, ...params, api_key: apiKey }).toString();
@@ -147,8 +163,10 @@ async function fetchLive<T>(engine: string, params: Record<string, string>, key:
   // No retries and no fallback to mock data: every live call spends quota.
   let res: Response;
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+    const timeout = AbortSignal.timeout(30_000);
+    res = await fetch(url, { signal: ctx.signal ? AbortSignal.any([timeout, ctx.signal]) : timeout });
   } catch (err) {
+    if (ctx.signal?.aborted) throw new SerpApiError("This search ran out of time while waiting for SerpApi. Present what you have.");
     throw new SerpApiError(
       `Could not reach SerpApi (${scrub(err instanceof Error ? err.message : String(err))}). ` +
         "Check the network, or use the fixture provider.",

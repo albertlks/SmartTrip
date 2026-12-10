@@ -57,7 +57,7 @@ with the checks later issues added. The two cases that failed before now pass: "
 sights". The one check still failing is a revision round on the impossible budget, where nothing cheaper exists.
 `docs/eval-results.md` has the tables.
 
-**By the numbers.** `npm run check` went from 384 to 794 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 809 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -842,3 +842,53 @@ to one new store.
 Files: `mcp-server/lib/storage.ts` (new), `mcp-server/lib/serpapi.ts`, `agent/runStore.ts`, `scripts/seed-runs.ts`,
 `package.json`, and tests in `mcp-server/test-storage.ts` (new: the same contract against both stores),
 `mcp-server/test-serpapi.ts`, `agent/test-runs.ts`, `agent/test-returns.ts`, `scripts/test-eval.ts`.
+
+## Issue 059: Enforce the monthly SerpApi limit, a run deadline and token limits
+
+**What.** These are the limits on what one search can spend. They live in one file, `mcp-server/lib/limits.ts`;
+each has an environment variable and a default:
+
+| Variable | Default | Limits |
+|---|---|---|
+| `SERPAPI_MONTHLY_LIMIT` | 250 | Live SerpApi searches per calendar month (the free plan's quota) |
+| `AGENT_DEADLINE_SECONDS` | 120 | Wall-clock time for one run |
+| `AGENT_MAX_COMPLETION_TOKENS` | 4000 | Tokens the model may write in one call (`max_tokens`) |
+| `AGENT_MAX_RUN_TOKENS` | 250000 | Prompt plus completion tokens for one run |
+| `AGENT_MAX_CONVERSATION_TURNS` | 8 | User messages in one conversation (7 refines) |
+| `AGENT_MAX_CONVERSATION_CHARS` | 80000 | Size of the conversation a refine continues |
+
+The defaults come from the "after" evaluation. The longest run there took 31 seconds and 90k prompt tokens, wrote
+at most about 1k tokens in one call, and kept at most 18k characters of conversation. A value that isn't a whole
+number above 0 is a configuration error, not a silent fallback.
+- **Monthly SerpApi limit (review finding #5).** Each live search first reserves a slot on the month's counter
+  (Issue 058), and a slot over the limit is refused before any request is made. So five parallel searches with 3
+  slots left make exactly 3 requests. Cached searches still work past the limit. If the counter itself can't be
+  saved, the search still goes ahead and the failure is logged, as before. The SerpApi plan's own quota is the
+  backstop.
+- **Run deadline.** One `AbortController` per run. When the deadline passes, a model call in progress is aborted, a
+  live search in progress stops waiting, no new search starts, and the run ends as "stopped early". Trips it had
+  already chosen are shown, marked unconfirmed.
+- **Token limits.** Every model call sends `max_tokens`. Before each call, the run checks its token budget, so it can
+  go over by at most one call.
+- **Conversation length (review finding #9).** Every refine re-sends the whole conversation, so a refine past 7, or
+  past 80,000 characters, is refused before any model call with "Start a new search to keep going". SmartTrip's own
+  reminders to the model don't count as turns.
+- **Why a run stopped.** Runs now save a `stopReason` (`steps`, `deadline` or `tokens`), and a run that stopped
+  without trips says which limit it hit ("It ran out of time before choosing trips"). Older runs read as `steps`.
+
+**Real-model check (about $0.03).** One evaluation case (`airport-alias`, 3/3) confirms the course gateway accepts
+`max_tokens` with claude-haiku-4.5. Without it, every live run would fail. It ran under a separate label.
+
+**Tricky.**
+- **The counter can pass the limit; the plan can't.** A refused search has already reserved its slot, so after the
+  limit the counter counts attempts, not searches made. That is the price of refusing before the request rather
+  than after.
+- **The deadline doesn't interrupt a tool mid-way.** Local tools are fast, and live searches listen to the deadline.
+  The agent loop checks it before each model call. The platform's own time limit (`maxDuration`, Issue 062) must be
+  set above `AGENT_DEADLINE_SECONDS`, so the run can still save itself.
+- **The per-run SerpApi cap (12) is unchanged.** It already existed, and a search the monthly limit refuses doesn't
+  count against it.
+
+Files: `mcp-server/lib/limits.ts` (new), `mcp-server/lib/serpapi.ts`, `mcp-server/lib/runContext.ts`,
+`agent/runAgent.ts`, `agent/runService.ts`, `agent/runStore.ts`, `components/results/RunStatusView.tsx`, and tests
+in `mcp-server/test-serpapi.ts`, `agent/test-agent.ts`, `agent/test-runs.ts`.
