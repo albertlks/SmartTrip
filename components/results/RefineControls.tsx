@@ -9,6 +9,7 @@ import { Chip } from "@/components/ui/Chip";
 import { cx } from "@/components/ui/cx";
 import { Input } from "@/components/ui/Input";
 import { ErrorState } from "@/components/ui/States";
+import { AccessCodeForm } from "@/components/access/AccessCodeForm";
 import { editMessage, editStart, toChips, type ChipField, type RequestEdit } from "@/lib/requestChips";
 import { ChipEditor } from "./ChipEditor";
 
@@ -136,7 +137,10 @@ export function RefineControls({
         </form>
 
         {runner.phase.kind === "running" && <RunProgress events={runner.phase.events} startedAt={runner.phase.startedAt} />}
-        {runner.phase.kind === "error" && (
+        {runner.phase.kind === "error" && runner.phase.access && (
+          <AccessCodeForm onUnlocked={() => lastMessage && void send(lastMessage)} />
+        )}
+        {runner.phase.kind === "error" && !runner.phase.access && (
           <ErrorState
             title="That didn't work"
             action={

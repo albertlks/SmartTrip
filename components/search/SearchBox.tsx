@@ -1,6 +1,9 @@
 "use client";
 
 import type { FormEvent, KeyboardEvent } from "react";
+import { AccessCodeForm } from "@/components/access/AccessCodeForm";
+import { useAccess } from "@/components/access/AccessProvider";
+import type { AccessState } from "@/lib/access";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
 import { ErrorState } from "@/components/ui/States";
@@ -21,10 +24,19 @@ async function rememberOrigin(runId: string) {
   }
 }
 
-export function SearchBox() {
+/**
+ * initialAccess is what the server read from the cookie when it rendered the page, so a locked site shows the code
+ * form straight away; once the browser has asked /api/access (or unlocked, or locked), its answer wins.
+ */
+export function SearchBox({ initialAccess }: { initialAccess: AccessState["state"] }) {
   const { text, setText, textareaRef } = useSearch();
   const runner = useRunner({ beforeNavigate: rememberOrigin });
   const { phase, running, question } = runner;
+  const { status: clientStatus } = useAccess();
+  const status = clientStatus === "loading" ? initialAccess : clientStatus;
+  // A refused search shows the code form in place of its error; otherwise a locked site shows it above the box.
+  const refused = phase.kind === "error" && phase.access !== undefined;
+  const locked = status === "locked" || status === "off";
 
   async function submit() {
     const message = text.trim();
@@ -61,6 +73,7 @@ export function SearchBox() {
 
   return (
     <div className="space-y-4">
+      {locked && !refused && <AccessCodeForm status={status} />}
       {question && (
         <div className="rounded-lg border border-accent/40 bg-accent-soft px-5 py-4" role="status">
           <p className="text-xs font-medium uppercase tracking-wide text-accent-strong">One more detail</p>
@@ -94,7 +107,7 @@ export function SearchBox() {
                 Start over
               </Button>
             )}
-            <Button type="submit" disabled={running}>
+            <Button type="submit" disabled={running || locked}>
               {running ? "Searching…" : question ? "Reply" : "Search trips"}
             </Button>
           </div>
@@ -102,7 +115,8 @@ export function SearchBox() {
       </form>
 
       {phase.kind === "running" && <RunProgress events={phase.events} startedAt={phase.startedAt} />}
-      {phase.kind === "error" && (
+      {refused && <AccessCodeForm onUnlocked={() => void submit()} />}
+      {phase.kind === "error" && !refused && (
         <ErrorState title="That didn't work" action={<Button variant="secondary" onClick={() => void submit()}>Try again</Button>}>
           {phase.message}
         </ErrorState>

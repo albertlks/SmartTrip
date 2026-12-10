@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AccessProvider } from "@/components/access/AccessProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { THEME_SCRIPT } from "@/components/ThemeToggle";
@@ -31,10 +32,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
           Skip to content
         </a>
-        <SiteHeader />
-        <div id="main" className="flex flex-1 flex-col">
-          {children}
-        </div>
+        <AccessProvider>
+          <SiteHeader />
+          <div id="main" className="flex flex-1 flex-col">
+            {children}
+          </div>
+        </AccessProvider>
         <SiteFooter />
       </body>
     </html>

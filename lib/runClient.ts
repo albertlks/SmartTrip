@@ -5,6 +5,16 @@ export type { RunEvent };
 /** A failure with a message that is safe to show as is. */
 export class RunClientError extends Error {}
 
+/** The server wants the access code first (Issue 060): "required" shows the code form; "off" means no code helps. */
+export class AccessRequiredError extends RunClientError {
+  constructor(
+    message: string,
+    readonly access: "required" | "off",
+  ) {
+    super(message);
+  }
+}
+
 const TERMINAL = new Set(["done", "needs_input", "stopped_early", "error"]);
 
 /**
@@ -28,7 +38,10 @@ export async function startRun(
     throw new RunClientError("Couldn't reach SmartTrip. Check your connection and try again.");
   }
   if (!res.ok || !res.body) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    const body = (await res.json().catch(() => ({}))) as { error?: string; access?: string };
+    if (res.status === 401 && (body.access === "required" || body.access === "off")) {
+      throw new AccessRequiredError(body.error ?? "Live search needs an access code.", body.access);
+    }
     throw new RunClientError(body.error ?? "SmartTrip couldn't start the search. Please try again.");
   }
 

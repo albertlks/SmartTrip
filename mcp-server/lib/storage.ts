@@ -24,7 +24,7 @@ export type Storage = {
 };
 
 /** The separate areas of storage: each is a folder locally, and will be a key prefix in Redis. */
-export type StorageArea = "cache" | "runs";
+export type StorageArea = "cache" | "runs" | "counters";
 
 const KEY = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
 
@@ -145,10 +145,12 @@ export function memoryStorage(now: () => number = Date.now): Storage {
   };
 }
 
-/** Local folders, each overridable for tests: SMARTTRIP_CACHE_DIR and SMARTTRIP_RUNS_DIR. */
+/** Local folders, each overridable for tests: SMARTTRIP_CACHE_DIR, SMARTTRIP_RUNS_DIR and SMARTTRIP_COUNTERS_DIR. */
 const FOLDERS: Record<StorageArea, () => string> = {
   cache: () => process.env.SMARTTRIP_CACHE_DIR ?? path.join(DATA_DIR, "cache"),
   runs: () => process.env.SMARTTRIP_RUNS_DIR ?? path.join(projectRoot(), "data/runs"),
+  // Short-lived counters for limits: wrong access-code guesses (Issue 060), and the caps of Issue 061.
+  counters: () => process.env.SMARTTRIP_COUNTERS_DIR ?? path.join(projectRoot(), "data/counters"),
 };
 
 const memoryAreas = new Map<StorageArea, Storage>();

@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { RunClientError, startRun, type RunEvent } from "@/lib/runClient";
+import { AccessRequiredError, RunClientError, startRun, type RunEvent } from "@/lib/runClient";
+import { useAccess } from "@/components/access/AccessProvider";
 
 export type RunnerPhase =
   | { kind: "idle" }
   | { kind: "running"; events: RunEvent[]; startedAt: number }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; access?: "required" | "off" };
 
 /** The agent's one question, and the run to continue when the user answers it. */
 export type Question = { text: string; runId: string };
@@ -18,6 +19,7 @@ export type Question = { text: string; runId: string };
  */
 export function useRunner({ beforeNavigate }: { beforeNavigate?: (runId: string) => Promise<void> } = {}) {
   const router = useRouter();
+  const access = useAccess();
   const [phase, setPhase] = useState<RunnerPhase>({ kind: "idle" });
   const [question, setQuestion] = useState<Question | null>(null);
   // Set when a finished search opened its results page.
@@ -55,6 +57,12 @@ export function useRunner({ beforeNavigate }: { beforeNavigate?: (runId: string)
       }
       return final.type;
     } catch (err) {
+      if (err instanceof AccessRequiredError) {
+        // The session expired or was never there: the page swaps the error for the code form.
+        access.refresh();
+        setPhase({ kind: "error", message: err.message, access: err.access });
+        return null;
+      }
       const message = err instanceof RunClientError ? err.message : "Something went wrong. Please try again.";
       setPhase({ kind: "error", message });
       return null;

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { AccessChip } from "./access/AccessChip";
 import { DemoModeChip } from "./DemoModeChip";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -15,6 +16,7 @@ export function SiteHeader() {
           <Suspense fallback={null}>
             <DemoModeChip />
           </Suspense>
+          <AccessChip />
           <ThemeToggle />
         </div>
       </div>

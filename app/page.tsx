@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { loadIdeas } from "@/agent/ideas";
@@ -5,6 +6,7 @@ import { IdeaCards } from "@/components/search/IdeaCards";
 import { SearchBox } from "@/components/search/SearchBox";
 import { SearchProvider } from "@/components/search/SearchProvider";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { ACCESS_COOKIE, accessOfSession } from "@/lib/access";
 import { pickIdeas } from "@/lib/ideas";
 
 /** The ideas depend on today's month, so they render at request time, not when the app is built. */
@@ -13,6 +15,14 @@ async function IdeasForThisMonth() {
   const now = new Date();
   const monthName = now.toLocaleDateString("en-US", { month: "long" });
   return <IdeaCards ideas={pickIdeas(loadIdeas(), now.getMonth() + 1)} monthName={monthName} />;
+}
+
+/** The search box, rendered with whether this browser may run live searches (read from its cookie per request). */
+async function SearchForThisVisitor() {
+  // Request time, not build time: the session's expiry is checked against the current time.
+  await connection();
+  const access = accessOfSession((await cookies()).get(ACCESS_COOKIE)?.value);
+  return <SearchBox initialAccess={access.state} />;
 }
 
 function IdeasSkeleton() {
@@ -38,7 +48,10 @@ export default function Home() {
       </p>
       <SearchProvider>
         <div className="mt-8">
-          <SearchBox />
+          {/* The same height as the empty search box, so nothing moves when it arrives. */}
+          <Suspense fallback={<Skeleton className="h-[8.75rem]" />}>
+            <SearchForThisVisitor />
+          </Suspense>
         </div>
         <div className="mt-12">
           <Suspense fallback={<IdeasSkeleton />}>

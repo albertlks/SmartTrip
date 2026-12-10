@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ReturnFlightsResponse } from "@/agent/runReturns";
+import { AccessCodeForm } from "@/components/access/AccessCodeForm";
 import { SourceBadge } from "@/components/SourceBadge";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -13,12 +14,15 @@ import { flightSummary } from "@/lib/tripRow";
 const SHOWN = 3;
 
 /** at: when the result arrived on screen, for the badge's age (the server's render time for a saved result). */
-type State = { kind: "idle" } | { kind: "loading" } | { kind: "done"; result: ReturnFlightsResponse; at: number };
+type State = { kind: "idle" } | { kind: "loading" } | { kind: "locked" } | { kind: "done"; result: ReturnFlightsResponse; at: number };
 
-async function fetchReturns(runId: string, tripId: string): Promise<ReturnFlightsResponse> {
+/** The options, an { error }, or "locked" when a live lookup needs the access code first (Issue 060). */
+async function fetchReturns(runId: string, tripId: string): Promise<ReturnFlightsResponse | "locked"> {
   try {
     const res = await fetch(`/api/run/${runId}/trips/${tripId}/return`, { method: "POST" });
-    return (await res.json()) as ReturnFlightsResponse;
+    const body = (await res.json()) as ReturnFlightsResponse & { access?: string };
+    if (res.status === 401 && body.access === "required") return "locked";
+    return body;
   } catch {
     return { error: "Return flight details unavailable: couldn't reach SmartTrip. Check your connection." };
   }
@@ -49,15 +53,17 @@ export function ReturnFlights({
   const [state, setState] = useState<State>(initial ? { kind: "done", result: initial, at: renderedAt } : { kind: mode === "auto" ? "loading" : "idle" });
   const [showAll, setShowAll] = useState(false);
 
+  const settle = (result: ReturnFlightsResponse | "locked"): State =>
+    result === "locked" ? { kind: "locked" } : { kind: "done", result, at: Date.now() };
   const load = () => {
     setState({ kind: "loading" });
-    void fetchReturns(runId, tripId).then((result) => setState({ kind: "done", result, at: Date.now() }));
+    void fetchReturns(runId, tripId).then((result) => setState(settle(result)));
   };
 
   useEffect(() => {
     if (mode === "auto" && !initial) {
       let live = true;
-      void fetchReturns(runId, tripId).then((result) => live && setState({ kind: "done", result, at: Date.now() }));
+      void fetchReturns(runId, tripId).then((result) => live && setState(result === "locked" ? { kind: "locked" } : { kind: "done", result, at: Date.now() }));
       return () => {
         live = false;
       };
@@ -71,6 +77,14 @@ export function ReturnFlights({
         <Button variant="secondary" className="mt-3" onClick={load}>
           Show return flights
         </Button>
+      </div>
+    );
+  }
+  if (state.kind === "locked") {
+    return (
+      <div className="text-sm">
+        <p className="text-muted">The fare in your total already covers a return flight on {formatDay(returnDate)}.</p>
+        <AccessCodeForm className="mt-3" onUnlocked={load} />
       </div>
     );
   }

@@ -57,7 +57,7 @@ with the checks later issues added. The two cases that failed before now pass: "
 sights". The one check still failing is a revision round on the impossible budget, where nothing cheaper exists.
 `docs/eval-results.md` has the tables.
 
-**By the numbers.** `npm run check` went from 384 to 809 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 846 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -892,3 +892,60 @@ number above 0 is a configuration error, not a silent fallback.
 Files: `mcp-server/lib/limits.ts` (new), `mcp-server/lib/serpapi.ts`, `mcp-server/lib/runContext.ts`,
 `agent/runAgent.ts`, `agent/runService.ts`, `agent/runStore.ts`, `components/results/RunStatusView.tsx`, and tests
 in `mcp-server/test-serpapi.ts`, `agent/test-agent.ts`, `agent/test-runs.ts`.
+
+## Issue 060: Require an access code for live searches
+
+**What.** Anything that spends money now needs a shared access code: starting a search or a refine (model tokens
+and SerpApi searches), and a live return-flight lookup (a SerpApi search). Opening a saved search, a trip page, the
+calendar export, and saved or sample return flights stay open to everyone.
+- **The code and the cookie.** The code is `SMARTTRIP_ACCESS_CODE`. A correct code sets a signed, httpOnly cookie
+  (`SameSite=Lax`, `Secure` in production, 7 days) with a random session id, which 061's per-session caps will use.
+  The signing key comes from `SMARTTRIP_SESSION_SECRET` (at least 32 characters) and the code together, so changing
+  the code signs every browser out.
+- **Fails closed.** With no code set, `next dev` stays open, so development, tests, seeds and the evaluation work as
+  before. A production server with no code, or with a short secret, has live search off and logs why. A missing
+  setting on Vercel can't leave searches open.
+- **Two checks, one function.** `proxy.ts` (Next 16's new name for Middleware) refuses `POST /api/run` without a
+  valid session, and the route checks again itself, since the Next docs call Proxy an optimistic check. The
+  return-flight route checks inside, after loading the run, because only a lookup for a live (SerpApi) flight with
+  nothing saved spends anything. The run route also accepts only `Content-Type: application/json`, so a form on
+  another site can't start a search.
+- **`/api/access`.** `GET` tells the page this browser's state (open, locked, unlocked or off). `POST { code }`
+  checks the code in constant time and sets the cookie. `DELETE` signs out. Wrong codes are limited to 5 per
+  address per 15 minutes; the address is stored only as a hash, in a new `counters` storage area (`data/counters`
+  locally) that 061 will reuse.
+- **On the page.** A locked landing page shows an "Access code" form above the search box, with Search disabled. The
+  server reads the cookie when it renders the page, so the form is there from the first paint, not after a fetch. If
+  a session ends mid-visit, a refused search, refine or return-flight lookup shows the same form in place of the
+  error, and unlocking retries the action. Once unlocked, the header shows "Live search on" with a Lock button.
+
+**Checked.**
+- **Tests:** `lib/test-access.ts` (37 checks) signs and verifies sessions: edited, expired and wrongly signed
+  cookies are refused, and a new code signs old cookies out. It covers the open, off and locked settings, and calls
+  the proxy and all three routes as functions. Every request that gets through the gate is one that stops before
+  any model call.
+- **Live:** a dev server with a throwaway code. `/api/run` without the cookie gave 401. A wrong code gave "4 tries
+  left". The right code set the cookie, after which the run route went on to check the request (415 for text, 400
+  for an empty message). The landing page showed the form without the cookie and not with it. Screenshots were
+  taken light, dark and phone.
+- No model calls or SerpApi searches were spent.
+
+**Tricky.**
+- **Return flights aren't locked across the board.** Locking the whole route would put the code form on every shared
+  trip page whose return flights are saved or come from sample data, though those cost nothing. So the proxy covers
+  only `/api/run`, and the return route decides from the run.
+- **`Date.now()` during prerendering.** Next 16 refuses it, and checking the session's expiry needs it, so the
+  landing page's search box now renders per request, behind a skeleton of the same height (the idea cards already
+  did).
+- **Not covered by the screenshots:** the header chip and the "refused" form appear only after the page hydrates,
+  which headless screenshots don't capture. Their logic is tested, and the routes were checked with curl.
+
+**For the deploy (066):** set `SMARTTRIP_ACCESS_CODE` and `SMARTTRIP_SESSION_SECRET` (for example from
+`openssl rand -base64 32`) in Vercel. To try it locally, put both in `.env.local`.
+
+Files: `lib/access.ts`, `lib/accessAttempts.ts`, `app/api/access/route.ts`, `proxy.ts`,
+`components/access/AccessProvider.tsx`, `components/access/AccessCodeForm.tsx`, `components/access/AccessChip.tsx`
+(all new), `app/api/run/route.ts`, `app/api/run/[runId]/trips/[tripId]/return/route.ts`, `app/layout.tsx`,
+`app/page.tsx`, `components/SiteHeader.tsx`, `components/search/SearchBox.tsx`, `components/search/useRunner.ts`,
+`components/results/RefineControls.tsx`, `components/trip/ReturnFlights.tsx`, `lib/runClient.ts`,
+`mcp-server/lib/storage.ts`, `.gitignore`, `package.json`, and tests in `lib/test-access.ts` (new).
