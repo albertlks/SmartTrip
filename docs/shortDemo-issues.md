@@ -57,7 +57,7 @@ with the checks later issues added. The two cases that failed before now pass: "
 sights". The one check still failing is a revision round on the impossible budget, where nothing cheaper exists.
 `docs/eval-results.md` has the tables.
 
-**By the numbers.** `npm run check` went from 384 to 876 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 910 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -1003,3 +1003,61 @@ Days are UTC days, so they reset at 2 pm Hawaii time.
 Files: `agent/runCaps.ts` (new), `app/api/run/route.ts`, `agent/runService.ts`, `agent/runReturns.ts`,
 `mcp-server/lib/limits.ts`, `mcp-server/lib/serpapi.ts`, `mcp-server/lib/storage.ts`, `package.json`, and tests in
 `lib/test-caps.ts` (new), `mcp-server/test-serpapi.ts`, `mcp-server/test-storage.ts`, `agent/test-returns.ts`.
+
+## Issue 062: Make the server safe to deploy (time zone, data files, project root, time limit)
+
+**What.** This fixes the things that work on a laptop but break, or leak, on a host.
+- **Today is the visitor's today** (review finding #10). The browser sends its time zone with every search and
+  refine, and the server works out "today" in it, for the model's dates ("next weekend") and for weather's forecast
+  or last-year split. A missing or unknown time zone falls back to `SMARTTRIP_TIME_ZONE`, then the server's own.
+  Before, a UTC host planned a Honolulu evening search as if it were already tomorrow.
+- **The build ships the data it needs and nothing private.** The old build put everything in `data/` into the run
+  route: the local cache, eval results and saved runs with people's conversations. Turbopack also warned that the
+  skills loader, which reads a folder it works out at run time, made it trace the whole project (docs, scripts,
+  tests). Now `next.config.ts` lists what
+  ships (airports, ideas, sample flights and hotels, fixtures, skills, the answer format) and what never does
+  (`data/cache`, `runs`, `counters`, `eval`, `raw`, `.env*`), and the skills loader is left out of tracing. The run
+  route went from the whole project to 135 files. `npm run check:trace` checks a build: no private files, no docs,
+  scripts or tests, and every data file present.
+- **The project folder is found wherever the server starts.** In the server bundle `import.meta.dirname` is empty,
+  so a server started from another folder couldn't find `data/`. It now uses `import.meta.url`, which the bundle
+  sets to the real source path, then `process.cwd()`. `SMARTTRIP_ROOT` overrides both. If none has
+  `data/ideas.json`, the error names every place tried.
+- **The time limit fits the host.** The run route sets `maxDuration = 180`, and `AGENT_DEADLINE_SECONDS` (default
+  120) may be at most 150, leaving 30 seconds to save the run.
+- **No raw errors on the deployed site.** In production, a model failure shows "The trip planner isn't available
+  right now" and the detail (key names, `.env.local`, gateway budget) goes to the server log. Failed steps in "How
+  SmartTrip planned this" and `/api/run/<id>`, run errors, and return-flight errors that name an environment
+  variable, an env file, a server path or a stack frame show a plain message instead. Development still shows
+  everything.
+- **Live providers stay off unless set:** flights, hotels and activities default to sample data, now with a test.
+
+**Checked.**
+- **Tests:** `agent/test-deploy.ts` (34 checks). It covers:
+  - the same moment is Dec 10 in Honolulu and Dec 11 in UTC;
+  - two runs from time zones 25 hours apart tell the model different dates;
+  - junk time zones fall back;
+  - `SMARTTRIP_ROOT` wins;
+  - the route's `maxDuration` matches the limit, and a 151-second deadline is refused;
+  - every shipped data file exists and none is private;
+  - internal messages are hidden in production and kept in development, for run errors, saved traces and a model
+    failure's stream.
+- **Build:** `npm run build` has no warnings, and `npm run check:trace` passes for all 13 traces.
+- **Live:** `next start` run from a scratch folder, not the project, with a throwaway access code and the model
+  pointed at a closed local port, so nothing was spent. The search reached the model step, and the browser got only
+  "The trip planner isn't available right now". The server log had "Can't reach course LLM gateway". The saved run
+  at `/api/run/<id>` showed the plain message.
+
+**Tricky.**
+- **Turbopack drops `import.meta.dirname`** but keeps `import.meta.url`, which it builds at run time from wherever
+  the build sits. That is why the old fallback to `process.cwd()` existed, and why it failed from another folder.
+- **`package.json`, `package-lock.json` and `tsconfig.json`** still ship with routes that use storage. They are
+  public, so the trace check allows them.
+- **Where things are stored on the host is 063.** Vercel can only write to `/tmp`, so until Redis the caps fail closed
+  (503) there.
+
+Files: `mcp-server/lib/today.ts` (new), `mcp-server/lib/publicText.ts` (new), `scripts/check-trace.ts` (new),
+`next.config.ts`, `mcp-server/lib/projectRoot.ts`, `mcp-server/lib/limits.ts`, `mcp-server/lib/skills.ts`,
+`app/api/run/route.ts`, `agent/runService.ts`, `agent/runStore.ts`, `agent/runReturns.ts`, `agent/systemPrompt.ts`,
+`lib/runClient.ts`, `mcp-server/tools/getWeather.ts`, `mcp-server/tools/presentTrips.ts`, `package.json`, and
+`agent/test-deploy.ts` (new).

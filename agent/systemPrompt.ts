@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { projectRoot } from "../mcp-server/lib/projectRoot";
 import { loadSkills, MAX_SKILLS_PER_RUN, type Skill } from "../mcp-server/lib/skills";
+import { todayIn } from "../mcp-server/lib/today";
 import { loadIdeas, type Idea } from "./ideas";
 import { AgentError } from "./llm";
 
@@ -10,9 +11,9 @@ const FORMAT_FILE = path.join(root, "mcp-server/prompts/itinerary-format.md");
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Today as YYYY-MM-DD in local time (UTC would already be tomorrow on a Hawaii afternoon). */
+/** Today as YYYY-MM-DD in SMARTTRIP_TIME_ZONE or the server's time zone; a search passes the visitor's own instead. */
 export function localToday(now = new Date()): string {
-  return now.toLocaleDateString("en-CA");
+  return todayIn(undefined, now);
 }
 
 const ideaLine = (i: Idea) =>

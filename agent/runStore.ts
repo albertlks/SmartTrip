@@ -3,6 +3,7 @@ import type { ReturnFlights } from "../mcp-server/lib/returnFlights";
 import type { Revision } from "../mcp-server/lib/revisions";
 import type { StoredResult } from "../mcp-server/lib/runContext";
 import type { Trip } from "../mcp-server/lib/trips";
+import { forVisitors, RUN_FAILED, STEP_FAILED } from "../mcp-server/lib/publicText";
 import { storageFor } from "../mcp-server/lib/storage";
 import type { TripRequest } from "./recordRequest";
 import type { AgentResult, AgentStatus, StopReason, TraceEntry } from "./runAgent";
@@ -114,6 +115,9 @@ export function publicRun(run: SavedRun) {
   const { messages: _messages, results: _results, ...rest } = run;
   return {
     ...rest,
+    // In production, failed steps and errors that name server details show a plain message instead (Issue 062).
+    trace: run.trace.map((entry) => (entry.isError ? { ...entry, result: forVisitors(entry.result, STEP_FAILED) } : entry)),
+    ...(run.error !== undefined ? { error: forVisitors(run.error, RUN_FAILED) } : {}),
     trips:
       run.trips?.map((t) => {
         const { departureToken: _token, ...flight } = t.flight;

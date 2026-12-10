@@ -5,6 +5,10 @@ import { clientIp } from "@/lib/accessAttempts";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
+// The longest a run may take on the host. Must be a plain number for Next.js; it equals RUN_ROUTE_MAX_SECONDS in
+// mcp-server/lib/limits.ts, which keeps AGENT_DEADLINE_SECONDS 30 seconds under it (a test checks they match).
+export const maxDuration = 180;
+
 /** Starts a run: body { message, parentRunId? }. Streams newline-delimited JSON progress, then the run's status. */
 export async function POST(request: Request) {
   // Checked here too, not only in proxy.ts: this is the request that spends tokens and searches.

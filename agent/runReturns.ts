@@ -3,6 +3,7 @@ import { findReturnFlights, type ReturnFlights } from "../mcp-server/lib/returnF
 import { newRunContext } from "../mcp-server/lib/runContext";
 import { storageFor } from "../mcp-server/lib/storage";
 import { updateRun, type SavedRun } from "./runStore";
+import { forVisitors, inProduction, looksInternal } from "../mcp-server/lib/publicText";
 
 export type ReturnFlightsResponse = ReturnFlights | { error: string };
 
@@ -58,7 +59,9 @@ export async function getReturnFlights(run: SavedRun, tripId: string): Promise<R
       return result;
     } catch (err) {
       if (!(err instanceof ToolFailure)) console.error(`[run ${run.runId}] return flights for ${tripId}`, err);
-      const reason = err instanceof ToolFailure ? err.message : "something went wrong.";
+      // A setup problem (a missing key, a bad provider name) is for the server log, not the visitor (Issue 062).
+      if (err instanceof ToolFailure && inProduction() && looksInternal(err.message)) console.error(`[run ${run.runId}] return flights for ${tripId}: ${err.message}`);
+      const reason = err instanceof ToolFailure ? forVisitors(err.message, "something went wrong.") : "something went wrong.";
       const failure = { error: `Return flight details unavailable: ${reason}` };
       await rememberFailure(run.runId, tripId, failure);
       return failure;

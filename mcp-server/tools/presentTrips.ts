@@ -5,6 +5,7 @@ import { closeRound, overBudgetNextStep } from "../lib/revisions";
 import type { RunContext } from "../lib/runContext";
 import { buildTrips, type Trip } from "../lib/trips";
 import { tripWeather } from "../lib/weather";
+import { todayIn } from "../lib/today";
 
 const MAX_TRIPS = 5;
 const MAX_ASSUMPTIONS = 4;
@@ -130,7 +131,7 @@ export function registerPresentTrips(server: McpServer, ctx: RunContext) {
       try {
         const built = buildTrips(choices, budget, travelers, ctx, assumptions ?? []);
         // One lookup per destination and dates, in parallel. A weather outage never fails the call.
-        const deps = { today: ctx.today ?? new Date().toLocaleDateString("en-CA") };
+        const deps = { today: ctx.today ?? todayIn() };
         const lookups = new Map<string, ReturnType<typeof tripWeather>>();
         const weatherFor = (t: Trip) => {
           const key = `${t.destination}|${t.flight.departDate}|${t.flight.returnDate}`;

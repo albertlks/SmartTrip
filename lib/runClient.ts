@@ -3,6 +3,16 @@ import type { RunEvent } from "@/agent/runService";
 export type { RunEvent };
 
 /** A failure with a message that is safe to show as is. */
+/** The browser's time zone, so the server plans from the visitor's "today" (finding #10). Empty when unknown. */
+function visitorTimeZone(): { timeZone?: string } {
+  try {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return timeZone ? { timeZone } : {};
+  } catch {
+    return {};
+  }
+}
+
 export class RunClientError extends Error {}
 
 /** The server wants the access code first (Issue 060): "required" shows the code form; "off" means no code helps. */
@@ -32,7 +42,7 @@ export async function startRun(
     res = await fetchImpl("/api/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(parentRunId ? { message, parentRunId } : { message }),
+      body: JSON.stringify({ message, ...(parentRunId ? { parentRunId } : {}), ...visitorTimeZone() }),
     });
   } catch {
     throw new RunClientError("Couldn't reach SmartTrip. Check your connection and try again.");

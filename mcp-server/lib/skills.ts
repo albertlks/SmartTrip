@@ -56,10 +56,12 @@ export function parseSkill(text: string, folder: string): Skill {
 }
 
 /** Every skill in the folder, sorted by name; none when the folder doesn't exist. Throws on an invalid skill. */
+// The folder is computed (SMARTTRIP_SKILLS_DIR), which would make the build trace the whole project; skills/ ships
+// through outputFileTracingIncludes in next.config.ts instead, so these calls are left out of tracing (Issue 062).
 export function loadSkills(dir = skillsDir()): Skill[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(path.join(dir, entry.name, "SKILL.md")))
-    .map((entry) => parseSkill(readFileSync(path.join(dir, entry.name, "SKILL.md"), "utf8"), entry.name))
+  if (!existsSync(/*turbopackIgnore: true*/ dir)) return [];
+  return readdirSync(/*turbopackIgnore: true*/ dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(/*turbopackIgnore: true*/ path.join(dir, entry.name, "SKILL.md")))
+    .map((entry) => parseSkill(readFileSync(/*turbopackIgnore: true*/ path.join(dir, entry.name, "SKILL.md"), "utf8"), entry.name))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -4,6 +4,7 @@ import { jsonResult, toolError, ToolFailure } from "../lib/results";
 import type { RunContext } from "../lib/runContext";
 import { airportCode, isoDate } from "../lib/schemas";
 import { getWeather } from "../lib/weather";
+import { todayIn } from "../lib/today";
 
 export const getWeatherInput = z.object({
   destination: airportCode("destination").describe('The city, as its 3-letter airport code (e.g. "SAN").'),
@@ -26,7 +27,7 @@ export function registerGetWeather(server: McpServer, ctx: RunContext) {
     },
     async ({ destination, startDate, endDate }) => {
       try {
-        const today = ctx.today ?? new Date().toLocaleDateString("en-CA");
+        const today = ctx.today ?? todayIn();
         const { basis, days, summary } = await getWeather(destination, startDate, endDate, { today });
         return jsonResult({ basis, days, summary });
       } catch (err) {

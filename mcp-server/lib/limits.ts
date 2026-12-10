@@ -6,7 +6,7 @@
  * | Variable                      | Default | What it limits                                                         |
  * |-------------------------------|---------|------------------------------------------------------------------------|
  * | SERPAPI_MONTHLY_LIMIT         | 250     | Live SerpApi searches per calendar month (UTC), the free plan's quota  |
- * | AGENT_DEADLINE_SECONDS        | 120     | Wall-clock time for one run, from its first model call                 |
+ * | AGENT_DEADLINE_SECONDS        | 120     | Wall-clock time for one run, from its first model call (at most 150)   |
  * | AGENT_MAX_COMPLETION_TOKENS   | 4000    | Tokens the model may write in one call (max_tokens)                    |
  * | AGENT_MAX_RUN_TOKENS          | 250000  | Prompt plus completion tokens for one run                              |
  * | AGENT_MAX_CONVERSATION_CHARS  | 80000   | Size of the conversation a refine continues (the earlier turns)        |
@@ -39,7 +39,25 @@ function positiveInt(name: string, fallback: number): number {
 }
 
 export const serpapiMonthlyLimit = () => positiveInt("SERPAPI_MONTHLY_LIMIT", 250);
-export const runDeadlineMs = () => positiveInt("AGENT_DEADLINE_SECONDS", 120) * 1000;
+/**
+ * The run route's maxDuration (app/api/run/route.ts), the time the host gives one request before cutting it off.
+ * Next.js needs it written there as a plain number, so it is repeated here and a test checks the two match.
+ */
+export const RUN_ROUTE_MAX_SECONDS = 180;
+/** Time left after the deadline to finish the last tool call and save the run before the host cuts the request off. */
+export const SAVE_MARGIN_SECONDS = 30;
+
+/** The run deadline; above RUN_ROUTE_MAX_SECONDS less the margin, the host would cut runs off before they are saved. */
+export const runDeadlineMs = () => {
+  const seconds = positiveInt("AGENT_DEADLINE_SECONDS", 120);
+  const most = RUN_ROUTE_MAX_SECONDS - SAVE_MARGIN_SECONDS;
+  if (seconds > most) {
+    throw new LimitConfigError(
+      `AGENT_DEADLINE_SECONDS must be at most ${most}: the run route stops at ${RUN_ROUTE_MAX_SECONDS} seconds and needs ${SAVE_MARGIN_SECONDS} to save the run.`,
+    );
+  }
+  return seconds * 1000;
+};
 export const maxCompletionTokens = () => positiveInt("AGENT_MAX_COMPLETION_TOKENS", 4000);
 export const maxRunTokens = () => positiveInt("AGENT_MAX_RUN_TOKENS", 250_000);
 export const maxConversationChars = () => positiveInt("AGENT_MAX_CONVERSATION_CHARS", 80_000);

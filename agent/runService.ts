@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type OpenAI from "openai";
 import { maxConversationChars, maxConversationTurns } from "../mcp-server/lib/limits";
+import { inProduction, PLANNER_UNAVAILABLE, RUN_FAILED } from "../mcp-server/lib/publicText";
+import { todayIn, validTimeZone } from "../mcp-server/lib/today";
 import { describeLlmError, llmProvider } from "./llm";
 import { recordRunTokens } from "./runCaps";
 import { runAgent, type AgentDeps, type AgentEvent } from "./runAgent";
@@ -20,22 +22,25 @@ export type RunEvent =
 /** Bad input from the browser; the route answers HTTP 400 with this message. */
 export class RunInputError extends Error {}
 
-export type PreparedRun = { message: string; parent: SavedRun | null };
+/** timeZone: the visitor's, when the browser sent a real one; "today" for the run is computed in it. */
+export type PreparedRun = { message: string; parent: SavedRun | null; timeZone?: string };
 
 /** Checks the request body before any LLM call. Throws RunInputError with a readable message. */
 export async function prepareRun(body: unknown): Promise<PreparedRun> {
-  const { message, parentRunId } = (body ?? {}) as { message?: unknown; parentRunId?: unknown };
+  const { message, parentRunId, timeZone: sentZone } = (body ?? {}) as { message?: unknown; parentRunId?: unknown; timeZone?: unknown };
+  // A missing or unknown time zone is not an error: the run falls back to SMARTTRIP_TIME_ZONE or the server's.
+  const timeZone = validTimeZone(sentZone);
   if (typeof message !== "string" || !message.trim()) {
     throw new RunInputError("Type a trip request first, for example where from, where to, when, and your budget.");
   }
   if (message.length > MAX_MESSAGE_LENGTH) {
     throw new RunInputError(`Your request is ${message.length} characters; please keep it under ${MAX_MESSAGE_LENGTH}.`);
   }
-  if (parentRunId === undefined || parentRunId === null) return { message: message.trim(), parent: null };
+  if (parentRunId === undefined || parentRunId === null) return { message: message.trim(), parent: null, timeZone };
   const parent = typeof parentRunId === "string" ? await getRun(parentRunId) : null;
   if (!parent) throw new RunInputError("The earlier search could not be found. Start a new search.");
   checkConversationLength(parent);
-  return { message: message.trim(), parent };
+  return { message: message.trim(), parent, timeZone };
 }
 
 /** The user's own messages in a conversation, without SmartTrip's reminders to the model. */
@@ -56,13 +61,11 @@ function checkConversationLength(parent: SavedRun): void {
   }
 }
 
-const GENERIC_ERROR = "Something went wrong while planning your trip. Please try again.";
-
 /**
  * Runs the agent and streams its progress as newline-delimited JSON, ending with the run's status.
  * The run is saved when it finishes, including when it fails, so the results page can load it by id.
  */
-export function runStream({ message, parent }: PreparedRun, deps: AgentDeps = {}): ReadableStream<Uint8Array> {
+export function runStream({ message, parent, timeZone }: PreparedRun, deps: AgentDeps = {}): ReadableStream<Uint8Array> {
   const runId = randomUUID();
   const encoder = new TextEncoder();
   const userMessage: OpenAI.Chat.ChatCompletionMessageParam = { role: "user", content: message };
@@ -91,7 +94,11 @@ export function runStream({ message, parent }: PreparedRun, deps: AgentDeps = {}
 
       send({ type: "run", runId, ...(parent ? { parentRunId: parent.runId } : {}) });
       try {
-        const result = await runAgent(messages, onEvent, { ...deps, priorResults: parent?.results ?? [] });
+        const result = await runAgent(messages, onEvent, {
+          ...deps,
+          today: deps.today ?? todayIn(timeZone),
+          priorResults: parent?.results ?? [],
+        });
         // Counted against the day's token cap (Issue 061); a run that fails before finishing reports no usage.
         await recordRunTokens(result.usage.promptTokens + result.usage.completionTokens);
         await saveRun({
@@ -116,7 +123,9 @@ export function runStream({ message, parent }: PreparedRun, deps: AgentDeps = {}
         const readable = describeLlmError(err, llmProvider());
         // Unknown errors go to the server log only; the browser gets a readable message, never a stack trace.
         if (!readable) console.error(`[run ${runId}]`, err);
-        const error = readable ?? GENERIC_ERROR;
+        // On the deployed site the readable message is for the operator (key names, gateway budget): log it instead.
+        else if (inProduction()) console.error(`[run ${runId}] ${readable}`);
+        const error = readable ? (inProduction() ? PLANNER_UNAVAILABLE : readable) : RUN_FAILED;
         await saveRun({
           ...base,
           status: "error",
