@@ -57,6 +57,11 @@ async function contract(kind: string, store: Storage) {
   same(`${kind}: a counter's expiry is set when it is created, not moved by each increment`, await store.get("count-a"), null);
   same(`${kind}: an expired counter starts over`, await store.increment("count-a", 60), 1);
 
+  same(`${kind}: increment adds an amount (tokens), and by 0 just reads`, [await store.increment("tokens", 60, 1200), await store.increment("tokens", 60, 34), await store.increment("tokens", 60, 0)], [1200, 1234, 1234]);
+  for (const by of [-1, 1.5]) {
+    check(`${kind}: incrementing by ${by} is refused`, /Can't increment by/.test(await errorOf(() => store.increment("tokens", 60, by))));
+  }
+
   for (const bad of ["../escape", "a/b", "", ".hidden", "x".repeat(201)]) {
     check(`${kind}: the key ${JSON.stringify(bad.slice(0, 12))} is refused`, /Invalid storage key/.test(await errorOf(() => store.get(bad))));
   }

@@ -10,7 +10,8 @@ import { writeFileAtomic } from "./writeAtomic";
  *
  * - get: the value, or null when it is missing or expired.
  * - set: stores a JSON value, optionally expiring after ttlSeconds.
- * - increment: adds 1 and returns the new count, atomically; ttlSeconds applies when the counter is created.
+ * - increment: adds `by` (default 1) and returns the new count, atomically; ttlSeconds applies when the counter is
+ *   created.
  * - delete: removes a key (no error if it is missing).
  *
  * Keys are short names of letters, digits, dots, dashes and underscores, so a key can never name a path outside its
@@ -19,7 +20,7 @@ import { writeFileAtomic } from "./writeAtomic";
 export type Storage = {
   get<T>(key: string): Promise<T | null>;
   set(key: string, value: unknown, ttlSeconds?: number): Promise<void>;
-  increment(key: string, ttlSeconds?: number): Promise<number>;
+  increment(key: string, ttlSeconds?: number, by?: number): Promise<number>;
   delete(key: string): Promise<void>;
 };
 
@@ -32,6 +33,11 @@ export class StorageError extends Error {}
 
 function checkKey(key: string): void {
   if (!KEY.test(key)) throw new StorageError(`Invalid storage key "${key}".`);
+}
+
+/** Counters only go up, by whole amounts (Redis INCRBY takes integers). */
+function checkAmount(by: number): void {
+  if (!Number.isInteger(by) || by < 0) throw new StorageError(`Can't increment by ${by}.`);
 }
 
 /** How a value is kept with its expiry. Files without this marker are read as values that never expire. */
@@ -87,13 +93,14 @@ export function fileStorage(dir: () => string, now: () => number = Date.now): St
     async set(key, value, ttlSeconds) {
       await write(key, { $storage: 1, expiresAt: expiresAt(now(), ttlSeconds), value });
     },
-    increment(key, ttlSeconds) {
+    increment(key, ttlSeconds, by = 1) {
+      checkAmount(by);
       const file = fileOf(key);
       const next = (chains.get(file) ?? Promise.resolve())
         .catch(() => {})
         .then(async () => {
           const current = live(await readEnvelope(key));
-          const count = (typeof current?.value === "number" ? current.value : 0) + 1;
+          const count = (typeof current?.value === "number" ? current.value : 0) + by;
           await write(key, { $storage: 1, expiresAt: current ? current.expiresAt : expiresAt(now(), ttlSeconds), value: count });
           return count;
         });
@@ -131,10 +138,11 @@ export function memoryStorage(now: () => number = Date.now): Storage {
       checkKey(key);
       entries.set(key, { json: JSON.stringify(value), expiresAt: expiresAt(now(), ttlSeconds) });
     },
-    async increment(key, ttlSeconds) {
+    async increment(key, ttlSeconds, by = 1) {
+      checkAmount(by);
       const entry = live(key);
       const current = entry ? (JSON.parse(entry.json) as unknown) : 0;
-      const count = (typeof current === "number" ? current : 0) + 1;
+      const count = (typeof current === "number" ? current : 0) + by;
       entries.set(key, { json: JSON.stringify(count), expiresAt: entry ? entry.expiresAt : expiresAt(now(), ttlSeconds) });
       return count;
     },

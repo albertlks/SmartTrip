@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { serpapiMonthlyLimit } from "./limits";
+import { capSerpapiPerDay, serpapiMonthlyLimit } from "./limits";
 import { demoOffline } from "./providers";
 import { ToolFailure } from "./results";
 import type { RunContext } from "./runContext";
@@ -89,6 +89,26 @@ async function countCall(): Promise<Usage | null> {
   }
 }
 
+const today = () => new Date().toISOString().slice(0, 10);
+const dayKey = (day: string) => `serpapi-day-${day}`;
+const DAY_TTL_SECONDS = 2 * 24 * 60 * 60;
+
+/** Live SerpApi calls counted today (UTC), from storage. Never spends a search. */
+export async function dailyUsage(): Promise<{ day: string; calls: number }> {
+  const day = today();
+  return { day, calls: (await store().get<number>(dayKey(day))) ?? 0 };
+}
+
+/** Reserves one live call on today's counter (Issue 061), like countCall for the month; null if it can't be saved. */
+async function countDay(): Promise<number | null> {
+  try {
+    return await store().increment(dayKey(today()), DAY_TTL_SECONDS);
+  } catch (err) {
+    log(`could not update the daily usage counter (${errorText(err)}); this search is not counted for today`);
+    return null;
+  }
+}
+
 // Identical searches made at the same time share one fetch (and one count): the second waits for the first.
 const inFlight = new Map<string, Promise<SerpApiResult<unknown>>>();
 
@@ -143,6 +163,17 @@ async function fetchLive<T>(engine: string, params: Record<string, string>, key:
   }
   // Counted before the request so parallel calls can't overshoot the cap.
   ctx.serpapiCalls++;
+  // The day's cap first (the narrower one), so a busy day doesn't also use up the month's slots once it is refused.
+  const perDay = capSerpapiPerDay();
+  const todayCalls = await countDay();
+  if (todayCalls !== null && todayCalls > perDay) {
+    ctx.serpapiCalls--;
+    log(`${engine} refused: daily cap of ${perDay} live searches reached`);
+    throw new SerpApiError(
+      `Demo limit reached: today's ${perDay} live flight and hotel searches are used up, so no new search was made. ` +
+        "Searches already made in the last day still work; reuse one, or present what you have.",
+    );
+  }
   const limit = serpapiMonthlyLimit();
   const usage = await countCall();
   // A reserved call over the limit is refused before any request: the counter may pass the limit, the plan never does.
@@ -154,7 +185,10 @@ async function fetchLive<T>(engine: string, params: Record<string, string>, key:
         "Searches already made in the last day still work; reuse one, or present what you have.",
     );
   }
-  log(`${engine} miss, calling SerpApi (run ${ctx.serpapiCalls}/${ctx.maxSerpapiCalls}, this month ${usage?.calls ?? "?"}/${limit})`);
+  log(
+    `${engine} miss, calling SerpApi (run ${ctx.serpapiCalls}/${ctx.maxSerpapiCalls}, today ${todayCalls ?? "?"}/${perDay}, ` +
+      `this month ${usage?.calls ?? "?"}/${limit})`,
+  );
 
   const url = new URL("https://serpapi.com/search");
   url.search = new URLSearchParams({ engine, ...params, api_key: apiKey }).toString();

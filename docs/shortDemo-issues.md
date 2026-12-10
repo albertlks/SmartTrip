@@ -57,7 +57,7 @@ with the checks later issues added. The two cases that failed before now pass: "
 sights". The one check still failing is a revision round on the impossible budget, where nothing cheaper exists.
 `docs/eval-results.md` has the tables.
 
-**By the numbers.** `npm run check` went from 384 to 846 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 876 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -949,3 +949,57 @@ Files: `lib/access.ts`, `lib/accessAttempts.ts`, `app/api/access/route.ts`, `pro
 `app/page.tsx`, `components/SiteHeader.tsx`, `components/search/SearchBox.tsx`, `components/search/useRunner.ts`,
 `components/results/RefineControls.tsx`, `components/trip/ReturnFlights.tsx`, `lib/runClient.ts`,
 `mcp-server/lib/storage.ts`, `.gitignore`, `package.json`, and tests in `lib/test-access.ts` (new).
+
+## Issue 061: Add per-IP, per-session and daily caps
+
+**What.** These are site-wide caps, so the worst day is small and known. A cap that's reached answers "Demo limit
+reached: …", says when to try again, and makes no paid call. Every cap is an environment variable, so 067 can test
+them on the deployed site with a cap of 2.
+
+| Variable | Default | Caps |
+|---|---|---|
+| `CAP_RUNS_PER_IP_HOUR` | 10 | Searches, refines and answers from one IP address per clock hour |
+| `CAP_RUNS_PER_SESSION_DAY` | 30 | The same, per access-code session (the cookie's random id from 060) |
+| `CAP_RUNS_PER_DAY` | 100 | All searches on the site per day |
+| `CAP_SERPAPI_PER_DAY` | 40 | Live SerpApi searches per day, from runs and return-flight lookups alike |
+| `CAP_TOKENS_PER_DAY` | 4,000,000 | Model tokens per day, roughly $4–5 at Haiku 4.5 prices |
+
+Days are UTC days, so they reset at 2 pm Hawaii time.
+- **Run caps** (`agent/runCaps.ts`) are checked by the run route after the access code and the cheap input checks,
+  so a mistyped request doesn't use one up. Each count is reserved first and then compared, so parallel requests
+  can't slip past: 20 at once against a cap of 5 lets exactly 5 through. The narrowest cap is reserved first (the
+  address, then the session, then the site), so one busy address fills its own hourly cap without using up the
+  site's searches. Addresses and session ids are stored only as hashes, in the `counters` storage area.
+- **The day's tokens** are read before a run starts, and each finished run adds what it used (`increment` now takes
+  an amount, ready for Redis `INCRBY`). A run already going finishes, so the budget can be passed by at most the
+  runs in progress, each limited to 250k tokens by 059.
+- **The daily SerpApi cap** sits next to the monthly limit in the SerpApi helper. It is checked first, so a refused
+  search doesn't also use a monthly slot.
+- **Failed return-flight lookups are remembered for 10 minutes.** Before, a failure wasn't saved, so pressing "Show
+  return flights" again, or a script repeating the POST, spent another search. Now the same answer comes back with
+  no request, and a retry works after 10 minutes.
+- **If the counters can't be read, nothing is spent.** The run route answers 503 "Live search is unavailable right
+  now" and logs why. The SerpApi counters still let a search through if they fail, as before (058). If storage is
+  down, the run route has already refused.
+
+**Checked.**
+- **Tests:** `lib/test-caps.ts` (19 checks) runs on a fixed clock with temporary counters: each cap refuses past its
+  limit and resets with its hour or day, nothing overshoots in parallel, addresses are hashed, and the run route
+  answers 429 when full and 503 when the counters fail, both before any model call. A scripted run's tokens are
+  added. The SerpApi tests now cover the daily cap, the return-flight tests cover the remembered failure, and the
+  storage tests cover increment amounts.
+- **Live:** a dev server with `CAP_RUNS_PER_IP_HOUR=2` and the model pointed at a closed local port, so nothing was
+  spent. Two searches went through (and failed to reach the model), the third got 429 with "Try again in 48
+  minutes", and a second address still got through.
+
+**Tricky.**
+- **A refused request keeps its reserved slot**, so the counters count attempts, not searches made. Hammering a cap
+  keeps it closed until it resets; it never lets more through.
+- **The address comes from `x-forwarded-for`.** Vercel sets it, so it's reliable there; locally anyone could fake
+  it. The session and site caps don't depend on it.
+- **The concurrency test made 60 return lookups at once**, more than the new daily SerpApi cap. It now raises that
+  cap for itself; the cap was right to refuse them.
+
+Files: `agent/runCaps.ts` (new), `app/api/run/route.ts`, `agent/runService.ts`, `agent/runReturns.ts`,
+`mcp-server/lib/limits.ts`, `mcp-server/lib/serpapi.ts`, `mcp-server/lib/storage.ts`, `package.json`, and tests in
+`lib/test-caps.ts` (new), `mcp-server/test-serpapi.ts`, `mcp-server/test-storage.ts`, `agent/test-returns.ts`.

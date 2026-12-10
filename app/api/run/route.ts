@@ -1,5 +1,9 @@
+import { reserveRun } from "@/agent/runCaps";
 import { prepareRun, RunInputError, runStream } from "@/agent/runService";
-import { requireAccess } from "@/lib/access";
+import { accessOf, requireAccess } from "@/lib/access";
+import { clientIp } from "@/lib/accessAttempts";
+
+const NO_STORE = { "Cache-Control": "no-store" };
 
 /** Starts a run: body { message, parentRunId? }. Streams newline-delimited JSON progress, then the run's status. */
 export async function POST(request: Request) {
@@ -16,13 +20,27 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "Send JSON like { \"message\": \"...\" }." }, { status: 400 });
   }
+  let prepared: Awaited<ReturnType<typeof prepareRun>>;
   try {
-    const prepared = await prepareRun(body);
-    return new Response(runStream(prepared), {
-      headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
-    });
+    prepared = await prepareRun(body);
   } catch (err) {
     if (err instanceof RunInputError) return Response.json({ error: err.message }, { status: 400 });
     throw err;
   }
+
+  // The caps come after the cheap input checks, so a mistyped request doesn't use up a search (Issue 061).
+  const access = accessOf(request.headers.get("cookie"));
+  let caps: Awaited<ReturnType<typeof reserveRun>>;
+  try {
+    caps = await reserveRun({ ip: clientIp(request), sessionId: access.state === "unlocked" ? access.session.sid : undefined });
+  } catch (err) {
+    // The caps guard the spending, so when they can't be counted, nothing is spent.
+    console.error(`[caps] could not check the caps: ${err instanceof Error ? err.message : String(err)}`);
+    return Response.json({ error: "Live search is unavailable right now. Saved searches are still open; please try again later." }, { status: 503, headers: NO_STORE });
+  }
+  if (!caps.ok) return Response.json({ error: caps.message, limit: caps.cap }, { status: 429, headers: NO_STORE });
+
+  return new Response(runStream(prepared), {
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
+  });
 }

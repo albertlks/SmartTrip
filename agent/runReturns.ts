@@ -1,9 +1,33 @@
 import { ToolFailure } from "../mcp-server/lib/results";
 import { findReturnFlights, type ReturnFlights } from "../mcp-server/lib/returnFlights";
 import { newRunContext } from "../mcp-server/lib/runContext";
+import { storageFor } from "../mcp-server/lib/storage";
 import { updateRun, type SavedRun } from "./runStore";
 
 export type ReturnFlightsResponse = ReturnFlights | { error: string };
+
+/**
+ * A failed lookup is remembered for 10 minutes (Issue 061), so pressing "Show return flights" again, or a script
+ * repeating the POST, gets the same answer instead of spending another search. Successes are saved on the run.
+ */
+export const FAILURE_TTL_SECONDS = 10 * 60;
+const failureKey = (runId: string, tripId: string) => `return-failed-${runId}-${tripId}`;
+
+async function rememberedFailure(runId: string, tripId: string): Promise<{ error: string } | null> {
+  try {
+    return await storageFor("cache").get<{ error: string }>(failureKey(runId, tripId));
+  } catch {
+    return null;
+  }
+}
+
+async function rememberFailure(runId: string, tripId: string, failure: { error: string }): Promise<void> {
+  try {
+    await storageFor("cache").set(failureKey(runId, tripId), failure, FAILURE_TTL_SECONDS);
+  } catch (err) {
+    console.error(`[run ${runId}] could not remember the failed return lookup for ${tripId}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
 
 // Two clicks at once (or two tabs) share one fetch, so they can't spend two SerpApi searches.
 const inFlight = new Map<string, Promise<ReturnFlightsResponse>>();
@@ -17,6 +41,8 @@ export async function getReturnFlights(run: SavedRun, tripId: string): Promise<R
   if (!trip) return null;
   const saved = run.returns?.[tripId];
   if (saved) return saved;
+  const failed = await rememberedFailure(run.runId, tripId);
+  if (failed) return failed;
 
   const key = `${run.runId}/${tripId}`;
   const pending = inFlight.get(key);
@@ -33,7 +59,9 @@ export async function getReturnFlights(run: SavedRun, tripId: string): Promise<R
     } catch (err) {
       if (!(err instanceof ToolFailure)) console.error(`[run ${run.runId}] return flights for ${tripId}`, err);
       const reason = err instanceof ToolFailure ? err.message : "something went wrong.";
-      return { error: `Return flight details unavailable: ${reason}` };
+      const failure = { error: `Return flight details unavailable: ${reason}` };
+      await rememberFailure(run.runId, tripId, failure);
+      return failure;
     }
   })();
   inFlight.set(key, work);

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { POST } from "../app/api/run/[runId]/trips/[tripId]/return/route";
 import { fakeLlm, type FakeTurn } from "./fakeLlm";
-import { getReturnFlights } from "./runReturns";
+import { FAILURE_TTL_SECONDS, getReturnFlights } from "./runReturns";
 import { getRun, publicRun, saveRun, updateRun, type SavedRun } from "./runStore";
 import { prepareRun, runStream } from "./runService";
 
@@ -106,7 +106,31 @@ async function main() {
     Boolean(noKey && "error" in noKey && /^Return flight details unavailable: .*SERPAPI_API_KEY/.test(noKey.error)),
     JSON.stringify(noKey),
   );
-  check("a failure is not saved, so a later retry can work", !(await getRun(live.runId))?.returns?.[t2.tripId]);
+  check("a failure is not saved on the run", !(await getRun(live.runId))?.returns?.[t2.tripId]);
+
+  // ---- a failure is remembered for 10 minutes (Issue 061) ----
+  // With a key set, a retry would now search; within 10 minutes it gets the remembered answer instead.
+  process.env.SERPAPI_API_KEY = "test-key-never-sent";
+  const fetchBefore = globalThis.fetch;
+  let fetches = 0;
+  globalThis.fetch = (async () => {
+    fetches++;
+    return Response.json({ error: "should not be called" }, { status: 500 });
+  }) as typeof fetch;
+  const repeated = await getReturnFlights(live, t2.tripId);
+  globalThis.fetch = fetchBefore;
+  delete process.env.SERPAPI_API_KEY;
+  check(
+    "repeating a failed lookup within 10 minutes gives the same answer and makes no request",
+    fetches === 0 && JSON.stringify(repeated) === JSON.stringify(noKey),
+    `${fetches} fetches, ${JSON.stringify(repeated)}`,
+  );
+  const remembered = (await readdir(process.env.SMARTTRIP_CACHE_DIR!)).find((f) => f.startsWith(`return-failed-${live.runId}-${t2.tripId}`));
+  const envelope = remembered ? JSON.parse(await readFile(path.join(process.env.SMARTTRIP_CACHE_DIR!, remembered), "utf8")) : null;
+  const minutes = envelope ? (envelope.expiresAt - Date.now()) / 60_000 : 0;
+  check(`the failure expires after ${FAILURE_TTL_SECONDS / 60} minutes, so a later retry can work`, minutes > 9.9 && minutes <= 10, String(minutes));
+  // The checks below reuse this run and trip with other flight sources, which a real run never does: start afresh.
+  process.env.SMARTTRIP_CACHE_DIR = await mkdtemp(path.join(tmpdir(), "smarttrip-cache-"));
 
   const fixtureOnly = { ...live, trips: live.trips!.map((t) => ({ ...t, flight: { ...t.flight, source: "fixture" as const } })), returns: {} };
   const noFixture = await getReturnFlights(fixtureOnly, t2.tripId);
@@ -143,6 +167,8 @@ async function main() {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(returnFixture, { headers: { "content-type": "application/json" } });
   process.env.SERPAPI_API_KEY = "test-key";
+  // 60 stubbed lookups at once: more than the daily SerpApi cap (Issue 061), which this test isn't about.
+  process.env.CAP_SERPAPI_PER_DAY = "1000";
   const liveTrip = (tripId: string, token: string) => ({ ...t1, tripId, flight: { ...t1.flight, source: "serpapi" as const, departureToken: token } });
   const many: SavedRun[] = Array.from({ length: 20 }, (_, i) => {
     const runId = crypto.randomUUID();
@@ -153,6 +179,7 @@ async function main() {
   // happen before either save, losing one trip's returns.
   await Promise.all(many.flatMap((r) => r.trips!.map((t) => getReturnFlights(r, t.tripId))));
   globalThis.fetch = realFetch;
+  delete process.env.CAP_SERPAPI_PER_DAY;
   const reread = await Promise.all(many.map((r) => getRun(r.runId)));
   const complete = reread.filter((r) => r && Object.keys(r.returns ?? {}).length === 3).length;
   check("20 runs x 3 trips' returns fetched at once all read back complete after a restart", complete === 20, `${complete} of 20 complete`);

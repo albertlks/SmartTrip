@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type OpenAI from "openai";
 import { maxConversationChars, maxConversationTurns } from "../mcp-server/lib/limits";
 import { describeLlmError, llmProvider } from "./llm";
+import { recordRunTokens } from "./runCaps";
 import { runAgent, type AgentDeps, type AgentEvent } from "./runAgent";
 import { getRun, saveRun, type SavedRun } from "./runStore";
 
@@ -91,6 +92,8 @@ export function runStream({ message, parent }: PreparedRun, deps: AgentDeps = {}
       send({ type: "run", runId, ...(parent ? { parentRunId: parent.runId } : {}) });
       try {
         const result = await runAgent(messages, onEvent, { ...deps, priorResults: parent?.results ?? [] });
+        // Counted against the day's token cap (Issue 061); a run that fails before finishing reports no usage.
+        await recordRunTokens(result.usage.promptTokens + result.usage.completionTokens);
         await saveRun({
           ...base,
           status: result.status,

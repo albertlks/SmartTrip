@@ -8,7 +8,7 @@ import { createServer } from "./createServer";
 import { newRunContext } from "./lib/runContext";
 import { findFlights, isRedEye, mapPriceInsights, mapSerpApi } from "./lib/flightProviders";
 import { findReturnFlights } from "./lib/returnFlights";
-import { cacheKey, monthlyUsage, serpapiSearch } from "./lib/serpapi";
+import { cacheKey, dailyUsage, monthlyUsage, serpapiSearch } from "./lib/serpapi";
 
 // Weather comes from saved Open-Meteo fixtures, so presentTrips makes no network calls.
 process.env.SMARTTRIP_WEATHER = "fixture";
@@ -162,7 +162,7 @@ reply = () => {
 };
 const network = await errorOf(() => serpapiSearch("google_flights", params("offline"), ctx));
 check("a network failure gives a readable message", /Could not reach SerpApi/.test(network), network);
-check("failed calls are not cached", (await readdir(process.env.SMARTTRIP_CACHE_DIR!)).every((f) => f.startsWith("serpapi-usage-")));
+check("failed calls are not cached", (await readdir(process.env.SMARTTRIP_CACHE_DIR!)).every((f) => /^serpapi-(usage|day)-/.test(f)));
 
 process.env.SERPAPI_API_KEY = "";
 before = fetchCalls;
@@ -197,6 +197,24 @@ check(
 process.env.SERPAPI_MONTHLY_LIMIT = "lots";
 check("a monthly limit that isn't a number is a clear error", /SERPAPI_MONTHLY_LIMIT must be a whole number above 0, not "lots"/.test(await errorOf(() => serpapiSearch("google_flights", params("x"), newRunContext()))));
 delete process.env.SERPAPI_MONTHLY_LIMIT;
+
+// ---- the daily cap (Issue 061) ----
+await freshCache();
+process.env.CAP_SERPAPI_PER_DAY = "2";
+ctx = newRunContext();
+await serpapiSearch("google_flights", params("day 1"), ctx);
+await serpapiSearch("google_flights", params("day 2"), ctx);
+before = fetchCalls;
+const overDay = await errorOf(() => serpapiSearch("google_flights", params("day 3"), ctx));
+const monthAfterDay = await monthlyUsage();
+check(
+  "past the daily cap a search is refused before any request, without using a monthly slot",
+  /Demo limit reached: today's 2 live flight and hotel searches are used up/.test(overDay) && fetchCalls === before && ctx.serpapiCalls === 2 && monthAfterDay.calls === 2,
+  `${overDay} | month ${monthAfterDay.calls}`,
+);
+check("today's counter is readable without spending", (await dailyUsage()).calls === 3 && (await dailyUsage()).day === new Date().toISOString().slice(0, 10));
+check("cached searches still work past the daily cap", (await serpapiSearch("google_flights", params("day 1"), ctx)).cache === "hit");
+delete process.env.CAP_SERPAPI_PER_DAY;
 
 // ---- the run's deadline (Issue 059) ----
 await freshCache();
