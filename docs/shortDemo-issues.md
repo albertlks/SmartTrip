@@ -57,7 +57,7 @@ with the checks later issues added. The two cases that failed before now pass: "
 sights". The one check still failing is a revision round on the impossible budget, where nothing cheaper exists.
 `docs/eval-results.md` has the tables.
 
-**By the numbers.** `npm run check` went from 384 to 744 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 794 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -799,3 +799,46 @@ prompt and 35k completion tokens. That is roughly $1 at Haiku 4.5 list prices.
 Files: `mcp-server/lib/revisions.ts` (`overBudgetNextStep`), `mcp-server/tools/presentTrips.ts`, `scripts/eval.ts`
 (same-checks column, notes), `data/eval/summary-after.json`, `data/eval/summary-after-first.json`,
 `docs/eval-results.md`, and tests in `mcp-server/test-revisions.ts`, `scripts/test-eval.ts`.
+
+## Issue 058: Put the cache, usage counter and run store behind one storage interface
+
+**What.** This is the first deployment guardrail. The three things the server keeps (the SerpApi cache, the monthly
+SerpApi counter and the saved runs) now go through one small interface, `mcp-server/lib/storage.ts`, so Issue 063
+can add Redis without touching their callers.
+- **The interface.** `get` (null when missing or expired), `set` with an optional expiry in seconds, `increment`
+  (atomic; the expiry is set when the counter is created, not moved by each increment) and `delete`. Keys are short
+  names (letters, digits, `.`, `-`, `_`), so a key can never point outside its folder.
+- **Two stores.** The file store, the default, keeps one readable JSON file per key: `data/cache` for the cache and
+  counter, `data/runs` for runs, with the same file names as before. Each file holds the value with its expiry, and
+  files written before this issue (bare values) still read and never expire. The memory store is for tests and is
+  selected with `SMARTTRIP_STORAGE=memory`.
+- **Cache.** Same keys, same 24-hour window, now also stored as an expiry. Identical searches made at the same time
+  share one fetch and one count; before, three parallel identical searches made three paid calls.
+- **Counter.** One key per month (`serpapi-usage-2026-12`), so a new month starts at zero by itself, and
+  `monthlyUsage()` reads it without spending anything. Issue 059 will enforce the limit with it. The old `usage.json`
+  held November's 15 calls and is no longer read; no live calls were made in December.
+- **Runs.** A saved run expires 30 days after its last save (`SMARTTRIP_RUN_TTL_DAYS`; 0 keeps runs forever). Seeded
+  runs are saved without an expiry. The run store no longer keeps its own in-memory copy: with several server
+  instances, a copy could be stale. `deleteRun` replaces the seed script's direct file delete.
+
+**Why.** The brief puts shared storage before the first deploy: on Vercel, each instance has its own temporary disk,
+so the cache, the counter and the runs would be different on every instance. A small interface keeps the Redis issue
+to one new store.
+
+**Tricky.**
+- **"Atomic" depends on the store.** The file store serializes increments within one process, and that holds across
+  every store object made for the same folder. Two processes sharing a folder could still lose a count, which is fine
+  locally. Redis `INCR` (063) is atomic across instances.
+- **One fetch for identical searches is per process.** Two instances could still each make the same search once.
+  Doing better needs a lock in Redis; noted for 063.
+- **The brief also asks to cache mapped flight and hotel records rather than raw SerpApi responses** (to keep Redis
+  entries small). Not done here: the cache is unchanged apart from its storage. It belongs with 063, where entry size
+  matters.
+- **Found on the way:** a type error in the 057 eval test (`npm run check` runs no type check), fixed here. `tsc` and
+  `eslint` are clean.
+- **Checked in the app:** seeded run `…0013` and its trip page, and `…0012`'s trip page, load from the new store, and
+  so does `/api/run/<id>`.
+
+Files: `mcp-server/lib/storage.ts` (new), `mcp-server/lib/serpapi.ts`, `agent/runStore.ts`, `scripts/seed-runs.ts`,
+`package.json`, and tests in `mcp-server/test-storage.ts` (new: the same contract against both stores),
+`mcp-server/test-serpapi.ts`, `agent/test-runs.ts`, `agent/test-returns.ts`, `scripts/test-eval.ts`.

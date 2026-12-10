@@ -1,12 +1,9 @@
-import { mkdir, readFile } from "node:fs/promises";
-import path from "node:path";
 import type OpenAI from "openai";
 import type { ReturnFlights } from "../mcp-server/lib/returnFlights";
 import type { Revision } from "../mcp-server/lib/revisions";
 import type { StoredResult } from "../mcp-server/lib/runContext";
 import type { Trip } from "../mcp-server/lib/trips";
-import { projectRoot } from "../mcp-server/lib/projectRoot";
-import { writeFileAtomic } from "../mcp-server/lib/writeAtomic";
+import { storageFor } from "../mcp-server/lib/storage";
 import type { TripRequest } from "./recordRequest";
 import type { AgentResult, AgentStatus, TraceEntry } from "./runAgent";
 
@@ -38,11 +35,17 @@ export type SavedRun = {
 
 const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** SMARTTRIP_RUNS_DIR lets tests use a temporary folder instead of data/runs/. */
-const runsDir = () => process.env.SMARTTRIP_RUNS_DIR ?? path.join(projectRoot(), "data/runs");
+// Runs live in the "runs" storage area: data/runs locally (or SMARTTRIP_RUNS_DIR), one entry per run id. Nothing is
+// kept in this process's memory, so a server with several instances (Issue 063) always reads the latest copy.
+const store = () => storageFor("runs");
 
-// Runs are kept in memory for speed and on disk so they survive a restart.
-const memory = new Map<string, SavedRun>();
+/** Days a saved run is kept, from its last save: SMARTTRIP_RUN_TTL_DAYS (default 30; 0 keeps runs forever). */
+export function runTtlSeconds(): number | undefined {
+  const raw = process.env.SMARTTRIP_RUN_TTL_DAYS?.trim();
+  const days = raw === undefined || raw === "" ? 30 : Number(raw);
+  if (!Number.isFinite(days) || days < 0) throw new Error(`SMARTTRIP_RUN_TTL_DAYS must be a number of days (0 for no expiry), not "${raw}".`);
+  return days === 0 ? undefined : Math.round(days * 24 * 60 * 60);
+}
 
 /** Only UUIDs are valid, so an id can never point outside the runs folder. */
 export const isRunId = (id: string) => RUN_ID.test(id);
@@ -62,10 +65,7 @@ function inQueue<T>(runId: string, work: () => Promise<T>): Promise<T> {
 }
 
 async function write(run: SavedRun): Promise<void> {
-  memory.set(run.runId, run);
-  const dir = runsDir();
-  await mkdir(dir, { recursive: true });
-  await writeFileAtomic(path.join(dir, `${run.runId}.json`), JSON.stringify(run));
+  await store().set(run.runId, run, runTtlSeconds());
 }
 
 export async function saveRun(run: SavedRun): Promise<void> {
@@ -88,28 +88,20 @@ export async function updateRun(runId: string, change: (latest: SavedRun) => Sav
   });
 }
 
-/** The saved run, or null if the id is invalid or unknown. A file that exists but can't be read is logged. */
+/** The saved run, or null if the id is invalid, unknown or expired. A stored run that can't be read is logged. */
 export async function getRun(runId: string): Promise<SavedRun | null> {
   if (!isRunId(runId)) return null;
-  const cached = memory.get(runId);
-  if (cached) return cached;
-  const file = path.join(runsDir(), `${runId}.json`);
-  let run: SavedRun;
   try {
-    run = JSON.parse(await readFile(file, "utf8")) as SavedRun;
+    return await store().get<SavedRun>(runId);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
-      console.error(`[runs] could not read ${runId}.json: ${err instanceof Error ? err.message : String(err)}`);
-    }
+    console.error(`[runs] could not read run ${runId}: ${err instanceof Error ? err.message : String(err)}`);
     return null;
   }
-  memory.set(runId, run);
-  return run;
 }
 
-/** Forgets the in-memory copies (for tests that simulate a server restart). */
-export function clearRunMemory(): void {
-  memory.clear();
+/** Removes a saved run (the seed script uses it to drop the copy saved under a random id). */
+export async function deleteRun(runId: string): Promise<void> {
+  if (isRunId(runId)) await store().delete(runId);
 }
 
 /**

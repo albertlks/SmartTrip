@@ -1,10 +1,10 @@
 // Run with: npx tsx agent/test-runs.ts
 // No LLM or API calls: runs are driven by a scripted fake LLM, and saved runs go to a temporary folder.
-import { mkdtemp, readdir } from "node:fs/promises";
+import { mkdtemp, readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fakeLlm, type FakeTurn } from "./fakeLlm";
-import { clearRunMemory, getRun, isRunId, publicRun } from "./runStore";
+import { deleteRun, getRun, isRunId, publicRun, runTtlSeconds, saveRun } from "./runStore";
 import { MAX_MESSAGE_LENGTH, prepareRun, RunInputError, runStream, type RunEvent } from "./runService";
 import { editMessage } from "../lib/requestChips";
 
@@ -80,12 +80,34 @@ async function main() {
   check("progress events name each tool", toolNames.join() === "recordRequest,searchFlights,searchHotels,presentTrips", toolNames.join());
 
   const runId = (first as { runId: string }).runId;
-  clearRunMemory(); // as after a server restart
   const saved = await getRun(runId);
   check("the run is saved to disk and loads after a restart", saved?.status === "done" && saved.trips?.length === 1, JSON.stringify(saved?.status));
   check("the saved run has the request, trips, trace, and usage", saved?.request?.budget === 1600 && saved.trace.length === 4 && saved.usage.llmCalls === 4);
   const files = await readdir(process.env.SMARTTRIP_RUNS_DIR);
   check("one file per run, named by its id", files.length === 1 && files[0] === `${runId}.json`, files.join(", "));
+  // Saved runs expire 30 days after their last save (Issue 058); SMARTTRIP_RUN_TTL_DAYS changes it, 0 keeps them.
+  const stored = JSON.parse(await readFile(path.join(process.env.SMARTTRIP_RUNS_DIR, files[0]), "utf8"));
+  const days = (stored.expiresAt - Date.now()) / 86_400_000;
+  check("a saved run expires 30 days after it was saved", stored.$storage === 1 && days > 29.99 && days <= 30, String(days));
+  const ttlEnv = process.env.SMARTTRIP_RUN_TTL_DAYS;
+  process.env.SMARTTRIP_RUN_TTL_DAYS = "0";
+  const keep = runTtlSeconds();
+  process.env.SMARTTRIP_RUN_TTL_DAYS = "7";
+  const week = runTtlSeconds();
+  process.env.SMARTTRIP_RUN_TTL_DAYS = "soon";
+  let bad = "";
+  try {
+    runTtlSeconds();
+  } catch (err) {
+    bad = (err as Error).message;
+  }
+  if (ttlEnv === undefined) delete process.env.SMARTTRIP_RUN_TTL_DAYS;
+  else process.env.SMARTTRIP_RUN_TTL_DAYS = ttlEnv;
+  check("SMARTTRIP_RUN_TTL_DAYS: 0 keeps runs, 7 is a week, anything else is an error", keep === undefined && week === 7 * 86_400 && /must be a number of days/.test(bad), `${keep} ${week} ${bad}`);
+  const copyId = "00000000-0000-4000-8000-00000000c0de";
+  await saveRun({ ...saved!, runId: copyId });
+  await deleteRun(copyId);
+  check("deleteRun removes a saved run", (await getRun(copyId)) === null);
 
   const view = publicRun({ ...saved!, trips: saved!.trips!.map((t) => ({ ...t, flight: { ...t.flight, departureToken: "secret" } })) });
   check("the browser's view has no conversation or flight tokens", !("messages" in view) && !JSON.stringify(view).includes("secret"));
@@ -175,7 +197,6 @@ async function main() {
   process.env.AGENT_MAX_STEPS = "5";
   const capped = await readEvents(runStream(await prepareRun({ message: "Honolulu to Seattle, $1,600" }), { llm: fakeLlm(keepsSearching) }));
   delete process.env.AGENT_MAX_STEPS;
-  clearRunMemory();
   const cappedRun = await getRun((capped[0] as { runId: string }).runId);
   check(
     "a run that hits the step limit after presentTrips is saved as stopped_early with its trips",

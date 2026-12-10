@@ -1,11 +1,8 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile } from "node:fs/promises";
-import path from "node:path";
-import { DATA_DIR } from "./data";
 import { demoOffline } from "./providers";
 import { ToolFailure } from "./results";
 import type { RunContext } from "./runContext";
-import { writeFileAtomic } from "./writeAtomic";
+import { storageFor } from "./storage";
 
 // Every SerpApi call goes through serpapiSearch: the free plan allows 250 searches a month,
 // so each one is cached for a day, capped per run, counted per month, and never retried.
@@ -20,12 +17,14 @@ export type SerpApiResult<T> = {
 };
 
 type CacheEntry = { fetchedAt: number; engine: string; params: Record<string, string>; response: unknown };
-type Usage = { month: string; calls: number };
+export type Usage = { month: string; calls: number };
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** Each month's counter outlives its month, so the last count can still be read for a while. */
+const USAGE_TTL_SECONDS = 62 * 24 * 60 * 60;
 
-/** SMARTTRIP_CACHE_DIR lets tests use a temporary folder instead of data/cache/. */
-const cacheDir = () => process.env.SMARTTRIP_CACHE_DIR ?? path.join(DATA_DIR, "cache");
+// The cache and the counter live in the "cache" storage area (data/cache locally, or SMARTTRIP_CACHE_DIR).
+const store = () => storageFor("cache");
 
 const log = (message: string) => console.error(`[serpapi] ${message}`);
 
@@ -39,13 +38,22 @@ export function cacheKey(engine: string, params: Record<string, string>): string
   return createHash("sha1").update(`${engine}?${query}`).digest("hex").slice(0, 16);
 }
 
+/** The storage key of a search: also its file name in data/cache, as before Issue 058. */
+const entryKey = (engine: string, params: Record<string, string>) => `${engine}-${cacheKey(engine, params)}`;
+
+const fresh = (entry: CacheEntry | null) =>
+  entry && typeof entry.fetchedAt === "number" && Date.now() - entry.fetchedAt < CACHE_TTL_MS ? entry : null;
+
+/** A cached entry within the 24h window, or null. A storage error reads as a miss. */
+const readEntry = (key: string) =>
+  store()
+    .get<CacheEntry>(key)
+    .then(fresh)
+    .catch(() => null);
+
 /** When a search's cached response was fetched (ms), if it is still within the 24h window; null otherwise. Costs nothing. */
 export async function cachedAt(engine: string, params: Record<string, string>): Promise<number | null> {
-  const file = path.join(cacheDir(), `${engine}-${cacheKey(engine, params)}.json`);
-  const entry = await readFile(file, "utf8")
-    .then((t) => JSON.parse(t) as CacheEntry)
-    .catch(() => null);
-  return entry && typeof entry.fetchedAt === "number" && Date.now() - entry.fetchedAt < CACHE_TTL_MS ? entry.fetchedAt : null;
+  return (await readEntry(entryKey(engine, params)))?.fetchedAt ?? null;
 }
 
 function age(ms: number): string {
@@ -55,36 +63,34 @@ function age(ms: number): string {
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-// Tools can run in parallel, so counter updates are chained to avoid losing a count. Each update catches its own
-// errors: one rejected link would otherwise reject every later update, and with it every live search, until restart.
-let usageUpdate: Promise<Usage | null> = Promise.resolve(null);
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+const usageKey = (month: string) => `serpapi-usage-${month}`;
 
-/**
- * Adds one live call to data/cache/usage.json, starting over in a new month. Returns null when the count could not be
- * saved: the counter is informational, so a failed write is logged and the search goes ahead.
- */
-function countCall(dir: string): Promise<Usage | null> {
-  usageUpdate = usageUpdate.then(async () => {
-    const file = path.join(dir, "usage.json");
-    const month = new Date().toISOString().slice(0, 7);
-    try {
-      const saved = await readFile(file, "utf8")
-        .then((t) => JSON.parse(t) as Usage)
-        .catch(() => null);
-      const usage = { month, calls: (saved?.month === month ? saved.calls : 0) + 1 };
-      await mkdir(dir, { recursive: true });
-      await writeFileAtomic(file, JSON.stringify(usage));
-      return usage;
-    } catch (err) {
-      log(`could not update usage.json (${errorText(err)}); this search is not counted`);
-      return null;
-    }
-  });
-  return usageUpdate;
+/** Live SerpApi calls counted this month (UTC), from storage. Never spends a search. */
+export async function monthlyUsage(): Promise<Usage> {
+  const month = thisMonth();
+  return { month, calls: (await store().get<number>(usageKey(month))) ?? 0 };
 }
 
 /**
- * One SerpApi search, from the 24h disk cache when possible. A live call counts against the run's cap
+ * Adds one live call to this month's counter (a new key each month, so it starts over by itself). Returns null when
+ * the count could not be saved: the counter is informational, so a failed write is logged and the search goes ahead.
+ */
+async function countCall(): Promise<Usage | null> {
+  const month = thisMonth();
+  try {
+    return { month, calls: await store().increment(usageKey(month), USAGE_TTL_SECONDS) };
+  } catch (err) {
+    log(`could not update the monthly usage counter (${errorText(err)}); this search is not counted`);
+    return null;
+  }
+}
+
+// Identical searches made at the same time share one fetch (and one count): the second waits for the first.
+const inFlight = new Map<string, Promise<SerpApiResult<unknown>>>();
+
+/**
+ * One SerpApi search, from the 24h cache when possible. A live call counts against the run's cap
  * (ctx.maxSerpapiCalls) and the monthly counter. Throws SerpApiError with a readable message on any failure.
  */
 export async function serpapiSearch<T>(
@@ -92,17 +98,27 @@ export async function serpapiSearch<T>(
   params: Record<string, string>,
   ctx: RunContext,
 ): Promise<SerpApiResult<T>> {
-  const dir = cacheDir();
-  const file = path.join(dir, `${engine}-${cacheKey(engine, params)}.json`);
-
-  const cached = await readFile(file, "utf8")
-    .then((t) => JSON.parse(t) as CacheEntry)
-    .catch(() => null);
-  if (cached && typeof cached.fetchedAt === "number" && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
+  const key = entryKey(engine, params);
+  const cached = await readEntry(key);
+  if (cached) {
     log(`${engine} hit, cached ${age(Date.now() - cached.fetchedAt)} ago`);
     return { response: cached.response as T, cache: "hit", fetchedAt: cached.fetchedAt };
   }
+  const shared = inFlight.get(key);
+  if (shared) {
+    log(`${engine} miss, sharing the identical search already in flight`);
+    return shared as Promise<SerpApiResult<T>>;
+  }
+  const fetching = fetchLive<T>(engine, params, key, ctx);
+  inFlight.set(key, fetching);
+  const done = () => {
+    if (inFlight.get(key) === fetching) inFlight.delete(key);
+  };
+  fetching.then(done, done);
+  return fetching;
+}
 
+async function fetchLive<T>(engine: string, params: Record<string, string>, key: string, ctx: RunContext): Promise<SerpApiResult<T>> {
   // Cache hits above are still served: they cost nothing.
   if (demoOffline()) {
     throw new SerpApiError("Live search is off for this demo (DEMO_FALLBACK=offline); only saved results can be shown.");
@@ -121,7 +137,7 @@ export async function serpapiSearch<T>(
   }
   // Counted before the request so parallel calls can't overshoot the cap.
   ctx.serpapiCalls++;
-  const usage = await countCall(dir);
+  const usage = await countCall();
   log(`${engine} miss, calling SerpApi (run ${ctx.serpapiCalls}/${ctx.maxSerpapiCalls}, this month ${usage?.calls ?? "?"})`);
 
   const url = new URL("https://serpapi.com/search");
@@ -153,8 +169,7 @@ export async function serpapiSearch<T>(
   // The search is already paid for, so a failed cache write is logged and the response still returned.
   const entry: CacheEntry = { fetchedAt: Date.now(), engine, params, response: body };
   try {
-    await mkdir(dir, { recursive: true });
-    await writeFileAtomic(file, JSON.stringify(entry));
+    await store().set(key, entry, CACHE_TTL_MS / 1000);
   } catch (err) {
     log(`could not save ${engine} to the cache (${errorText(err)}); the next identical search will call SerpApi again`);
   }

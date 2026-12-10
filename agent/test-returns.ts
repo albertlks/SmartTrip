@@ -6,7 +6,7 @@ import path from "node:path";
 import { POST } from "../app/api/run/[runId]/trips/[tripId]/return/route";
 import { fakeLlm, type FakeTurn } from "./fakeLlm";
 import { getReturnFlights } from "./runReturns";
-import { clearRunMemory, getRun, publicRun, saveRun, updateRun, type SavedRun } from "./runStore";
+import { getRun, publicRun, saveRun, updateRun, type SavedRun } from "./runStore";
 import { prepareRun, runStream } from "./runService";
 
 // Weather comes from saved Open-Meteo fixtures, so presentTrips makes no network calls.
@@ -88,7 +88,6 @@ async function main() {
   const outboundIds = new Set(run.trips!.map((t) => t.flight.id));
   check("return ids never collide with outbound ids", options.every((o) => !outboundIds.has(o.id)));
 
-  clearRunMemory(); // as after a restart: the saved result must come from disk
   const reloaded = await getRun(run.runId);
   check("the result is saved on the run", Boolean(reloaded?.returns?.[t1.tripId]));
 
@@ -152,28 +151,23 @@ async function main() {
   await Promise.all(many.map((r) => saveRun(r)));
   // As if the trips were opened after a restart: each save must re-read its run from disk, and two reads could both
   // happen before either save, losing one trip's returns.
-  clearRunMemory();
   await Promise.all(many.flatMap((r) => r.trips!.map((t) => getReturnFlights(r, t.tripId))));
   globalThis.fetch = realFetch;
-  clearRunMemory();
   const reread = await Promise.all(many.map((r) => getRun(r.runId)));
   const complete = reread.filter((r) => r && Object.keys(r.returns ?? {}).length === 3).length;
   check("20 runs x 3 trips' returns fetched at once all read back complete after a restart", complete === 20, `${complete} of 20 complete`);
 
   // Two updates at once with nothing in memory both read the file first; each must still see the other's change.
   const pair = many[1];
-  clearRunMemory();
   await Promise.all(
     ["a", "b"].map((key) => updateRun(pair.runId, (latest) => ({ ...latest, returns: { ...latest.returns, [key]: latest.returns!.t1 } }))),
   );
-  clearRunMemory();
   const both = Object.keys((await getRun(pair.runId))?.returns ?? {});
   check("two updates at once after a restart both survive", both.includes("a") && both.includes("b"), both.join(", "));
 
   // Saves of different sizes to one run at once: the file must parse and hold the last one.
   const target = many[0];
   await Promise.all(Array.from({ length: 10 }, (_, i) => saveRun({ ...target, message: "x".repeat(i % 2 ? 5000 : 10) + i })));
-  clearRunMemory();
   check("10 saves at once leave a readable file holding the last save", (await getRun(target.runId))?.message.endsWith("9") === true);
   const leftovers = (await readdir(process.env.SMARTTRIP_RUNS_DIR!)).filter((f) => f.endsWith(".tmp"));
   check("no temporary files are left in the runs folder", leftovers.length === 0, leftovers.join(", "));
@@ -188,7 +182,7 @@ async function main() {
   const missingRun = await getRun(crypto.randomUUID());
   console.error = consoleError;
   check("an unreadable run file gives null", brokenRun === null);
-  check("an unreadable run file is logged by name", logs.length === 1 && logs[0].includes(`could not read ${broken}.json`), logs.join(" | "));
+  check("an unreadable run file is logged by name", logs.length === 1 && logs[0].includes(`could not read run ${broken}:`), logs.join(" | "));
   check("a missing run file gives null without a log line", missingRun === null && logs.length === 1);
 
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll return-flight checks passed");

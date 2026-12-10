@@ -8,7 +8,7 @@ import { createServer } from "./createServer";
 import { newRunContext } from "./lib/runContext";
 import { findFlights, isRedEye, mapPriceInsights, mapSerpApi } from "./lib/flightProviders";
 import { findReturnFlights } from "./lib/returnFlights";
-import { cacheKey, serpapiSearch } from "./lib/serpapi";
+import { cacheKey, monthlyUsage, serpapiSearch } from "./lib/serpapi";
 
 // Weather comes from saved Open-Meteo fixtures, so presentTrips makes no network calls.
 process.env.SMARTTRIP_WEATHER = "fixture";
@@ -65,7 +65,10 @@ check(
 );
 
 const [cacheFile] = (await readdir(dir)).filter((f) => f.startsWith("google_hotels-"));
-const entry = JSON.parse(await readFile(path.join(dir, cacheFile), "utf8"));
+// Stored with its expiry since Issue 058: { $storage, expiresAt, value }.
+const envelope = JSON.parse(await readFile(path.join(dir, cacheFile), "utf8"));
+const entry = envelope.value;
+check("a cache entry expires after 24 hours in storage too", envelope.$storage === 1 && Math.abs(envelope.expiresAt - (entry.fetchedAt + 24 * 60 * 60 * 1000)) < 5_000, JSON.stringify({ ...envelope, value: "…" }));
 await writeFile(path.join(dir, cacheFile), JSON.stringify({ ...entry, fetchedAt: Date.now() - 25 * 60 * 60 * 1000 }));
 const callsBefore = fetchCalls;
 const expired = await serpapiSearch("google_hotels", { ...entry.params }, ctx);
@@ -76,18 +79,31 @@ check("the key is never written to the cache folder", saved.every((text) => !tex
 check("cache writes leave no temporary files", (await readdir(dir)).every((f) => !f.endsWith(".tmp")));
 
 // ---- monthly counter ----
-const usage = JSON.parse(await readFile(path.join(dir, "usage.json"), "utf8"));
+const usage = await monthlyUsage();
 const month = new Date().toISOString().slice(0, 7);
-check("usage.json counts live calls this month (3)", usage.month === month && usage.calls === 3, JSON.stringify(usage));
+check("the counter has this month's live calls (3)", usage.month === month && usage.calls === 3, JSON.stringify(usage));
+check("each month has its own counter, so a new month starts at 0", (await readdir(dir)).includes(`serpapi-usage-${month}.json`), (await readdir(dir)).join(", "));
+// A counter left from before Issue 058 is ignored: it only ever held a past month.
 await writeFile(path.join(dir, "usage.json"), JSON.stringify({ month: "2020-01", calls: 99 }));
 await serpapiSearch("google_hotels", params("hotels in Eugene"), ctx);
-const reset = JSON.parse(await readFile(path.join(dir, "usage.json"), "utf8"));
-check("usage.json starts over in a new month", reset.month === month && reset.calls === 1, JSON.stringify(reset));
+const reset = await monthlyUsage();
+check("an old usage.json doesn't change this month's count", reset.calls === 4, JSON.stringify(reset));
 
 // Parallel calls must not lose counts.
 await Promise.all(["a", "b", "c", "d"].map((q) => serpapiSearch("google_maps", params(q), newRunContext())));
-const parallel = JSON.parse(await readFile(path.join(dir, "usage.json"), "utf8"));
-check("4 parallel live calls add 4 to the counter", parallel.calls === 5, JSON.stringify(parallel));
+const parallel = await monthlyUsage();
+check("4 parallel live calls add 4 to the counter", parallel.calls === 8, JSON.stringify(parallel));
+
+// Identical searches at the same time share one fetch and one count.
+const fetchesBefore = fetchCalls;
+const twinCtx = newRunContext();
+const twins = await Promise.all([1, 2, 3].map(() => serpapiSearch("google_maps", params("same place"), twinCtx)));
+check(
+  "3 identical searches at once make 1 fetch, count once, and all get the response",
+  fetchCalls === fetchesBefore + 1 && (await monthlyUsage()).calls === 9 && twinCtx.serpapiCalls === 1 &&
+    twins.every((t) => JSON.stringify(t.response) === JSON.stringify(twins[0].response)),
+  `fetches ${fetchCalls - fetchesBefore}, run calls ${twinCtx.serpapiCalls}`,
+);
 
 // ---- failed disk writes never stop live search ----
 // A cache folder under a regular file can't be created (ENOTDIR), so both the counter and the cache write fail.
@@ -105,17 +121,17 @@ console.error = consoleError;
 check("a search whose counter and cache writes fail still returns the response", !unwritableError && unwritable !== null, unwritableError);
 check(
   "the failed writes are logged, without the key",
-  logs.some((l) => /could not update usage\.json/.test(l)) &&
+  logs.some((l) => /could not update the monthly usage counter/.test(l)) &&
     logs.some((l) => /could not save google_flights to the cache/.test(l)) &&
     logs.some((l) => /this month \?/.test(l)) &&
     logs.every((l) => !l.includes(KEY)),
   logs.join("\n      "),
 );
 
-const healthy = await freshCache();
+await freshCache();
 await serpapiSearch("google_flights", params("after failure 1"), newRunContext());
 await serpapiSearch("google_flights", params("after failure 2"), newRunContext());
-const recovered = JSON.parse(await readFile(path.join(healthy, "usage.json"), "utf8"));
+const recovered = await monthlyUsage();
 check("later searches still work and are counted after a failed write", recovered.calls === 2, JSON.stringify(recovered));
 
 // ---- per-run cap ----
@@ -146,7 +162,7 @@ reply = () => {
 };
 const network = await errorOf(() => serpapiSearch("google_flights", params("offline"), ctx));
 check("a network failure gives a readable message", /Could not reach SerpApi/.test(network), network);
-check("failed calls are not cached", (await readdir(process.env.SMARTTRIP_CACHE_DIR!)).every((f) => f === "usage.json"));
+check("failed calls are not cached", (await readdir(process.env.SMARTTRIP_CACHE_DIR!)).every((f) => f.startsWith("serpapi-usage-")));
 
 process.env.SERPAPI_API_KEY = "";
 before = fetchCalls;

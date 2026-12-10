@@ -2,20 +2,19 @@
 // Saves example runs to data/runs/ (gitignored) so the results pages can be built and checked without the LLM
 // gateway or SerpApi. Each run goes through the real agent loop and tools, driven by a scripted fake LLM, so its
 // trips and trace look like a live run's. Ids are fixed, so the URLs stay the same each time you seed.
-import { unlink } from "node:fs/promises";
-import path from "node:path";
 import OpenAI from "openai";
 import { fakeLlm, type FakeTurn } from "../agent/fakeLlm";
-import { getRun, saveRun } from "../agent/runStore";
+import { deleteRun, getRun, saveRun } from "../agent/runStore";
 import { prepareRun, runStream, type RunEvent } from "../agent/runService";
 import { findFlights } from "../mcp-server/lib/flightProviders";
 import { findActivities } from "../mcp-server/lib/activityProviders";
 import { findHotels } from "../mcp-server/lib/hotelProviders";
-import { projectRoot } from "../mcp-server/lib/projectRoot";
 import { newRunContext } from "../mcp-server/lib/runContext";
 
 // Weather comes from saved Open-Meteo fixtures, so presentTrips makes no network calls.
 process.env.SMARTTRIP_WEATHER = "fixture";
+// Seeded runs are fixed examples with fixed URLs: kept until the next seed, not expired after 30 days like other runs.
+process.env.SMARTTRIP_RUN_TTL_DAYS = "0";
 
 type Seed = {
   id: string;
@@ -772,9 +771,8 @@ async function seed(s: Seed): Promise<string> {
   // Save under the fixed id and drop the copy under the random one.
   const run = await getRun(first.runId);
   if (!run) throw new Error(`${s.title}: the run was not saved.`);
-  const dir = process.env.SMARTTRIP_RUNS_DIR ?? path.join(projectRoot(), "data/runs");
   await saveRun({ ...run, runId: s.id });
-  await unlink(path.join(dir, `${first.runId}.json`));
+  await deleteRun(first.runId);
   return `${last?.type ?? "?"}${run.trips ? `, ${run.trips.length} trips` : ""}`;
 }
 

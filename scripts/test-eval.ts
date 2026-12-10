@@ -151,7 +151,7 @@ async function main() {
   const [paced, crowded] = [planRun([1, 3, 2]), planRun([2, 4])].map((r) => grade({ check: "bestMatchDayPlan", maxPerDay: 3 }, [r]));
   check("a paced plan passes and a crowded day fails", paced.pass && paced.detail === "3 days: 1, 3, 2 places" && !crowded.pass, JSON.stringify([paced, crowded]));
   const rated = (rating: number | undefined) =>
-    grade({ check: "bestMatchHotelRating", min: 4 }, [{ ...oldRun, trips: [{ ...oldTrip, hotel: { ...oldTrip.hotel, name: "Inn", rating } }] } as typeof oldRun]);
+    grade({ check: "bestMatchHotelRating", min: 4 }, [{ ...oldRun, trips: [{ ...oldTrip, hotel: { name: "Inn", rating } }] } as unknown as typeof oldRun]);
   const [good4, low, unrated] = [rated(4.2), rated(3.6), rated(undefined)];
   check(
     "the hotel-rating check passes 4.2, fails 3.6 and an unrated hotel",
