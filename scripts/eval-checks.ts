@@ -14,6 +14,7 @@ export type Check = Turn &
     | { check: "cheapestFirst" }
     | { check: "tripsTravelers"; equals: number }
     | { check: "bestMatchHotelMiles"; max: number }
+    | { check: "bestMatchHotelRating"; min: number }
     | { check: "bestMatchActivities"; min: number }
     | { check: "bestMatchRelaxed"; preference: string }
     | { check: "revisionRounds"; min: number; max: number }
@@ -58,6 +59,8 @@ export function checkName(c: Check): string {
       return `trips are for ${c.equals} travelers${turn}`;
     case "bestMatchHotelMiles":
       return `best match hotel within ${c.max} mi of downtown${turn}`;
+    case "bestMatchHotelRating":
+      return `best match hotel rated at least ${c.min}${turn}`;
     case "bestMatchActivities":
       return `best match has at least ${c.min} activities${turn}`;
     case "bestMatchRelaxed":
@@ -129,6 +132,10 @@ export function grade(c: Check, turns: AgentResult[]): CheckResult {
     case "bestMatchHotelMiles": {
       const miles = best?.hotel.milesToDowntown;
       return result(miles !== undefined && miles <= c.max, best ? `${miles ?? "unknown"} mi (${best.hotel.name})` : "no trips");
+    }
+    case "bestMatchHotelRating": {
+      const rating = best?.hotel.rating;
+      return result(rating !== undefined && rating >= c.min, best ? `${rating ?? "unrated"} (${best.hotel.name})` : "no trips");
     }
     case "toolCalled": {
       const calls = run.trace.filter((e) => e.name === c.tool && !e.isError);

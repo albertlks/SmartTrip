@@ -440,6 +440,41 @@ async function main() {
     JSON.stringify(dayPlan) ?? JSON.stringify(sights.trace.filter((t) => t.isError)),
   );
 
+  // ---- the hotel-choice skill (Issue 056): loaded in the same turn as the searches ----
+  check(
+    "the prompt sends hotel preferences to the hotel-choice skill, alongside the searches",
+    /^- hotel-choice: Use when choosing hotels from searchHotels/m.test(realPrompt) &&
+      realPrompt.includes("call loadSkill for hotel-choice in the same turn as the searches"),
+  );
+  const hotelPick = await runAgent(user, undefined, {
+    llm: fakeLlm([
+      { calls: [{ name: "recordRequest", args: { ...futureRequest, preferences: ["walkable to downtown"] } }] },
+      { calls: [...(searchTurn.calls ?? []), { name: "loadSkill", args: { name: "hotel-choice" } }] },
+      {
+        calls: [
+          {
+            name: "presentTrips",
+            args: {
+              budget: 1600,
+              travelers: 2,
+              trips: [{ flightId: "f001", hotelId: "h002", reason: "Nonstop; rated 4.2, half a mile from downtown." }],
+            },
+          },
+        ],
+      },
+      { text: "Done." },
+    ]),
+  });
+  const hotelSteps = hotelPick.trace.map((t) => t.name);
+  const hotelSkill = hotelPick.trace.find((t) => t.name === "loadSkill");
+  check(
+    "the agent loads the real hotel-choice text in the search turn, before presentTrips",
+    Boolean(hotelSkill && !hotelSkill.isError && /## 2\. Trust ratings that many guests gave/.test(hotelSkill.result)) &&
+      hotelSteps.indexOf("loadSkill") < hotelSteps.indexOf("presentTrips"),
+    `${hotelSteps.join(", ")} | ${hotelSkill?.result.slice(0, 120)}`,
+  );
+  check("the hotel-choice run presents its trip", hotelPick.trips?.[0]?.hotel.id === "h002", JSON.stringify(hotelPick.trips?.[0]?.hotel));
+
   const none = await presentWith({ relaxedPreference: relaxed });
   check("assumptions are optional: none saves an empty list", JSON.stringify(none.trips?.[0]?.assumptions) === "[]", JSON.stringify(none.trips?.[0]));
 

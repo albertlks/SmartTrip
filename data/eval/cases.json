@@ -101,7 +101,9 @@
     "checks": [
       { "check": "status", "is": "done" },
       { "check": "bestMatchHotelMiles", "max": 1 },
-      { "check": "bestMatchFits" }
+      { "check": "bestMatchFits" },
+      { "check": "bestMatchHotelRating", "min": 4, "needs": "Issue 056" },
+      { "check": "toolCalled", "tool": "loadSkill", "withArgs": { "name": "hotel-choice" }, "needs": "Issue 056" }
     ]
   },
   {

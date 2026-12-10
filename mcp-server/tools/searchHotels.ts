@@ -19,6 +19,12 @@ export const searchHotelsInput = z.object({
   sort: z.enum(["price", "rating"]).optional().describe('"price" (cheapest first, the default) or "rating" (best rated first).'),
 });
 
+/** Every field name the model can see in a searchHotels result, typed against the record so a rename breaks the build. */
+export const HOTEL_FIELDS = [
+  "source", "nights", "count", "results",
+  "id", "name", "city", "area", "tier", "pricePerNight", "stayTotal", "rating", "reviews", "milesToAirport", "milesToDowntown", "notes",
+] as const satisfies readonly (keyof HotelRecord | "source" | "count" | "results")[];
+
 /** What the model sees: the record without bookkeeping fields (kind, dates, coordinates, cache). */
 function forModel(r: HotelRecord) {
   const { kind: _k, checkIn: _i, checkOut: _o, nights: _n, latitude: _lat, longitude: _lon, cache: _c, fetchedAt: _f, destination: _d, ...rest } = r;

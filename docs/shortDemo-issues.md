@@ -44,13 +44,14 @@ agent what to do when nothing fits: ask `budgetGap`, then relax as little as pos
 at most two rounds. The server enforces those two rounds and saves each one on the run (053: what the best match was,
 what it became, what changed), and the trip page shows them in a "What changed" card (054). The second skill,
 `activity-planning` (055), plans sights day by day: 2 to 3 places a day, grouped by area, with an indoor place for
-rain, shown as "Day by day" on the trip page. The hotel-choice skill comes next (056).
+rain, shown as "Day by day" on the trip page. The third, `hotel-choice` (056), weighs ratings by how many guests gave
+them, location against price, and says when a hotel's location couldn't be checked.
 
 **Fixes from the M2 adversarial review** (036 to 040): live search no longer breaks after one failed disk write; saved
 runs can't be corrupted by two saves at once; "LA", "Seattle, WA" and "Washington DC" find the right airport; hotels
 are searched in Washington, not Dulles; and trips from a run that ran out of steps are shown, marked unconfirmed.
 
-**By the numbers.** `npm run check` went from 384 to 732 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 739 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -61,7 +62,8 @@ note and the agent's assumption. Run `…0011` ("nonstop", $1,150) shows the ove
 $516 over, the agent loads the skill and asks `budgetGap`, and the 1-stop trip comes first, $19 under budget, with
 "Skills used" on the trip page. Run `…0012` ("nonstop", $800) shows the revision limit: two rounds (a cheaper hostel,
 then 2 stops), both still over budget, then a third `budgetGap` call refused: the best match's page has a "What
-changed" card with both rounds, and the agent steps mark each round and the refusal. Run `…0009` shows
+changed" card with both rounds, and the agent steps mark each round and the refusal. Run `…0013` shows the
+hotel-choice skill skipping the two cheapest, low-rated hotels for well-reviewed ones. Run `…0009` shows
 trips from a run that stopped early.
 
 **Not done, or known limits.**
@@ -687,3 +689,55 @@ Files: `skills/activity-planning/SKILL.md` (new), `mcp-server/lib/activityAreas.
 `data/eval/cases.json`, `scripts/seed-runs.ts`, and tests in `mcp-server/test-activities.ts`,
 `mcp-server/test-skills.ts`, `mcp-server/test-client.ts`, `agent/test-agent.ts`, `lib/test-results.ts`,
 `scripts/test-eval.ts`.
+
+## Issue 056: Write the hotel-choice skill
+
+**What.** The third skill, `skills/hotel-choice/SKILL.md` (592 words, no prices), for choosing hotels from
+`searchHotels`, which lists them cheapest first:
+- **Read the fields as they are.** `rating` is the guests' score and `reviews` how many gave it; `tier` is the star
+  class, and the two must not be mixed up. `milesToAirport` is a straight line, so the ride time in `notes` wins when
+  Google gives one.
+- **Trust ratings that many guests gave.** Good is 4.0 or more with 100 or more reviews; 3.5 to 3.9 is acceptable;
+  below 3.5 only when nothing better fits, and the reason says so. Under about 50 reviews, the rating is uncertain.
+- **Location versus price.** A location the user asked for is a requirement. With no preference, a much better rated
+  hotel beats a slightly cheaper one. A hotel far from the airport has a longer ride, which the server adds to the
+  total, so the agent lets `presentTrips` compare totals.
+- **Fit the travelers.** A hostel only for cost-minded travelers who didn't ask for comfort, named as a hostel; the
+  upscale tiers when they ask for comfort.
+- **Different hotels for different reasons:** lowest-priced acceptable, best location, best rated. Reasons may quote
+  the rating and review count, never a price. It ends with a worked example from the saved live Seattle search.
+- **Wiring.** The prompt says to load it in the same turn as the searches whenever the user says anything about the
+  hotel, so it costs no extra model turn and simple requests don't load it. `over-budget-revision` now says: when
+  several cheaper hotels fit, choose between them as hotel-choice would, not just the first.
+- **The skill check covers hotel fields.** `searchHotels` exports its field names (typed against the record), so every
+  field the skill names in backticks is checked to exist.
+- **Seed `…0013`** ("good reviews; we don't mind a hostel", 2 travelers, $1,500) uses the saved live hotels. It loads
+  the skill with the searches, skips the two cheapest hotels (rated 2.7 and 2.6), and presents Green Tortoise Hostel
+  (4.6 from 2,824 guests) and Best Motel (3.9 from 255). Best Motel has the cheaper room but the higher total: it is
+  farther from the airport and the server adds the longer ride, which is exactly why the skill leaves totals to the
+  server.
+- **Eval:** two checks on `downtown-hotel`, marked as needing 056: the best match is rated at least 4.0, and the agent
+  loaded hotel-choice.
+
+**Fields the hotel results don't have** (the brief asked to name them, not invent them). Live hotels have no
+`milesToDowntown` and no `area` (only the sample data has them), and no result says whether a room is private or a
+dorm. The skill tells the agent to say a location wasn't checked rather than guess it from a name.
+
+**Real-model check (claude-haiku-4.5, about $0.08, 2026-12-10).** Both cases passed every check (12/12) under a
+separate label, so the "before" baseline is untouched:
+- `downtown-hotel` (5/5): the model loaded hotel-choice on its own, right after the searches, and presented Pike Place
+  Inn (4.2, 0.5 mi) and Downtown Grand (4.4, 0.2 mi), with reasons that quote rating and distance.
+- `basic` (7/7): no hotel preference, so the skill wasn't loaded, as designed. But its best match was Capitol Hill
+  Hostel ("shared dorm rooms") for two travelers who didn't ask for one, which is what the skill would have avoided.
+  Loading the skill on every run would fix it, at the cost of about 800 extra prompt tokens per later step.
+
+**Tricky.**
+- **Left `budgetGap`'s ordering alone** (the note from 052). Ranking fitting options by rating would push a
+  shared-dorm hostel ahead of an inn for a couple; the skill makes the agent choose between fitting hotels instead.
+- **No location for live hotels, yet.** `data/ideas.json` already has city-centre coordinates for the popular
+  destinations (`searchActivities` uses them for `milesFromCenter`), so live hotels could get a computed distance the
+  same way. Not done here, because the approved plan added no fields; a small follow-up if wanted.
+
+Files: `skills/hotel-choice/SKILL.md` (new), `skills/over-budget-revision/SKILL.md`, `agent/systemPrompt.ts`,
+`mcp-server/tools/searchHotels.ts`, `scripts/eval-checks.ts`, `data/eval/cases.json`, `scripts/seed-runs.ts`, and
+tests in `mcp-server/test-skills.ts`, `agent/test-agent.ts`, `scripts/test-eval.ts`.

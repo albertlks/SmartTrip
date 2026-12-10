@@ -16,8 +16,8 @@ order to try.
 
 ## 2. Go down the ladder; stop at the first rung that fits
 
-1. **Fits and relaxes nothing.** Usually a cheaper hotel in a similar area or tier with the same flight. Take the
-   first such option.
+1. **Fits and relaxes nothing.** Usually a cheaper hotel with the same flight. Take the first such option, or if
+   several fit, the hotel the hotel-choice skill would choose.
 2. **Relaxes one preference, by the smallest step.** Nonstop becomes 1 stop, never straight to 2 stops. "Downtown"
    becomes a hotel a little farther out, not one by the airport. Set `relaxedPreference` on that trip to the preference
    exactly as recorded and how the trip differs, for example { "preference": "nonstop", "how": "1 stop via SFO" }.

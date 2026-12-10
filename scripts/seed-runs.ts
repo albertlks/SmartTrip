@@ -661,6 +661,76 @@ async function seeds(): Promise<Seed[]> {
       ],
     },
     {
+      // The hotel-choice skill (Issue 056) on the saved Google Hotels search, which lists hotels cheapest first: the
+      // first two are rated 2.7 and 2.6, so the agent skips them for 5 Green Tortoise Hostel (4.6 from 2,824 guests,
+      // and the user allowed a hostel) and 3 Best Motel (3.9, the cheapest room rated 3.5 or more). Best Motel's total
+      // still comes out higher: it is farther from the airport, and the server adds the longer ride.
+      id: seedId(13),
+      today: SEATTLE_DEC_TODAY,
+      title: "Hotel choice: skips the cheapest low-rated hotels for well-reviewed ones",
+      message: "2 of us, Honolulu to Seattle Dec 11-15, $1,500 total. Somewhere with good reviews; we don't mind a hostel.",
+      flights: "fixture",
+      hotels: "fixture",
+      turns: [
+        {
+          calls: [
+            {
+              name: "recordRequest",
+              args: request({
+                origin: "Honolulu",
+                destinations: ["Seattle"],
+                departDate: "2026-12-11",
+                returnDate: "2026-12-15",
+                travelers: 2,
+                budget: 1500,
+                preferences: ["good reviews", "a hostel is fine"],
+              }),
+            },
+          ],
+        },
+        {
+          calls: [
+            { name: "searchFlights", args: { origin: "HNL", destination: "SEA", departDate: "2026-12-11", returnDate: "2026-12-15" } },
+            { name: "searchHotels", args: { destination: "SEA", checkIn: "2026-12-11", checkOut: "2026-12-15", travelers: 2 } },
+            { name: "loadSkill", args: { name: "hotel-choice" } },
+          ],
+        },
+        {
+          calls: [
+            {
+              name: "presentTrips",
+              args: {
+                budget: 1500,
+                travelers: 2,
+                trips: [
+                  {
+                    flightId: "f-1444-01",
+                    hotelId: liveHotels[5],
+                    reason: "Best rated: 4.6 from 2,824 guests; a hostel, as you allowed.",
+                  },
+                  {
+                    flightId: "f-1444-01",
+                    hotelId: liveHotels[3],
+                    reason: "A private motel rated 3.9 by 255 guests, if you'd rather not share; farther from the airport.",
+                  },
+                ],
+                assumptions: [
+                  "Skipped the two cheapest hotels, rated 2.7 and 2.6.",
+                  "The hotel search has no location data, so neither hotel was checked against downtown.",
+                ],
+              },
+            },
+          ],
+        },
+        {
+          text:
+            "Both trips fit your budget. The best match is Green Tortoise Hostel, rated 4.6 by 2,824 guests; Best Motel is a " +
+            "private alternative rated 3.9. I skipped the two cheapest hotels for their low ratings. The search has no location " +
+            "data, so I couldn't check how close either is to downtown.",
+        },
+      ],
+    },
+    {
       id: seedId(6),
       title: "Error: the LLM gateway is unreachable",
       message: "Honolulu to Los Angeles Dec 11-15, one traveler, $1,500.",

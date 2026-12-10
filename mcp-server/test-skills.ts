@@ -11,6 +11,7 @@ import { loadSkills, MAX_SKILL_WORDS, parseSkill } from "./lib/skills";
 import { registerLoadSkill } from "./tools/loadSkill";
 import { dayPlanDayInput, presentTripsInput, relaxedPreferenceInput } from "./tools/presentTrips";
 import { ACTIVITY_FIELDS } from "./tools/searchActivities";
+import { HOTEL_FIELDS } from "./tools/searchHotels";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -35,9 +36,8 @@ const real = loadSkills(path.resolve(import.meta.dirname, "../skills"));
 check(`every skill in skills/ is valid (${real.length}: ${real.map((s) => s.name).join(", ") || "none yet"})`, true);
 check(`real skills are at most ${MAX_SKILL_WORDS} words`, real.every((s) => s.words <= MAX_SKILL_WORDS), real.map((s) => `${s.name}: ${s.words}`).join(", "));
 
-// Every name a skill puts in backticks must be a tool the agent has or a field of presentTrips, budgetGap or
-// searchActivities, so a
-// rename breaks this test rather than the agent's instructions.
+// Every name a skill puts in backticks must be a tool the agent has or a field of presentTrips, budgetGap,
+// searchActivities or searchHotels, so a rename breaks this test rather than the agent's instructions.
 const known = new Set<string>([
   "recordRequest",
   ...TRIP_TOOLS,
@@ -47,6 +47,7 @@ const known = new Set<string>([
   ...Object.keys(dayPlanDayInput.shape),
   ...GAP_FIELDS,
   ...ACTIVITY_FIELDS,
+  ...HOTEL_FIELDS,
 ]);
 for (const skill of real) {
   const named = [...skill.instructions.matchAll(/`([A-Za-z][A-Za-z0-9]*)`/g)].map((m) => m[1]);
@@ -68,6 +69,20 @@ check(
     /set `rainyDayId` to an indoor place/.test(activities!.instructions) &&
     /lunch/.test(activities!.instructions) &&
     /Never state or estimate what a place costs/.test(activities!.instructions),
+);
+const hotels = real.find((s) => s.name === "hotel-choice");
+check(
+  "hotel-choice weighs rating by review count, never claims an unchecked location, and leaves totals to the server",
+  Boolean(hotels) &&
+    /4\.0 or higher with 100 or more `reviews`/.test(hotels!.instructions) &&
+    /Live hotels have neither/.test(hotels!.instructions) &&
+    /never call a 4\.5 rating "4\.5 stars"/.test(hotels!.instructions) &&
+    /Never\s+compare totals yourself/.test(hotels!.instructions) &&
+    /Never put a price in it/.test(hotels!.instructions),
+);
+check(
+  "over-budget-revision hands a choice between fitting hotels to hotel-choice",
+  Boolean(overBudget) && /the hotel the hotel-choice skill would choose/.test(overBudget!.instructions),
 );
 
 // ---- parsing ----

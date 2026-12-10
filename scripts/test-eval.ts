@@ -150,6 +150,14 @@ async function main() {
     ({ ...oldRun, trips: [{ ...oldTrip, dayPlan: counts.map((n, i) => ({ date: `2026-12-1${i}`, activityIds: Array(n).fill("a") })) }] }) as typeof oldRun;
   const [paced, crowded] = [planRun([1, 3, 2]), planRun([2, 4])].map((r) => grade({ check: "bestMatchDayPlan", maxPerDay: 3 }, [r]));
   check("a paced plan passes and a crowded day fails", paced.pass && paced.detail === "3 days: 1, 3, 2 places" && !crowded.pass, JSON.stringify([paced, crowded]));
+  const rated = (rating: number | undefined) =>
+    grade({ check: "bestMatchHotelRating", min: 4 }, [{ ...oldRun, trips: [{ ...oldTrip, hotel: { ...oldTrip.hotel, name: "Inn", rating } }] } as typeof oldRun]);
+  const [good4, low, unrated] = [rated(4.2), rated(3.6), rated(undefined)];
+  check(
+    "the hotel-rating check passes 4.2, fails 3.6 and an unrated hotel",
+    good4.pass && good4.detail === "4.2 (Inn)" && !low.pass && !unrated.pass && unrated.detail === "unrated (Inn)" && good4.name === "best match hotel rated at least 4",
+    JSON.stringify([good4, low, unrated]),
+  );
   const side = (flightId: string) => ({ tripId: "t1", flightId, hotelId: "h1", total: 1, withinBudget: false, overBy: 1 });
   const revisedRun = { ...oldRun, revisions: [{ round: 1, before: side("f1"), after: side("f2"), saves: 0, changes: "" }] } as typeof oldRun;
   const oneRound = grade({ check: "revisionRounds", min: 1, max: 2 }, [revisedRun]);
