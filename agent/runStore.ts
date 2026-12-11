@@ -5,6 +5,7 @@ import type { StoredResult } from "../mcp-server/lib/runContext";
 import type { Trip } from "../mcp-server/lib/trips";
 import { forVisitors, RUN_FAILED, STEP_FAILED } from "../mcp-server/lib/publicText";
 import { storageFor } from "../mcp-server/lib/storage";
+import { isSnapshot, snapshotRun } from "./snapshotStore";
 import type { TripRequest } from "./recordRequest";
 import type { AgentResult, AgentStatus, StopReason, TraceEntry } from "./runAgent";
 
@@ -71,8 +72,14 @@ async function write(run: SavedRun): Promise<void> {
   await store().set(run.runId, run, runTtlSeconds());
 }
 
+/** Saved suggested trips ship with the build and are never written over (Issue 064). */
+function refuseSnapshot(runId: string): void {
+  if (isSnapshot(runId)) throw new Error(`Run ${runId} is a saved suggested trip and can't be changed.`);
+}
+
 export async function saveRun(run: SavedRun): Promise<void> {
   if (!isRunId(run.runId)) throw new Error(`Invalid run id "${run.runId}".`);
+  refuseSnapshot(run.runId);
   return inQueue(run.runId, () => write(run));
 }
 
@@ -82,6 +89,7 @@ export async function saveRun(run: SavedRun): Promise<void> {
  */
 export async function updateRun(runId: string, change: (latest: SavedRun) => SavedRun): Promise<SavedRun | null> {
   if (!isRunId(runId)) return null;
+  refuseSnapshot(runId);
   return inQueue(runId, async () => {
     const latest = await getRun(runId);
     if (!latest) return null;
@@ -91,9 +99,14 @@ export async function updateRun(runId: string, change: (latest: SavedRun) => Sav
   });
 }
 
-/** The saved run, or null if the id is invalid, unknown or expired. A stored run that can't be read is logged. */
+/**
+ * The saved run, or null if the id is invalid, unknown or expired. Saved suggested trips (Issue 064) come from the
+ * files shipped with the build, before storage. A stored run that can't be read is logged.
+ */
 export async function getRun(runId: string): Promise<SavedRun | null> {
   if (!isRunId(runId)) return null;
+  const snapshot = snapshotRun(runId);
+  if (snapshot) return snapshot;
   try {
     return await store().get<SavedRun>(runId);
   } catch (err) {
@@ -104,7 +117,7 @@ export async function getRun(runId: string): Promise<SavedRun | null> {
 
 /** Removes a saved run (the seed script uses it to drop the copy saved under a random id). */
 export async function deleteRun(runId: string): Promise<void> {
-  if (isRunId(runId)) await store().delete(runId);
+  if (isRunId(runId) && !isSnapshot(runId)) await store().delete(runId);
 }
 
 /**

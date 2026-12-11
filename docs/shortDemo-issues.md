@@ -57,7 +57,7 @@ with the checks later issues added. The two cases that failed before now pass: "
 sights". The one check still failing is a revision round on the impossible budget, where nothing cheaper exists.
 `docs/eval-results.md` has the tables.
 
-**By the numbers.** `npm run check` went from 384 to 949 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 974 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -1108,3 +1108,53 @@ the deployed site keeps the cache, saved runs and counters in one shared Upstash
 
 Files: `mcp-server/lib/storage.ts`, `app/api/access/route.ts`, `scripts/storage-check.ts` (new), `package.json`, and
 tests in `mcp-server/test-storage.ts`, `lib/test-caps.ts`, `lib/test-access.ts`.
+
+## Issue 064: Add the snapshot script for saved suggested trips
+
+**What.** `npm run snapshot` runs idea cards' searches once, live, and saves each finished run as
+`data/snapshots/<airport>.json`. That folder is in the repo and ships with the build, so anyone can open a snapshot at
+`/results/<id>` with no live calls and no shared storage. 065 links the landing-page cards to them.
+- **Dates four weeks out.** Each card's sentence keeps its travelers, length and budget. Its vague dates ("6 nights
+  in mid-February", "next month") become concrete ones 28 days ahead ("6 nights, Jan 7 to Jan 13, 2027"), from
+  Honolulu, on Honolulu's "today".
+- **Which cards.** By default, the cards the landing page shows this month that are in season when the trip leaves.
+  In December that's Cancún, San Diego, Phoenix, Salt Lake City and Los Angeles. New York is skipped because it's
+  only in season in December. `--only CUN,SAN` picks cards by hand.
+- **Asks before spending.** The script prints each card's sentence, the estimated SerpApi searches (3 a card:
+  flights, hotels, the best match's return flights; 5 at most), this month's and today's usage so far, and the model.
+  Then it asks, or needs `--yes`. Live flights and hotels are on only inside the script, at most 4 searches a run.
+- **What's saved.** The card, when, from where, the sentence searched and the dates, plus the run as `publicRun`
+  gives it: no conversation, no stored results, no departure tokens. Tokens are also removed from the steps' results.
+  The best match's return flights are saved with it. Before writing, the file is scanned, and refused if it holds a
+  departure or booking token, `api_key`, a SerpApi URL, or the SerpApi or model key.
+- **Read-only.** `getRun` checks the bundled snapshots before storage. Saving, updating and deleting a snapshot is
+  refused or does nothing.
+  - Return flights: the best match's saved ones are served. Other trips answer "Run a live search to see them",
+    with no lookup and no code needed.
+  - Refining a snapshot answers 400 for now; 065 decides how it works.
+
+**Checked.**
+- **Tests:** `agent/test-snapshots.ts` (25 checks). It covers:
+  - the date rewrite for every card, including "next month" and a trip across New Year;
+  - December's choice of cards;
+  - the secret scan;
+  - a full capture with a scripted model and the saved Seattle searches;
+  - a run that asks a question is not saved, and neither is one that would publish a key;
+  - tokens in a step's result are removed;
+  - a broken file is skipped;
+  - the read-only rules;
+  - the return route's two answers, with no fetch and no code.
+- **Build:** `check:trace` confirms `data/snapshots` ships.
+- **Dry run:** `npm run snapshot` printed the 5 cards and "about 15 live searches, at most 25; used so far: 0 of 250
+  this month", then stopped without spending.
+
+**Tricky.**
+- **A snapshot keeps no conversation,** as the brief asks, so refining one can't simply continue it. That's why it
+  waits for 065.
+- **Snapshots go stale.** The capture date is in each file for 065's "Saved search from …" label, and rerunning the
+  script replaces them (068's runbook).
+
+Files: `agent/snapshots.ts` (new), `agent/snapshotStore.ts` (new), `scripts/snapshot.ts` (new),
+`data/snapshots/README.md` (new), `agent/runStore.ts`, `agent/runReturns.ts`, `agent/runService.ts`,
+`app/api/run/[runId]/trips/[tripId]/return/route.ts`, `next.config.ts`, `package.json`, and `agent/test-snapshots.ts`
+(new).

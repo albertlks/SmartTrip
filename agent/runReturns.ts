@@ -3,6 +3,7 @@ import { findReturnFlights, type ReturnFlights } from "../mcp-server/lib/returnF
 import { newRunContext } from "../mcp-server/lib/runContext";
 import { storageFor } from "../mcp-server/lib/storage";
 import { updateRun, type SavedRun } from "./runStore";
+import { isSnapshot, SNAPSHOT_RETURNS } from "./snapshotStore";
 import { forVisitors, inProduction, looksInternal } from "../mcp-server/lib/publicText";
 
 export type ReturnFlightsResponse = ReturnFlights | { error: string };
@@ -42,6 +43,8 @@ export async function getReturnFlights(run: SavedRun, tripId: string): Promise<R
   if (!trip) return null;
   const saved = run.returns?.[tripId];
   if (saved) return saved;
+  // A saved suggested trip is read-only: only its best match's returns were captured, and nothing is looked up.
+  if (isSnapshot(run.runId)) return { error: SNAPSHOT_RETURNS };
   const failed = await rememberedFailure(run.runId, tripId);
   if (failed) return failed;
 

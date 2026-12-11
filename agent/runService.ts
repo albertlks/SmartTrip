@@ -7,6 +7,7 @@ import { describeLlmError, llmProvider } from "./llm";
 import { recordRunTokens } from "./runCaps";
 import { runAgent, type AgentDeps, type AgentEvent } from "./runAgent";
 import { getRun, saveRun, type SavedRun } from "./runStore";
+import { isSnapshot } from "./snapshotStore";
 
 export const MAX_MESSAGE_LENGTH = 1000;
 
@@ -39,6 +40,8 @@ export async function prepareRun(body: unknown): Promise<PreparedRun> {
   if (parentRunId === undefined || parentRunId === null) return { message: message.trim(), parent: null, timeZone };
   const parent = typeof parentRunId === "string" ? await getRun(parentRunId) : null;
   if (!parent) throw new RunInputError("The earlier search could not be found. Start a new search.");
+  // A saved suggested trip keeps no conversation to continue (Issue 064).
+  if (isSnapshot(parent.runId)) throw new RunInputError("Saved suggested trips can't be changed yet. Start a new search from the search box.");
   checkConversationLength(parent);
   return { message: message.trim(), parent, timeZone };
 }

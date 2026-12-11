@@ -8,6 +8,7 @@
     "start": "next start",
     "check:trace": "tsx scripts/check-trace.ts",
     "storage:check": "tsx scripts/storage-check.ts",
+    "snapshot": "tsx scripts/snapshot.ts",
     "lint": "eslint",
     "mcp": "tsx mcp-server/server.ts",
     "seed:runs": "tsx scripts/seed-runs.ts",
@@ -20,7 +21,7 @@
     "demo4": "tsx agent/planTrip.ts \"Honolulu to Los Angeles Dec 11-15, one traveler, \\$1,500.\"",
     "demo:real": "FLIGHT_PROVIDER=fixture tsx agent/planTrip.ts \"2 of us, Honolulu to Seattle Dec 11-15, \\$2,000. Nonstop flights only.\"",
     "demo:live": "FLIGHT_PROVIDER=serpapi tsx agent/planTrip.ts \"2 of us, Honolulu to Seattle Dec 11-15, 2026, \\$2,000. Nonstop flights only.\"",
-    "check": "tsx mcp-server/test-storage.ts && tsx lib/test-access.ts && tsx lib/test-caps.ts && tsx agent/test-deploy.ts && tsx mcp-server/test-client.ts && tsx mcp-server/test-validate.ts && tsx mcp-server/test-budget-gap.ts && tsx mcp-server/test-revisions.ts && tsx mcp-server/test-skills.ts && tsx mcp-server/test-activities.ts && tsx mcp-server/test-serpapi.ts && tsx mcp-server/test-hotels.ts && tsx mcp-server/test-weather.ts && tsx mcp-server/test-offline.ts && tsx agent/test-agent.ts && tsx agent/test-runs.ts && tsx agent/test-returns.ts && tsx lib/test-landing.ts && tsx lib/test-results.ts && tsx lib/test-calendar.ts && tsx scripts/test-demo-check.ts && tsx scripts/test-eval.ts && tsx scripts/check-contrast.ts"
+    "check": "tsx mcp-server/test-storage.ts && tsx lib/test-access.ts && tsx lib/test-caps.ts && tsx agent/test-deploy.ts && tsx agent/test-snapshots.ts && tsx mcp-server/test-client.ts && tsx mcp-server/test-validate.ts && tsx mcp-server/test-budget-gap.ts && tsx mcp-server/test-revisions.ts && tsx mcp-server/test-skills.ts && tsx mcp-server/test-activities.ts && tsx mcp-server/test-serpapi.ts && tsx mcp-server/test-hotels.ts && tsx mcp-server/test-weather.ts && tsx mcp-server/test-offline.ts && tsx agent/test-agent.ts && tsx agent/test-runs.ts && tsx agent/test-returns.ts && tsx lib/test-landing.ts && tsx lib/test-results.ts && tsx lib/test-calendar.ts && tsx scripts/test-demo-check.ts && tsx scripts/test-eval.ts && tsx scripts/check-contrast.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.3.1",

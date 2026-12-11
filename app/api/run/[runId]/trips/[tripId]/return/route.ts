@@ -1,5 +1,6 @@
 import { getReturnFlights } from "@/agent/runReturns";
 import { getRun } from "@/agent/runStore";
+import { isSnapshot } from "@/agent/snapshotStore";
 import { requireAccess } from "@/lib/access";
 
 /**
@@ -13,7 +14,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/run/[runId]
   // Only a live search spends SerpApi quota, so only that needs the access code: saved returns and sample or saved
   // flights stay open to everyone viewing a shared search.
   const trip = run?.trips?.find((t) => t.tripId === tripId);
-  if (trip && !run?.returns?.[tripId] && trip.flight.source === "serpapi") {
+  // A saved suggested trip never looks anything up (Issue 064), so it needs no code either.
+  if (trip && !run?.returns?.[tripId] && trip.flight.source === "serpapi" && !isSnapshot(runId)) {
     const denied = requireAccess(request);
     if (denied) return denied;
   }

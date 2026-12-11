@@ -12,6 +12,7 @@ export const SHIPPED_DATA = [
   "./data/hotels.json",
   "./data/demo-requests.json",
   "./data/fixtures/**/*",
+  "./data/snapshots/**/*",
   "./skills/**/*",
   "./mcp-server/prompts/**/*",
 ];
