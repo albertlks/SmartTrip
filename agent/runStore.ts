@@ -35,6 +35,8 @@ export type SavedRun = {
   returns?: Record<string, ReturnFlights>;
   /** A readable reason when status is "error". */
   error?: string;
+  /** Set on saved suggested trips (Issue 065): when the search ran, for the "Saved search" note and badges. */
+  savedSearch?: { capturedAt: string };
 };
 
 const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

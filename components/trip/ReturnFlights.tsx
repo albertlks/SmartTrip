@@ -40,6 +40,7 @@ export function ReturnFlights({
   mode,
   initial,
   renderedAt,
+  savedAt,
 }: {
   runId: string;
   tripId: string;
@@ -49,6 +50,8 @@ export function ReturnFlights({
   mode: ReturnMode;
   initial: ReturnFlightsResponse | null;
   renderedAt: number;
+  /** When a saved suggested trip was captured (Issue 065), so its badge says "Saved search". */
+  savedAt?: string;
 }) {
   const [state, setState] = useState<State>(initial ? { kind: "done", result: initial, at: renderedAt } : { kind: mode === "auto" ? "loading" : "idle" });
   const [showAll, setShowAll] = useState(false);
@@ -114,7 +117,7 @@ export function ReturnFlights({
         <p className="text-sm text-muted">
           {formatDay(returnDate)} · cheapest of {result.options.length} option{result.options.length === 1 ? "" : "s"}
         </p>
-        <SourceBadge freshness={freshness(result.source, result.cache, result.fetchedAt, state.at)} />
+        <SourceBadge freshness={freshness(result.source, result.cache, result.fetchedAt, state.at, savedAt)} />
       </div>
       <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
         {options.map((option) => {

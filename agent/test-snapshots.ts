@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fakeLlm, type FakeTurn } from "./fakeLlm";
 import { loadIdeas, type Idea } from "./ideas";
-import { prepareRun, RunInputError } from "./runService";
+import { prepareRun } from "./runService";
 import { deleteRun, getRun, saveRun, updateRun, type SavedRun } from "./runStore";
 import { buildSnapshot, captureSnapshot, dateRange, defaultIdeas, secretsIn, snapshotMessage, writeSnapshot } from "./snapshots";
 import { isSnapshot, reloadSnapshots, SNAPSHOT_RETURNS, type Snapshot } from "./snapshotStore";
@@ -156,9 +156,15 @@ async function main() {
   check("updating a snapshot is refused", /saved suggested trip and can't be changed/.test(await errorOf(() => updateRun(snap.run.runId, (r) => r))));
   await deleteRun(snap.run.runId);
   check("deleting a snapshot does nothing", (await getRun(snap.run.runId)) !== null);
-  const refine = await errorOf(() => prepareRun({ message: "cheaper", parentRunId: snap.run.runId }));
-  check("refining a snapshot is refused for now, with a readable message", /Saved suggested trips can't be changed yet/.test(refine), refine);
-  check("(and that is a RunInputError, so the route answers 400)", await prepareRun({ message: "x", parentRunId: snap.run.runId }).then(() => false, (e) => e instanceof RunInputError));
+  // Changing a snapshot (Issue 065) is a new live search for its sentence plus the change, linked back to it.
+  const refine = await prepareRun({ message: " nonstop only ", parentRunId: snap.run.runId });
+  check(
+    "refining a snapshot searches its sentence plus the change, from no earlier conversation, linked back to it",
+    refine.message === `${snap.snapshot.message}\n\nChange from that search: nonstop only` && refine.parent?.runId === snap.run.runId && refine.parent.messages.length === 0,
+    JSON.stringify(refine.message),
+  );
+  check("an empty change to a snapshot is still refused", (await errorOf(() => prepareRun({ message: " ", parentRunId: snap.run.runId }))) !== "");
+  check("the snapshot's run says when it was saved", served?.savedSearch?.capturedAt === "2026-11-13T20:00:00.000Z");
 
   // Return flights: the saved ones for the best match, and a plain answer for the rest; no lookup, no code needed.
   const fetchBefore = globalThis.fetch;

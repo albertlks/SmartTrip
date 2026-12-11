@@ -40,10 +40,16 @@ export async function prepareRun(body: unknown): Promise<PreparedRun> {
   if (parentRunId === undefined || parentRunId === null) return { message: message.trim(), parent: null, timeZone };
   const parent = typeof parentRunId === "string" ? await getRun(parentRunId) : null;
   if (!parent) throw new RunInputError("The earlier search could not be found. Start a new search.");
-  // A saved suggested trip keeps no conversation to continue (Issue 064).
-  if (isSnapshot(parent.runId)) throw new RunInputError("Saved suggested trips can't be changed yet. Start a new search from the search box.");
+  // A saved suggested trip keeps no conversation (Issue 064), so a change to one is a new live search for its
+  // sentence plus the change (Issue 065). It still links back to the snapshot as its parent.
+  if (isSnapshot(parent.runId)) return { message: fromSavedSearch(parent.message, message.trim()), parent, timeZone };
   checkConversationLength(parent);
   return { message: message.trim(), parent, timeZone };
+}
+
+/** The message for a change to a saved suggested trip: the search it showed, then what to change. */
+export function fromSavedSearch(saved: string, change: string): string {
+  return `${saved}\n\nChange from that search: ${change}`;
 }
 
 /** The user's own messages in a conversation, without SmartTrip's reminders to the model. */

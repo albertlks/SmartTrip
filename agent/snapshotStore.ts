@@ -25,7 +25,7 @@ export type Snapshot = {
     returnDate: string;
   };
   /** A run with no conversation, no stored search results and no departure tokens. */
-  run: Omit<SavedRun, "messages" | "results">;
+  run: Omit<SavedRun, "messages" | "results" | "savedSearch">;
 };
 
 /** data/snapshots, or SMARTTRIP_SNAPSHOTS_DIR (tests). */
@@ -66,7 +66,7 @@ export const isSnapshot = (runId: string) => loadSnapshots().has(runId);
 /** The snapshot's run in the shape the pages use, or null. It has no conversation, so it can't be continued as is. */
 export function snapshotRun(runId: string): SavedRun | null {
   const snap = loadSnapshots().get(runId);
-  return snap ? { ...snap.run, messages: [], results: [] } : null;
+  return snap ? { ...snap.run, messages: [], results: [], savedSearch: { capturedAt: snap.snapshot.capturedAt } } : null;
 }
 
 /** Shown for a snapshot trip whose return flights weren't saved with it. */

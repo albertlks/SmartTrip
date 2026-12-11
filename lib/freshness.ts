@@ -1,5 +1,6 @@
 import type { Source } from "@/mcp-server/lib/providers";
 import type { WeatherResult } from "@/mcp-server/lib/weather";
+import { savedOn } from "./savedSearch";
 
 // Where each piece of data came from, and how old it is. A cache hit is never called "Live".
 
@@ -18,9 +19,13 @@ export function ago(ms: number): string {
   return hours < 48 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`;
 }
 
-/** The badge for flights, hotels, or return flights. fetchedAt is when SerpApi answered (ms), cache whether this run reused it. */
-export function freshness(source: Source, cache: "hit" | "miss" | undefined, fetchedAt: number | undefined, now: number): Freshness {
+/**
+ * The badge for flights, hotels, or return flights. fetchedAt is when SerpApi answered (ms), cache whether this run
+ * reused it. savedAt is set for a saved suggested trip (Issue 065), which never claims to be live or recent.
+ */
+export function freshness(source: Source, cache: "hit" | "miss" | undefined, fetchedAt: number | undefined, now: number, savedAt?: string): Freshness {
   if (source === "mock") return { label: "Sample data", tone: "neutral", title: "Made-up sample data, not real prices." };
+  if (savedAt) return { label: "Saved search", tone: "neutral", title: `A real Google search from ${savedOn(savedAt)}, not today's prices.` };
   if (source === "fixture") {
     return { label: "Saved search", tone: "neutral", title: "A real Google search saved earlier, not today's prices." };
   }

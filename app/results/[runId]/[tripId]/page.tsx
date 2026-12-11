@@ -8,6 +8,8 @@ import { getAirport } from "@/mcp-server/lib/data";
 import { FlightSegments } from "@/components/trip/FlightSegments";
 import { PriceInsight } from "@/components/trip/PriceInsight";
 import { ReturnFlights } from "@/components/trip/ReturnFlights";
+import { SavedSearchNote } from "@/components/results/SavedSearchNote";
+import { SNAPSHOT_RETURNS } from "@/agent/snapshotStore";
 import { WeatherStrip } from "@/components/trip/WeatherStrip";
 import { SourceBadge } from "@/components/SourceBadge";
 import { freshness, weatherFreshness, type Freshness } from "@/lib/freshness";
@@ -46,6 +48,7 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
   const saved = await getRun(runId);
   if (!saved) notFound();
   const run = publicRun(saved);
+  const savedAt = run.savedSearch?.capturedAt;
   const { trips, unconfirmed } = shownTrips(run);
   const shown = trips.find((t) => t.tripId === tripId);
   if (!shown) notFound();
@@ -67,6 +70,7 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
           ← All trips
         </Link>
       </p>
+      {savedAt && <SavedSearchNote capturedAt={savedAt} departDate={shown.flight.departDate} returnDate={returnDate} className="mt-3" />}
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -123,7 +127,7 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
         <div className="min-w-0 space-y-4">
           <Section
             title={`Outbound · ${formatDay(shown.flight.departDate)}`}
-            source={freshness(shown.flight.source, shown.flight.cache, shown.flight.fetchedAt, now)}
+            source={freshness(shown.flight.source, shown.flight.cache, shown.flight.fetchedAt, now, savedAt)}
           >
             <FlightSegments flight={shown.flight} />
             {priceLevel && <PriceInsight view={priceLevel} />}
@@ -140,20 +144,21 @@ async function Trip({ params }: { params: PageProps<"/results/[runId]/[tripId]">
               returnDate={returnDate}
               includedFare={shown.flight.price}
               mode={returnMode(run, shown)}
-              initial={run.returns?.[shown.tripId] ?? null}
+              initial={run.returns?.[shown.tripId] ?? (savedAt ? { error: SNAPSHOT_RETURNS } : null)}
               renderedAt={now}
+              savedAt={savedAt}
             />
           </Section>
           <Section
             title={`Hotel · ${plural(shown.hotel.nights, "night")}`}
-            source={freshness(shown.hotel.source, shown.hotel.cache, shown.hotel.fetchedAt, now)}
+            source={freshness(shown.hotel.source, shown.hotel.cache, shown.hotel.fetchedAt, now, savedAt)}
           >
             <HotelCard hotel={shown.hotel} />
           </Section>
           {activities.length > 0 && (
             <Section
               title={days ? `Day by day · ${plural(activities.length, "place")}` : `Things to do · ${plural(activities.length, "place")}`}
-              source={freshness(activities[0].source, activities[0].cache, activities[0].fetchedAt, now)}
+              source={freshness(activities[0].source, activities[0].cache, activities[0].fetchedAt, now, savedAt)}
             >
               {days ? <DayByDay days={days} /> : <ActivityList activities={activities} />}
             </Section>

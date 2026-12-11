@@ -57,7 +57,7 @@ with the checks later issues added. The two cases that failed before now pass: "
 sights". The one check still failing is a revision round on the impossible budget, where nothing cheaper exists.
 `docs/eval-results.md` has the tables.
 
-**By the numbers.** `npm run check` went from 384 to 974 passing checks. No live SerpApi searches were spent during
+**By the numbers.** `npm run check` went from 384 to 988 passing checks. No live SerpApi searches were spent during
 development; one Google Maps search (Seattle things to do) was captured as a fixture.
 
 **What to show.** Seeded run `00000000-0000-4000-8000-000000000010` (`npm run seed:runs`) is the Seattle Dec 11-15 trip
@@ -1176,3 +1176,47 @@ Files: `agent/snapshots.ts` (new), `agent/snapshotStore.ts` (new), `scripts/snap
 `data/snapshots/README.md` (new), `agent/runStore.ts`, `agent/runReturns.ts`, `agent/runService.ts`,
 `app/api/run/[runId]/trips/[tripId]/return/route.ts`, `next.config.ts`, `package.json`, and `agent/test-snapshots.ts`
 (new).
+
+## Issue 065: Open saved suggested trips from the landing page
+
+**What.** The landing page's idea cards now open the saved suggested trips from 064, and those pages say plainly
+that they're saved searches.
+- **Cards.** A card with a snapshot links to its results page and adds a line such as "Saved search · Jan 7–13 from
+  Honolulu · best match $1,917". A smaller "Use as my search" fills the search box as before. A card without a
+  snapshot, or whose saved trip has already left, works as it always did. This month that's New York.
+- **"Saved search from Dec 10, 2026".** A note at the top of a snapshot's results and trip pages says when it was
+  searched and for which dates, that prices may have changed, and that changing it runs a live search, which needs an
+  access code. The date is Honolulu's.
+- **Badges.** Every flight, hotel and return-flight badge on a snapshot reads "Saved search", with the capture date in
+  its tooltip, instead of "Live" or "Cached 3d ago". A snapshot never claims to be current.
+- **Changing a snapshot.** A snapshot has no conversation, so a refine or chip edit starts a new live search. Its
+  message is the snapshot's sentence plus "Change from that search: …", and it links back to the snapshot with
+  "← Previous results". The refine box says "(runs a live search)". Without a code, the code form appears (060), and
+  with live search off it says so. This replaces 064's temporary 400.
+- **Return flights.** A snapshot trip whose returns weren't saved shows the "run a live search" note straight away,
+  with no button.
+
+**Checked.**
+- **Tests:** `lib/test-saved.ts` (13 checks) and 3 new checks in `agent/test-snapshots.ts`. They cover:
+  - which cards link (not a past trip, a card without a snapshot, or a card that isn't shown);
+  - the card line, with cents kept;
+  - the capture date in Honolulu's time zone;
+  - the note's wording;
+  - "Saved search" badges only for snapshots, while sample data still says so;
+  - the committed snapshots load with their date;
+  - a refine from a snapshot builds the combined message and links back.
+- **Screenshots:** the landing page in light and dark, the Cancún snapshot's results page, and its second trip's page
+  in dark mode (banner, "Saved search" badges, the return-flight note).
+- **No spend:** a refine from a snapshot was tested with the scripted model only.
+
+**Tricky.**
+- **"Live" was wrong for a snapshot from minutes ago, and so was "Cached".** The data is a search's real result,
+  but not today's, so snapshots get their own badge rule ahead of the cache and age rules.
+- **A card can't be both a link and a button.** A snapshot card is a link with a separate small button beside it,
+  never nested, so keyboard and screen-reader users get two clear actions.
+
+Files: `lib/savedSearch.ts` (new), `components/results/SavedSearchNote.tsx` (new), `components/search/IdeaCards.tsx`,
+`app/page.tsx`, `app/results/[runId]/page.tsx`, `app/results/[runId]/[tripId]/page.tsx`,
+`components/results/RefineControls.tsx`, `components/trip/ReturnFlights.tsx`, `lib/freshness.ts`, `lib/tripRow.ts`,
+`agent/runService.ts`, `agent/runStore.ts`, `agent/snapshotStore.ts`, `package.json`, and tests in `lib/test-saved.ts`
+(new) and `agent/test-snapshots.ts`.

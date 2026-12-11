@@ -8,13 +8,19 @@ import { SearchProvider } from "@/components/search/SearchProvider";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ACCESS_COOKIE, accessOfSession } from "@/lib/access";
 import { pickIdeas } from "@/lib/ideas";
+import { savedCards } from "@/lib/savedSearch";
+import { loadSnapshots } from "@/agent/snapshotStore";
+import { todayIn } from "@/mcp-server/lib/today";
 
 /** The ideas depend on today's month, so they render at request time, not when the app is built. */
 async function IdeasForThisMonth() {
   await connection();
   const now = new Date();
   const monthName = now.toLocaleDateString("en-US", { month: "long" });
-  return <IdeaCards ideas={pickIdeas(loadIdeas(), now.getMonth() + 1)} monthName={monthName} />;
+  const ideas = pickIdeas(loadIdeas(), now.getMonth() + 1);
+  // Cards with a saved suggested trip open it (Issue 065). Snapshots start from Honolulu, so it's Honolulu's today.
+  const saved = savedCards(ideas, loadSnapshots().values(), todayIn("Pacific/Honolulu", now));
+  return <IdeaCards ideas={ideas} monthName={monthName} saved={saved} />;
 }
 
 /** The search box, rendered with whether this browser may run live searches (read from its cookie per request). */

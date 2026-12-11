@@ -18,19 +18,23 @@ const EDITOR_ID = "chip-editor";
 
 /**
  * The results page's controls: the request as editable chips, a refine box, and the agent's question when it
- * asked one. Every change is a new run that continues this run's conversation. Only one search runs at a time,
+ * asked one. Every change is a new run that continues this run's conversation (for a saved suggested trip, a new
+ * live search from its sentence plus the change; see fromSavedSearch). Only one search runs at a time,
  * and the rows (children) dim while it does.
  */
 export function RefineControls({
   runId,
   request,
   question: savedQuestion,
+  savedSearch = false,
   children,
 }: {
   runId: string;
   request: TripRequest;
   /** The question this run stopped on, if any. */
   question: string | null;
+  /** A saved suggested trip (Issue 065): a change runs a new live search from its sentence. */
+  savedSearch?: boolean;
   children?: ReactNode;
 }) {
   const runner = useRunner();
@@ -128,7 +132,7 @@ export function RefineControls({
             onChange={(e) => setText(e.target.value)}
             disabled={busy}
             maxLength={MAX_LENGTH + 200}
-            placeholder={question ? "Your answer" : "Refine, e.g. cheaper hotel or nonstop only"}
+            placeholder={question ? "Your answer" : savedSearch ? "Change it, e.g. nonstop only (runs a live search)" : "Refine, e.g. cheaper hotel or nonstop only"}
             className="sm:flex-1"
           />
           <Button type="submit" variant="secondary" disabled={busy}>

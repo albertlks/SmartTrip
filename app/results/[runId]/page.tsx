@@ -7,6 +7,7 @@ import { getRun, publicRun } from "@/agent/runStore";
 import { getAirport } from "@/mcp-server/lib/data";
 import { RefineControls } from "@/components/results/RefineControls";
 import { RunStatusView } from "@/components/results/RunStatusView";
+import { SavedSearchNote } from "@/components/results/SavedSearchNote";
 import { TripRow, TripRowSkeleton } from "@/components/results/TripRow";
 import { buttonClass } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -25,6 +26,7 @@ async function Results({ params }: { params: PageProps<"/results/[runId]">["para
   const saved = await getRun(runId);
   if (!saved) notFound();
   const run = publicRun(saved);
+  const savedAt = run.savedSearch?.capturedAt;
   const { trips, unconfirmed } = shownTrips(run);
   // Row headings name the destination city, not the hotel's suburb.
   const cities = new Map(
@@ -47,7 +49,7 @@ async function Results({ params }: { params: PageProps<"/results/[runId]">["para
         <ol className="mt-3 space-y-4">
           {trips.map((trip) => (
             <li key={trip.tripId}>
-              <TripRow row={toRowView(trip, run.request, cities.get(trip.destination), now)} href={`/results/${run.runId}/${trip.tripId}`} />
+              <TripRow row={toRowView(trip, run.request, cities.get(trip.destination), now, savedAt)} href={`/results/${run.runId}/${trip.tripId}`} />
             </li>
           ))}
         </ol>
@@ -61,6 +63,7 @@ async function Results({ params }: { params: PageProps<"/results/[runId]">["para
 
   return (
     <>
+      {savedAt && <SavedSearchNote capturedAt={savedAt} departDate={run.request?.departDate} returnDate={run.request?.returnDate} className="mt-4" />}
       {run.parentRunId && (
         <p className="mt-1 text-sm">
           <Link href={`/results/${run.parentRunId}`} className="text-accent hover:underline">
@@ -70,7 +73,7 @@ async function Results({ params }: { params: PageProps<"/results/[runId]">["para
       )}
       {run.request ? (
         // Keyed by run so a refine that lands here starts with fresh controls.
-        <RefineControls key={run.runId} runId={run.runId} request={run.request} question={run.status === "needs_input" ? run.answer : null}>
+        <RefineControls key={run.runId} runId={run.runId} request={run.request} question={run.status === "needs_input" ? run.answer : null} savedSearch={Boolean(savedAt)}>
           {body}
         </RefineControls>
       ) : (

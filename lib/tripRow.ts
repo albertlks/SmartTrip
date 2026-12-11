@@ -143,8 +143,11 @@ export function budgetLabel(withinBudget: boolean, difference: number): { text: 
     : { text: `${formatMoney(gap)} over budget`, tone: "warning" };
 }
 
-/** cityName is the destination airport's city (looked up on the server); the hotel's city is the fallback. */
-export function toRowView(trip: PublicTrip, request: TripRequest | null, cityName?: string, now = Date.now()): RowView {
+/**
+ * cityName is the destination airport's city (looked up on the server); the hotel's city is the fallback. savedAt is
+ * set for a saved suggested trip, so its badges say "Saved search".
+ */
+export function toRowView(trip: PublicTrip, request: TripRequest | null, cityName?: string, now = Date.now(), savedAt?: string): RowView {
   const { flight, hotel, totals } = trip;
   const returnDate = request?.returnDate ?? hotel.checkOut;
   return {
@@ -161,8 +164,8 @@ export function toRowView(trip: PublicTrip, request: TripRequest | null, cityNam
     },
     weather: weatherHint(trip.weather) && `Highs ${weatherHint(trip.weather)}`,
     sources: {
-      flight: freshness(flight.source, flight.cache, flight.fetchedAt, now),
-      hotel: freshness(hotel.source, hotel.cache, hotel.fetchedAt, now),
+      flight: freshness(flight.source, flight.cache, flight.fetchedAt, now, savedAt),
+      hotel: freshness(hotel.source, hotel.cache, hotel.fetchedAt, now, savedAt),
     },
     total: formatMoney(totals.total),
     travelers: `total for ${plural(trip.travelers, "traveler")}`,
