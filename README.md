@@ -148,7 +148,7 @@ Type this into the search box and press Enter:
 - **Refine:** on the results page, type `cheaper hotel` in the refine box. A new search continues the same
   conversation, reuses the flights it already found, and links back with "Previous results".
 - **Edit a chip:** click the Budget chip, change it, press Enter: a new search with the new budget.
-- **Answer a question:** `Honolulu to Portland Dec 11-14 for one person` has no budget, so the agent asks one
+- **Answer a question:** `Honolulu to Portland Jan 14-17 for one person` has no budget, so the agent asks one
   question and stops. Answer `$900 total` and the same search continues.
 - **Things to do:** add "we want to see the sights" to a request; the trip page then has a **Day by day** plan.
 
@@ -185,7 +185,7 @@ leave from your origin on your dates.
 | Where | What |
 |---|---|
 | The idea cards on the landing page | Five saved real searches (`data/snapshots/`), no key needed |
-| `data/demo-requests.json` | The demo requests and what each should produce |
+| `data/demo-requests.json` | The demo 2 requests and what each should produce. Their dates are Dec 11-15, 2026: change them to future dates to run them. |
 | `data/eval/cases.json` | The 10 evaluation requests with their pass criteria (`npm run eval -- --label <name>`; real model, sample data, no searches) |
 | `npm run seed:runs` | Saves 13 example runs (no model, no searches) to open at http://localhost:3000/results/00000000-0000-4000-8000-0000000000NN, `01` to `13`. Good ones: `10` (Seattle with sights and weather), `11` (a nonstop that doesn't fit, revised), `12` (two revision rounds), `13` (hotel choice), `04` (asks for the budget), `06` (the LLM gateway unreachable). |
 
