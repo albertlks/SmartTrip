@@ -12,6 +12,13 @@ Repository: https://github.com/albertlks/smarttrip
 
 ![Results page](docs/screenshots/results-desktop-light.png)
 
+| Trip page: day-by-day plan, cost, skills used, the agent's steps | Landing page on a phone, dark |
+|---|---|
+| ![Trip page](docs/screenshots/trip-desktop-dark.png) | ![Landing page on a phone](docs/screenshots/landing-phone-dark.png) |
+
+All 12 screenshots (landing, results and trip pages; desktop and phone; light and dark) are in
+[docs/screenshots/](docs/screenshots/). They show seeded run 10 (`npm run seed:runs`): Seattle, Dec 11-15, with sights.
+
 ## Contents
 
 1. [Try the deployed site](#1-try-the-deployed-site)
