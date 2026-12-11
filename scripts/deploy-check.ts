@@ -49,7 +49,9 @@ async function main() {
   // ---- protection ----
   if (bypass) {
     const { res } = await request("/", { noBypass: true });
-    check("without the bypass secret, Vercel's protection refuses the visit", res.status === 401 || res.status === 403, `status ${res.status}`);
+    // Vercel Authentication answers a browser-less visit with 401, or a redirect to its login (vercel.com/sso-api).
+    const toLogin = (res.status === 302 || res.status === 307) && /^https:\/\/vercel\.com\/sso/.test(res.headers.get("location") ?? "");
+    check("without the bypass secret, Vercel's protection refuses the visit", res.status === 401 || res.status === 403 || toLogin, `status ${res.status}`);
   } else {
     console.log("SKIP  protection (no VERCEL_AUTOMATION_BYPASS_SECRET in .env.local)");
   }

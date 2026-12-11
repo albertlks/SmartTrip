@@ -1244,7 +1244,16 @@ suggested trips. The code part is small:
 **Checked.**
 - `npm run deploy:check` passed against a local production server set up like the deploy: no code, no keys, and
   sample providers. The protection check was skipped there.
+- **Deployed (Dec 10):** `main` (`a628afa`) was imported into Vercel as one Next.js project at the repo root. All 21
+  checks passed against the deployment, including the protection check, with the bypass secret.
+  `storage:check -- --redis` passed against the Upstash database.
 
 **Tricky.**
+- **Vercel saw two apps.** `mcp-server/package.json` (only `{"type": "module"}`) looked like a second project. Only
+  the root Next.js app was imported.
+- **Vercel's protection redirects, not 401.** A visit without the secret gets a 302 to `vercel.com/sso-api`, so the
+  check accepts a redirect there as refused.
+- **Redis can't be seen from outside yet.** With live search off, nothing a visitor does touches storage, so 067's
+  first live search is what shows the deployed site is using Redis.
 - **An unknown results page answers 200, not 404.** The page shell streams before the run is looked up, so Next.js
   sends its not-found page inside a 200 with a `noindex` tag. The check accepts either.
