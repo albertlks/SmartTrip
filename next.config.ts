@@ -30,8 +30,20 @@ export const PRIVATE_DATA = [
   "./.env*",
 ];
 
+/** Sent with every response (Issue 066): no MIME sniffing, no framing by other sites, and no full URLs to them. */
+export const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Don't advertise the framework (X-Powered-By: Next.js).
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   partialPrefetching: true,
   // Keys are route globs; "/*" is every route.
   outputFileTracingIncludes: { "/*": SHIPPED_DATA },

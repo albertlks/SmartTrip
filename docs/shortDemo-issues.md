@@ -1220,3 +1220,31 @@ Files: `lib/savedSearch.ts` (new), `components/results/SavedSearchNote.tsx` (new
 `components/results/RefineControls.tsx`, `components/trip/ReturnFlights.tsx`, `lib/freshness.ts`, `lib/tripRow.ts`,
 `agent/runService.ts`, `agent/runStore.ts`, `agent/snapshotStore.ts`, `package.json`, and tests in `lib/test-saved.ts`
 (new) and `agent/test-snapshots.ts`.
+
+## Issue 066: Deploy to Vercel with live search off
+
+**What.** Everything up to 065 goes to `main` and from there to Vercel. There is no access code, model key or
+SerpApi key, so live search is off and nothing on the site can spend. Visitors get the landing page and the saved
+suggested trips. The code part is small:
+- **`npm run deploy:check -- <url>`** checks a deployed site without spending anything. Every request is a page
+  load or one the server refuses. It checks:
+  - Vercel's protection turns away a visit without the bypass secret;
+  - the landing page's cards link to saved searches, and every snapshot opens as one;
+  - a snapshot's saved return flights are served;
+  - live search is off (`/api/access` says "off", a search gets 401, a code gets 403);
+  - unknown ids show not found;
+  - no response names a key, a secret or `.env.local`, and API errors show no paths or stack frames;
+  - the security headers are sent.
+
+  The bypass secret (`VERCEL_AUTOMATION_BYPASS_SECRET` in `.env.local`) is sent as a header and never printed.
+  `--live` switches the expectations for 067.
+- **Headers.** `X-Powered-By: Next.js` is no longer sent. Every response has `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY` and `Referrer-Policy: strict-origin-when-cross-origin`.
+
+**Checked.**
+- `npm run deploy:check` passed against a local production server set up like the deploy: no code, no keys, and
+  sample providers. The protection check was skipped there.
+
+**Tricky.**
+- **An unknown results page answers 200, not 404.** The page shell streams before the run is looked up, so Next.js
+  sends its not-found page inside a 200 with a `noindex` tag. The check accepts either.
