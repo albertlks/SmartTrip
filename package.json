@@ -10,6 +10,7 @@
     "storage:check": "tsx scripts/storage-check.ts",
     "snapshot": "tsx scripts/snapshot.ts",
     "deploy:check": "tsx scripts/deploy-check.ts",
+    "caps:check": "tsx scripts/caps-check.ts",
     "lint": "eslint",
     "mcp": "tsx mcp-server/server.ts",
     "seed:runs": "tsx scripts/seed-runs.ts",

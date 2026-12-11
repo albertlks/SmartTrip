@@ -91,9 +91,10 @@ async function main() {
     `${run.res.status} ${run.text.slice(0, 200)}`,
   );
   const guess = await postJson("/api/access", { code: "not-the-code" });
+  // With live search on, a lockout from an earlier caps:check (429) is a refusal too.
   check(
-    live ? "a wrong code is refused (401)" : "codes aren't accepted while live search is off (403)",
-    guess.res.status === (live ? 401 : 403),
+    live ? "a wrong code is refused (401, or 429 while this address is locked out)" : "codes aren't accepted while live search is off (403)",
+    live ? guess.res.status === 401 || guess.res.status === 429 : guess.res.status === 403,
     `${guess.res.status} ${guess.text.slice(0, 200)}`,
   );
 
