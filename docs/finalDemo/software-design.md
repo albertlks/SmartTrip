@@ -6,8 +6,7 @@ that fit the budget, best match first. This document is for a developer who need
 it: how the parts fit together, which decisions the model makes and which the code enforces, each MCP tool, the
 design choices, and how it was tested.
 
-Companion documents: the [user guide](user-guide.md) (install, run, troubleshoot) and the
-[demo script](demo-script.md).
+Companion document: the [user guide](../../README.md) (install, run, troubleshoot).
 
 ## Versions and settings
 

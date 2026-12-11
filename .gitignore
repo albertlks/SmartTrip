@@ -61,3 +61,6 @@ docs/m3-planning-brief.md
 
 # Raw evaluation runs (npm run eval); the summaries in data/eval/ and docs/eval-results.md are kept
 /data/eval/results/
+
+# Narration for the recorded final demo: kept local, not committed
+/docs/finalDemo/demo-script.md

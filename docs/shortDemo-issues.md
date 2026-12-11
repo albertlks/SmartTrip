@@ -1270,8 +1270,9 @@ spent. Phase B sets the real model, SerpApi and the demo's caps, then runs one r
   address out, and while it's locked out even the right code is refused. It stops at once if a search doesn't start
   or reaches a real model. The code and the bypass secret come from `.env.local` and are never printed.
 - **`deploy:check --live`** accepts a 429 for a wrong code while the address is locked out.
-- **The final-demo documents** (in `docs/finalDemo/`): the user guide (to replace the README on submission, and
-  including the deployment runbook planned as 068), the software design document, and the demo script.
+- **The final-demo documents** (in `docs/finalDemo/`): the user guide (now `README.md`, and including the
+  deployment runbook planned as 068) and the software design document. The demo script stays
+  local and is not committed.
 
 **Checked (Dec 10, production site).**
 - Phase A: `deploy:check --live` 21 of 21, `caps:check` 11 of 11.
