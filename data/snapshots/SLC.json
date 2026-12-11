@@ -1,0 +1,777 @@
+{
+  "snapshot": {
+    "idea": "SLC",
+    "title": "Salt Lake ski trip",
+    "capturedAt": "2026-12-11T00:03:08.009Z",
+    "origin": "HNL",
+    "message": "2 of us from Honolulu to Salt Lake City for skiing, 5 nights, Jan 7 to Jan 12, 2027, about $2,600 total.",
+    "departDate": "2027-01-07",
+    "returnDate": "2027-01-12"
+  },
+  "run": {
+    "runId": "cd0baf35-c4e3-4b4a-97ae-7ee2695c38f5",
+    "createdAt": "2026-12-11T00:02:47.401Z",
+    "message": "2 of us from Honolulu to Salt Lake City for skiing, 5 nights, Jan 7 to Jan 12, 2027, about $2,600 total.",
+    "status": "done",
+    "request": {
+      "origin": "Honolulu",
+      "destinations": [
+        "Salt Lake City"
+      ],
+      "destinationsFromIdeas": false,
+      "departDate": "2027-01-07",
+      "returnDate": "2027-01-12",
+      "travelers": 2,
+      "travelersDefaulted": false,
+      "budget": 2600,
+      "preferences": [
+        "skiing"
+      ],
+      "question": null,
+      "missing": []
+    },
+    "trips": [
+      {
+        "reason": "Cheapest option, hotel 2.5 mi from airport with free breakfast and parking",
+        "destination": "SLC",
+        "travelers": 2,
+        "flight": {
+          "kind": "flight",
+          "id": "f-c38f-01",
+          "source": "serpapi",
+          "tripType": "round trip",
+          "origin": "HNL",
+          "originAirport": "Daniel K. Inouye International Airport",
+          "destination": "SLC",
+          "destinationAirport": "Salt Lake City International Airport",
+          "departDate": "2027-01-07",
+          "returnDate": "2027-01-12",
+          "departTime": "19:26",
+          "arriveDate": "2027-01-08",
+          "arriveTime": "19:01",
+          "durationMinutes": 1235,
+          "stops": 2,
+          "segments": [
+            {
+              "airline": "Alaska",
+              "flightNumber": "AS 1176",
+              "from": "HNL",
+              "to": "OGG",
+              "departAt": "2027-01-07 19:26",
+              "arriveAt": "2027-01-07 20:10",
+              "durationMinutes": 44
+            },
+            {
+              "airline": "Alaska",
+              "flightNumber": "AS 484",
+              "from": "OGG",
+              "to": "SAN",
+              "departAt": "2027-01-07 23:55",
+              "arriveAt": "2027-01-08 07:16",
+              "durationMinutes": 321
+            },
+            {
+              "airline": "Alaska",
+              "flightNumber": "AS 2063",
+              "from": "SAN",
+              "to": "SLC",
+              "departAt": "2027-01-08 15:57",
+              "arriveAt": "2027-01-08 19:01",
+              "durationMinutes": 124
+            }
+          ],
+          "layovers": [
+            {
+              "airport": "OGG",
+              "name": "Kahului Airport",
+              "minutes": 225
+            },
+            {
+              "airport": "SAN",
+              "name": "San Diego International Airport",
+              "minutes": 521
+            }
+          ],
+          "redEye": false,
+          "airline": "Alaska",
+          "flightNumber": "AS 1176 / AS 484 / AS 2063",
+          "price": 532,
+          "notes": "2 stops via OGG (3h45), SAN (8h41), arrives next day",
+          "priceInsights": {
+            "lowestPrice": 532,
+            "level": "typical",
+            "typicalRange": [
+              425,
+              670
+            ]
+          },
+          "cache": "miss",
+          "fetchedAt": 1796947374903
+        },
+        "hotel": {
+          "kind": "hotel",
+          "id": "h-5a09-01",
+          "source": "serpapi",
+          "destination": "SLC",
+          "name": "Clarion Inn Salt Lake City Airport",
+          "city": "Salt Lake City",
+          "tier": "mid",
+          "pricePerNight": 59,
+          "rating": 3.1,
+          "reviews": 2354,
+          "milesToAirport": 2.5,
+          "latitude": 40.775640599999996,
+          "longitude": -112.0239586,
+          "notes": "Free breakfast, Free Wi-Fi, Free parking, Salt Lake City International Airport: 9 min by taxi",
+          "checkIn": "2027-01-07",
+          "checkOut": "2027-01-12",
+          "nights": 5,
+          "guests": 2,
+          "stayTotal": 295,
+          "cache": "miss",
+          "fetchedAt": 1796947376542
+        },
+        "activities": [],
+        "weather": {
+          "basis": "last year's actuals for the same dates",
+          "days": [
+            {
+              "date": "2027-01-07",
+              "basis": "last year",
+              "highF": 48.5,
+              "lowF": 32.7,
+              "rainInches": 0.031,
+              "conditions": "Light drizzle"
+            },
+            {
+              "date": "2027-01-08",
+              "basis": "last year",
+              "highF": 34.1,
+              "lowF": 22.1,
+              "rainInches": 1.476,
+              "conditions": "Heavy snow"
+            },
+            {
+              "date": "2027-01-09",
+              "basis": "last year",
+              "highF": 30,
+              "lowF": 14.2,
+              "rainInches": 0.016,
+              "conditions": "Snow"
+            },
+            {
+              "date": "2027-01-10",
+              "basis": "last year",
+              "highF": 31.1,
+              "lowF": 13.6,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            },
+            {
+              "date": "2027-01-11",
+              "basis": "last year",
+              "highF": 29.4,
+              "lowF": 17.8,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            },
+            {
+              "date": "2027-01-12",
+              "basis": "last year",
+              "highF": 31.6,
+              "lowF": 22,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            }
+          ],
+          "summary": "Highs 29–49°F, lows 14–33°F; rain on 1 of 6 days last year",
+          "source": "open-meteo",
+          "fetchedAt": 1796947383353
+        },
+        "totals": {
+          "flights": 1064,
+          "hotel": 295,
+          "transport": 28.5,
+          "activityAllowance": 0,
+          "total": 1387.5,
+          "budget": 2600,
+          "difference": 1212.5
+        },
+        "withinBudget": true,
+        "sources": {
+          "flight": "serpapi",
+          "hotel": "serpapi"
+        },
+        "relaxedPreference": null,
+        "assumptions": [
+          "2 travelers from Honolulu's main airport (HNL)"
+        ],
+        "tripId": "t1",
+        "rank": 1,
+        "bestMatch": true
+      },
+      {
+        "reason": "Best hotel rating (4.3), nonstop through LAX, free breakfast in downtown area",
+        "destination": "SLC",
+        "travelers": 2,
+        "flight": {
+          "kind": "flight",
+          "id": "f-c38f-05",
+          "source": "serpapi",
+          "tripType": "round trip",
+          "origin": "HNL",
+          "originAirport": "Daniel K. Inouye International Airport",
+          "destination": "SLC",
+          "destinationAirport": "Salt Lake City International Airport",
+          "departDate": "2027-01-07",
+          "returnDate": "2027-01-12",
+          "departTime": "22:05",
+          "arriveDate": "2027-01-08",
+          "arriveTime": "13:05",
+          "durationMinutes": 720,
+          "stops": 1,
+          "segments": [
+            {
+              "airline": "Southwest",
+              "flightNumber": "WN 4917",
+              "from": "HNL",
+              "to": "LAX",
+              "departAt": "2027-01-07 22:05",
+              "arriveAt": "2027-01-08 05:35",
+              "durationMinutes": 330
+            },
+            {
+              "airline": "Southwest",
+              "flightNumber": "WN 2943",
+              "from": "LAX",
+              "to": "SLC",
+              "departAt": "2027-01-08 10:15",
+              "arriveAt": "2027-01-08 13:05",
+              "durationMinutes": 110
+            }
+          ],
+          "layovers": [
+            {
+              "airport": "LAX",
+              "name": "Los Angeles International Airport",
+              "minutes": 280
+            }
+          ],
+          "redEye": true,
+          "airline": "Southwest",
+          "flightNumber": "WN 4917 / WN 2943",
+          "price": 585,
+          "notes": "1 stop via LAX (4h40), arrives next day",
+          "priceInsights": {
+            "lowestPrice": 532,
+            "level": "typical",
+            "typicalRange": [
+              425,
+              670
+            ]
+          },
+          "cache": "miss",
+          "fetchedAt": 1796947374903
+        },
+        "hotel": {
+          "kind": "hotel",
+          "id": "h-5a09-04",
+          "source": "serpapi",
+          "destination": "SLC",
+          "name": "Park Inn by Radisson Salt Lake City Downtown",
+          "city": "Salt Lake City",
+          "tier": "budget",
+          "pricePerNight": 74,
+          "rating": 4.3,
+          "reviews": 476,
+          "milesToAirport": 4.9,
+          "latitude": 40.7569613,
+          "longitude": -111.89631019999999,
+          "notes": "Free breakfast, Free Wi-Fi, Free parking, Salt Lake City International Airport: 11 min by taxi",
+          "checkIn": "2027-01-07",
+          "checkOut": "2027-01-12",
+          "nights": 5,
+          "guests": 2,
+          "stayTotal": 370,
+          "cache": "miss",
+          "fetchedAt": 1796947376542
+        },
+        "activities": [],
+        "weather": {
+          "basis": "last year's actuals for the same dates",
+          "days": [
+            {
+              "date": "2027-01-07",
+              "basis": "last year",
+              "highF": 48.5,
+              "lowF": 32.7,
+              "rainInches": 0.031,
+              "conditions": "Light drizzle"
+            },
+            {
+              "date": "2027-01-08",
+              "basis": "last year",
+              "highF": 34.1,
+              "lowF": 22.1,
+              "rainInches": 1.476,
+              "conditions": "Heavy snow"
+            },
+            {
+              "date": "2027-01-09",
+              "basis": "last year",
+              "highF": 30,
+              "lowF": 14.2,
+              "rainInches": 0.016,
+              "conditions": "Snow"
+            },
+            {
+              "date": "2027-01-10",
+              "basis": "last year",
+              "highF": 31.1,
+              "lowF": 13.6,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            },
+            {
+              "date": "2027-01-11",
+              "basis": "last year",
+              "highF": 29.4,
+              "lowF": 17.8,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            },
+            {
+              "date": "2027-01-12",
+              "basis": "last year",
+              "highF": 31.6,
+              "lowF": 22,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            }
+          ],
+          "summary": "Highs 29–49°F, lows 14–33°F; rain on 1 of 6 days last year",
+          "source": "open-meteo",
+          "fetchedAt": 1796947383353
+        },
+        "totals": {
+          "flights": 1170,
+          "hotel": 370,
+          "transport": 40.5,
+          "activityAllowance": 0,
+          "total": 1580.5,
+          "budget": 2600,
+          "difference": 1019.5
+        },
+        "withinBudget": true,
+        "sources": {
+          "flight": "serpapi",
+          "hotel": "serpapi"
+        },
+        "relaxedPreference": null,
+        "assumptions": [
+          "2 travelers from Honolulu's main airport (HNL)"
+        ],
+        "tripId": "t2",
+        "rank": 2,
+        "bestMatch": false
+      },
+      {
+        "reason": "Best total balance with highly-rated hotel (3.7), closest to airport (1.9 mi), free breakfast",
+        "destination": "SLC",
+        "travelers": 2,
+        "flight": {
+          "kind": "flight",
+          "id": "f-c38f-06",
+          "source": "serpapi",
+          "tripType": "round trip",
+          "origin": "HNL",
+          "originAirport": "Daniel K. Inouye International Airport",
+          "destination": "SLC",
+          "destinationAirport": "Salt Lake City International Airport",
+          "departDate": "2027-01-07",
+          "returnDate": "2027-01-12",
+          "departTime": "21:15",
+          "arriveDate": "2027-01-08",
+          "arriveTime": "10:55",
+          "durationMinutes": 640,
+          "stops": 1,
+          "segments": [
+            {
+              "airline": "Southwest",
+              "flightNumber": "WN 4910",
+              "from": "HNL",
+              "to": "PHX",
+              "departAt": "2027-01-07 21:15",
+              "arriveAt": "2027-01-08 06:05",
+              "durationMinutes": 350
+            },
+            {
+              "airline": "Southwest",
+              "flightNumber": "WN 3204",
+              "from": "PHX",
+              "to": "SLC",
+              "departAt": "2027-01-08 09:10",
+              "arriveAt": "2027-01-08 10:55",
+              "durationMinutes": 105
+            }
+          ],
+          "layovers": [
+            {
+              "airport": "PHX",
+              "name": "Phoenix Sky Harbor International Airport",
+              "minutes": 185
+            }
+          ],
+          "redEye": true,
+          "airline": "Southwest",
+          "flightNumber": "WN 4910 / WN 3204",
+          "price": 593,
+          "notes": "1 stop via PHX (3h05), arrives next day",
+          "priceInsights": {
+            "lowestPrice": 532,
+            "level": "typical",
+            "typicalRange": [
+              425,
+              670
+            ]
+          },
+          "cache": "miss",
+          "fetchedAt": 1796947374903
+        },
+        "hotel": {
+          "kind": "hotel",
+          "id": "h-5a09-07",
+          "source": "serpapi",
+          "destination": "SLC",
+          "name": "La Quinta Inn & Suites by Wyndham Salt Lake City Airport",
+          "city": "Salt Lake City",
+          "tier": "mid",
+          "pricePerNight": 78,
+          "rating": 3.7,
+          "reviews": 1674,
+          "milesToAirport": 1.9,
+          "latitude": 40.7727058,
+          "longitude": -112.0082439,
+          "notes": "Free breakfast, Free Wi-Fi, Free parking, Salt Lake City International Airport: 7 min by taxi",
+          "checkIn": "2027-01-07",
+          "checkOut": "2027-01-12",
+          "nights": 5,
+          "guests": 2,
+          "stayTotal": 390,
+          "cache": "miss",
+          "fetchedAt": 1796947376542
+        },
+        "activities": [],
+        "weather": {
+          "basis": "last year's actuals for the same dates",
+          "days": [
+            {
+              "date": "2027-01-07",
+              "basis": "last year",
+              "highF": 48.5,
+              "lowF": 32.7,
+              "rainInches": 0.031,
+              "conditions": "Light drizzle"
+            },
+            {
+              "date": "2027-01-08",
+              "basis": "last year",
+              "highF": 34.1,
+              "lowF": 22.1,
+              "rainInches": 1.476,
+              "conditions": "Heavy snow"
+            },
+            {
+              "date": "2027-01-09",
+              "basis": "last year",
+              "highF": 30,
+              "lowF": 14.2,
+              "rainInches": 0.016,
+              "conditions": "Snow"
+            },
+            {
+              "date": "2027-01-10",
+              "basis": "last year",
+              "highF": 31.1,
+              "lowF": 13.6,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            },
+            {
+              "date": "2027-01-11",
+              "basis": "last year",
+              "highF": 29.4,
+              "lowF": 17.8,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            },
+            {
+              "date": "2027-01-12",
+              "basis": "last year",
+              "highF": 31.6,
+              "lowF": 22,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            }
+          ],
+          "summary": "Highs 29–49°F, lows 14–33°F; rain on 1 of 6 days last year",
+          "source": "open-meteo",
+          "fetchedAt": 1796947383353
+        },
+        "totals": {
+          "flights": 1186,
+          "hotel": 390,
+          "transport": 25.5,
+          "activityAllowance": 0,
+          "total": 1601.5,
+          "budget": 2600,
+          "difference": 998.5
+        },
+        "withinBudget": true,
+        "sources": {
+          "flight": "serpapi",
+          "hotel": "serpapi"
+        },
+        "relaxedPreference": null,
+        "assumptions": [
+          "2 travelers from Honolulu's main airport (HNL)"
+        ],
+        "tripId": "t3",
+        "rank": 3,
+        "bestMatch": false
+      }
+    ],
+    "answer": "The best match fits your $2,600 budget at $1,387.50 total. All three packages come in well under budget, leaving you plenty for lift tickets and ski rentals near the airport. Big mountains are less than an hour away, and you'll have typical January ski conditions with highs in the low 30s to upper 40s and lows in the high 10s to low 30s. I used HNL (Honolulu's main airport) and both flights arrive on January 8th to maximize your ski days.",
+    "revisions": [],
+    "trace": [
+      {
+        "step": 1,
+        "name": "recordRequest",
+        "args": "{\"origin\": \"Honolulu\", \"destinations\": [\"Salt Lake City\"], \"destinationsFromIdeas\": false, \"departDate\": \"2027-01-07\", \"returnDate\": \"2027-01-12\", \"travelers\": 2, \"travelersDefaulted\": false, \"budget\": 2600, \"preferences\": [\"skiing\"], \"question\": null}",
+        "isError": false,
+        "result": "{\"recorded\":true,\"missing\":[]}",
+        "ms": 68
+      },
+      {
+        "step": 1,
+        "name": "searchFlights",
+        "args": "{\"origin\": \"HNL\", \"destination\": \"SLC\", \"departDate\": \"2027-01-07\", \"returnDate\": \"2027-01-12\"}",
+        "isError": false,
+        "result": "{\"source\":\"serpapi\",\"count\":8,\"airports\":{\"HNL\":\"Daniel K. Inouye International Airport\",\"SLC\":\"Salt Lake City International Airport\"},\"priceInsights\":{\"lowestPrice\":532,\"level\":\"typical\",\"typicalRange\":[425,670]},\"results\":[{\"id\":\"f-c38f-01\",\"airline\":\"Alaska\",\"flightNumber\":\"AS 1176 / AS 484 / AS 2063\",\"origin\":\"HNL\",\"destination\":\"SLC\",\"departDate\":\"2027-01-07\",\"departTime\":\"19:26\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"19:01\",\"stops\":2,\"durationHours\":20.6,\"price\":532,\"notes\":\"2 stops via OGG (3h45), SAN (8h41), arrives next day\"},{\"id\":\"f-c38f-02\",\"airline\":\"Southwest\",\"flightNumber\":\"WN 1773 / WN 718 / WN 718\",\"origin\":\"HNL\",\"destination\":\"SLC\",\"departDate\":\"2027-01-07\",\"departTime\":\"23:20\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"17:10\",\"stops\":2,\"durationHours\":14.8,\"price\":544,\"redEye\":true,\"notes\":\"2 stops via SAN (5h15), OAK (0h40), arrives next day\"},{\"id\":\"f-c38f-03\",\"airline\":\"Southwest\",\"flightNumber\":\"WN 1760 / WN 2373 / WN 1970\",\"origin\":\"HNL\",\"destination\":\"SLC\",\"departDate\":\"2027-01-07\",\"departTime\":\"19:40\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"10:40\",\"stops\":2,\"durationHours\":12,\"price\":551,\"notes\":\"2 stops via LIH (0h55), LAS (3h05), arrives next day\"},{\"id\":\"f-c38f-04\",\"airline\":\"Southwest\",\"flightNumber\":\"WN 1773 / WN 3411 / WN 2160\",\"origin\":\"HNL\",\"destination\":\"SLC\",\"departDate\":\"2027-01-07\",\"departTime\":\"23:20\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"14:30\",\"stops\":2,\"durationHours\":12.2,\"price\":551,\"redEye\":true,\"notes\":\"2 stops via SAN (2h15), PHX (1h30), arrives next day\"},{\"id\":\"f-c38f-05\",\"airline\":\"Southwest\",\"flightNumber\":\"WN 4917 / WN 2943\",\"origin\":\"HNL\",\"destination\":\"SLC\",\"departDate\":\"2027-01-07\",\"departTime\":\"22:05\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"13:05\",\"stops\":1,\"durationHours\":12,\"price\":585,\"redEye\":true,\"notes\":\"1 stop via LAX (4h40), arrives next day\"},{\"id\":\"f-c38f-06\",\"airline\":\"Southwest\",\"flightNumber\":\"WN 4910 / WN 3204\",\"origin\":\"HNL\",\"destination\":\"SLC\",\"departDate\":\"2027-01-07\",\"departTime\":\"21:15\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"10:55\",\"stops\":1,\"durationHours\":10.7,\"price\":593,\"redEye\":true,\"notes\":\"1 stop via PHX (3h05), arrives next day\"},{\"id\":\"f-c38f-07\",\"airline\":\"Alaska\",\"flightNumber\":\"AS 1176 / AS 484 / AS 3118\",\"origin\":\"HNL\",\"destination\":\"SLC\",\"departDate\":\"2027-01-07\",\"departTime\":\"19:26\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"11:28\",\"stops\":2,\"durationHours\":13,\"price\":625,\"notes\":\"2 stops via OGG (3h45), SAN (0h55), arrives next day\"},{\"id\":\"f-c38f-08\",\"airline\":\"Alaska\",\"flightNumber\":\"AS 93 / AS 3118\",\"origin\":\"HNL\",\"destination\":\"SLC\",\"departDate\":\"2027-01-07\",\"departTime\":\"23:34\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"11:28\",\"stops\":1,\"durationHours\":8.9,\"price\":644,\"redEye\":true,\"notes\":\"1 stop via SAN (1h01), arrives next day\"}]}",
+        "ms": 3525
+      },
+      {
+        "step": 1,
+        "name": "searchHotels",
+        "args": "{\"destination\": \"SLC\", \"checkIn\": \"2027-01-07\", \"checkOut\": \"2027-01-12\", \"travelers\": 2}",
+        "isError": false,
+        "result": "{\"source\":\"serpapi\",\"nights\":5,\"count\":8,\"results\":[{\"id\":\"h-5a09-01\",\"source\":\"serpapi\",\"name\":\"Clarion Inn Salt Lake City Airport\",\"city\":\"Salt Lake City\",\"tier\":\"mid\",\"pricePerNight\":59,\"rating\":3.1,\"reviews\":2354,\"milesToAirport\":2.5,\"notes\":\"Free breakfast, Free Wi-Fi, Free parking, Salt Lake City International Airport: 9 min by taxi\",\"guests\":2,\"stayTotal\":295},{\"id\":\"h-5a09-02\",\"source\":\"serpapi\",\"name\":\"Super 8 by Wyndham Woods Cross/Salt Lake City North\",\"city\":\"Salt Lake City\",\"tier\":\"budget\",\"pricePerNight\":62,\"rating\":2.9,\"reviews\":80,\"milesToAirport\":6.6,\"notes\":\"Breakfast, Free Wi-Fi, Free parking, Salt Lake City International Airport: 15 min by taxi\",\"guests\":2,\"stayTotal\":310},{\"id\":\"h-5a09-03\",\"source\":\"serpapi\",\"name\":\"Suburban Studios Salt Lake City Airport\",\"city\":\"Salt Lake City\",\"tier\":\"mid\",\"pricePerNight\":63,\"rating\":3.2,\"reviews\":255,\"milesToAirport\":2.5,\"notes\":\"Free breakfast, Free Wi-Fi, Free parking, Salt Lake City International Airport: 9 min by taxi\",\"guests\":2,\"stayTotal\":315},{\"id\":\"h-5a09-04\",\"source\":\"serpapi\",\"name\":\"Park Inn by Radisson Salt Lake City Downtown\",\"city\":\"Salt Lake City\",\"tier\":\"budget\",\"pricePerNight\":74,\"rating\":4.3,\"reviews\":476,\"milesToAirport\":4.9,\"notes\":\"Free breakfast, Free Wi-Fi, Free parking, Salt Lake City International Airport: 11 min by taxi\",\"guests\":2,\"stayTotal\":370},{\"id\":\"h-5a09-05\",\"source\":\"serpapi\",\"name\":\"Garner Hotel Salt Lake City Airport\",\"city\":\"Salt Lake City\",\"tier\":\"budget\",\"pricePerNight\":75,\"rating\":3.9,\"reviews\":125,\"milesToAirport\":2.4,\"notes\":\"Free breakfast, Free Wi-Fi, Free parking, Salt Lake City International Airport: 9 min by taxi\",\"guests\":2,\"stayTotal\":375},{\"id\":\"h-5a09-06\",\"source\":\"serpapi\",\"name\":\"Radisson Hotel Salt Lake City Airport\",\"city\":\"Salt Lake City\",\"tier\":\"mid\",\"pricePerNight\":78,\"rating\":3.5,\"reviews\":2486,\"milesToAirport\":1.9,\"notes\":\"Breakfast ($), Free Wi-Fi, Free parking, Salt Lake City International Airport: 8 min by taxi\",\"guests\":2,\"stayTotal\":390},{\"id\":\"h-5a09-07\",\"source\":\"serpapi\",\"name\":\"La Quinta Inn & Suites by Wyndham Salt Lake City Airport\",\"city\":\"Salt Lake City\",\"tier\":\"mid\",\"pricePerNight\":78,\"rating\":3.7,\"reviews\":1674,\"milesToAirport\":1.9,\"notes\":\"Free breakfast, Free Wi-Fi, Free parking, Salt Lake City International Airport: 7 min by taxi\",\"guests\":2,\"stayTotal\":390},{\"id\":\"h-5a09-08\",\"source\":\"serpapi\",\"name\":\"Sonesta Simply Suites Salt Lake City Airport\",\"city\":\"Salt Lake City\",\"tier\":\"mid\",\"pricePerNight\":79,\"rating\":3.9,\"reviews\":594,\"milesToAirport\":1.8,\"notes\":\"Free Wi-Fi, Parking ($), Air conditioning, Salt Lake City International Airport: 7 min by taxi\",\"guests\":2,\"stayTotal\":395}]}",
+        "ms": 1638
+      },
+      {
+        "step": 2,
+        "name": "presentTrips",
+        "args": "{\"budget\": 2600, \"travelers\": 2, \"trips\": [{\"flightId\": \"f-c38f-01\", \"hotelId\": \"h-5a09-01\", \"reason\": \"Cheapest option, hotel 2.5 mi from airport with free breakfast and parking\"}, {\"flightId\": \"f-c38f-05\", \"hotelId\": \"h-5a09-04\", \"reason\": \"Best hotel rating (4.3), nonstop through LAX, free breakfast in downtown area\"}, {\"flightId\": \"f-c38f-06\", \"hotelId\": \"h-5a09-07\", \"reason\": \"Best total balance with highly-rated hotel (3.7), closest to airport (1.9 mi), free breakfast\"}], \"assumptions\": [\"2 travelers from Honolulu's main airport (HNL)\"]}",
+        "isError": false,
+        "result": "{\"trips\":[{\"tripId\":\"t1\",\"rank\":1,\"flightId\":\"f-c38f-01\",\"hotelId\":\"h-5a09-01\",\"total\":1387.5,\"withinBudget\":true,\"weather\":\"Highs 29–49°F, lows 14–33°F; rain on 1 of 6 days last year\"},{\"tripId\":\"t2\",\"rank\":2,\"flightId\":\"f-c38f-05\",\"hotelId\":\"h-5a09-04\",\"total\":1580.5,\"withinBudget\":true,\"weather\":\"Highs 29–49°F, lows 14–33°F; rain on 1 of 6 days last year\"},{\"tripId\":\"t3\",\"rank\":3,\"flightId\":\"f-c38f-06\",\"hotelId\":\"h-5a09-07\",\"total\":1601.5,\"withinBudget\":true,\"weather\":\"Highs 29–49°F, lows 14–33°F; rain on 1 of 6 days last year\"}]}",
+        "ms": 2973
+      }
+    ],
+    "usage": {
+      "llmCalls": 3,
+      "promptTokens": 25898,
+      "completionTokens": 897
+    },
+    "returns": {
+      "t1": {
+        "flightId": "f-c38f-01",
+        "source": "serpapi",
+        "options": [
+          {
+            "kind": "flight",
+            "id": "f-6a73-01",
+            "source": "serpapi",
+            "tripType": "round trip",
+            "origin": "SLC",
+            "originAirport": "Salt Lake City International Airport",
+            "destination": "HNL",
+            "destinationAirport": "Daniel K. Inouye International Airport",
+            "departDate": "2027-01-12",
+            "returnDate": "2027-01-12",
+            "departTime": "09:00",
+            "arriveDate": "2027-01-12",
+            "arriveTime": "18:50",
+            "durationMinutes": 770,
+            "stops": 1,
+            "segments": [
+              {
+                "airline": "Southwest",
+                "flightNumber": "WN 3629",
+                "from": "SLC",
+                "to": "SAN",
+                "departAt": "2027-01-12 09:00",
+                "arriveAt": "2027-01-12 09:55",
+                "durationMinutes": 115
+              },
+              {
+                "airline": "Southwest",
+                "flightNumber": "WN 4852",
+                "from": "SAN",
+                "to": "HNL",
+                "departAt": "2027-01-12 14:20",
+                "arriveAt": "2027-01-12 18:50",
+                "durationMinutes": 390
+              }
+            ],
+            "layovers": [
+              {
+                "airport": "SAN",
+                "name": "San Diego International Airport",
+                "minutes": 265
+              }
+            ],
+            "redEye": false,
+            "airline": "Southwest",
+            "flightNumber": "WN 3629 / WN 4852",
+            "price": 532,
+            "notes": "1 stop via SAN (4h25)"
+          },
+          {
+            "kind": "flight",
+            "id": "f-6a73-02",
+            "source": "serpapi",
+            "tripType": "round trip",
+            "origin": "SLC",
+            "originAirport": "Salt Lake City International Airport",
+            "destination": "HNL",
+            "destinationAirport": "Daniel K. Inouye International Airport",
+            "departDate": "2027-01-12",
+            "returnDate": "2027-01-12",
+            "departTime": "08:45",
+            "arriveDate": "2027-01-12",
+            "arriveTime": "15:23",
+            "durationMinutes": 578,
+            "stops": 1,
+            "segments": [
+              {
+                "airline": "Alaska",
+                "flightNumber": "AS 3018",
+                "from": "SLC",
+                "to": "SAN",
+                "departAt": "2027-01-12 08:45",
+                "arriveAt": "2027-01-12 09:57",
+                "durationMinutes": 132
+              },
+              {
+                "airline": "Alaska",
+                "flightNumber": "AS 94",
+                "from": "SAN",
+                "to": "HNL",
+                "departAt": "2027-01-12 10:58",
+                "arriveAt": "2027-01-12 15:23",
+                "durationMinutes": 385
+              }
+            ],
+            "layovers": [
+              {
+                "airport": "SAN",
+                "name": "San Diego International Airport",
+                "minutes": 61
+              }
+            ],
+            "redEye": false,
+            "airline": "Alaska",
+            "flightNumber": "AS 3018 / AS 94",
+            "price": 597,
+            "notes": "1 stop via SAN (1h01), often delayed 30+ min"
+          },
+          {
+            "kind": "flight",
+            "id": "f-6a73-03",
+            "source": "serpapi",
+            "tripType": "round trip",
+            "origin": "SLC",
+            "originAirport": "Salt Lake City International Airport",
+            "destination": "HNL",
+            "destinationAirport": "Daniel K. Inouye International Airport",
+            "departDate": "2027-01-12",
+            "returnDate": "2027-01-12",
+            "departTime": "14:29",
+            "arriveDate": "2027-01-12",
+            "arriveTime": "21:00",
+            "durationMinutes": 571,
+            "stops": 1,
+            "segments": [
+              {
+                "airline": "Alaska",
+                "flightNumber": "AS 733",
+                "from": "SLC",
+                "to": "SEA",
+                "departAt": "2027-01-12 14:29",
+                "arriveAt": "2027-01-12 15:45",
+                "durationMinutes": 136
+              },
+              {
+                "airline": "Alaska",
+                "flightNumber": "AS 301",
+                "from": "SEA",
+                "to": "HNL",
+                "departAt": "2027-01-12 16:37",
+                "arriveAt": "2027-01-12 21:00",
+                "durationMinutes": 383
+              }
+            ],
+            "layovers": [
+              {
+                "airport": "SEA",
+                "name": "Seattle-Tacoma International Airport",
+                "minutes": 52
+              }
+            ],
+            "redEye": false,
+            "airline": "Alaska",
+            "flightNumber": "AS 733 / AS 301",
+            "price": 617,
+            "notes": "1 stop via SEA (0h52)"
+          },
+          {
+            "kind": "flight",
+            "id": "f-6a73-04",
+            "source": "serpapi",
+            "tripType": "round trip",
+            "origin": "SLC",
+            "originAirport": "Salt Lake City International Airport",
+            "destination": "HNL",
+            "destinationAirport": "Daniel K. Inouye International Airport",
+            "departDate": "2027-01-12",
+            "returnDate": "2027-01-12",
+            "departTime": "08:34",
+            "arriveDate": "2027-01-12",
+            "arriveTime": "12:40",
+            "durationMinutes": 426,
+            "stops": 0,
+            "segments": [
+              {
+                "airline": "Alaska",
+                "flightNumber": "AS 340",
+                "from": "SLC",
+                "to": "HNL",
+                "departAt": "2027-01-12 08:34",
+                "arriveAt": "2027-01-12 12:40",
+                "durationMinutes": 426
+              }
+            ],
+            "layovers": [],
+            "redEye": false,
+            "airline": "Alaska",
+            "flightNumber": "AS 340",
+            "price": 627,
+            "notes": "nonstop"
+          }
+        ],
+        "cache": "miss",
+        "fetchedAt": 1796947388002
+      }
+    }
+  }
+}

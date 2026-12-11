@@ -1,0 +1,800 @@
+{
+  "snapshot": {
+    "idea": "PHX",
+    "title": "Phoenix desert",
+    "capturedAt": "2026-12-11T00:02:47.398Z",
+    "origin": "HNL",
+    "message": "2 of us from Honolulu to Phoenix, 5 nights, Jan 7 to Jan 12, 2027, about $2,200 total.",
+    "departDate": "2027-01-07",
+    "returnDate": "2027-01-12"
+  },
+  "run": {
+    "runId": "cc7bf934-e0cf-4dda-bb51-2e75c6a22a8b",
+    "createdAt": "2026-12-11T00:02:20.887Z",
+    "message": "2 of us from Honolulu to Phoenix, 5 nights, Jan 7 to Jan 12, 2027, about $2,200 total.",
+    "status": "done",
+    "request": {
+      "origin": "Honolulu",
+      "destinations": [
+        "Phoenix"
+      ],
+      "destinationsFromIdeas": false,
+      "departDate": "2027-01-07",
+      "returnDate": "2027-01-12",
+      "travelers": 2,
+      "travelersDefaulted": false,
+      "budget": 2200,
+      "preferences": [],
+      "question": null,
+      "missing": []
+    },
+    "trips": [
+      {
+        "reason": "Cheapest nonstop flight, closest hotel to airport at 7.6 mi.",
+        "destination": "PHX",
+        "travelers": 2,
+        "flight": {
+          "kind": "flight",
+          "id": "f-1484-01",
+          "source": "serpapi",
+          "tripType": "round trip",
+          "origin": "HNL",
+          "originAirport": "Daniel K. Inouye International Airport",
+          "destination": "PHX",
+          "destinationAirport": "Phoenix Sky Harbor International Airport",
+          "departDate": "2027-01-07",
+          "returnDate": "2027-01-12",
+          "departTime": "21:37",
+          "arriveDate": "2027-01-08",
+          "arriveTime": "06:45",
+          "durationMinutes": 368,
+          "stops": 0,
+          "segments": [
+            {
+              "airline": "American",
+              "flightNumber": "AA 692",
+              "from": "HNL",
+              "to": "PHX",
+              "departAt": "2027-01-07 21:37",
+              "arriveAt": "2027-01-08 06:45",
+              "durationMinutes": 368
+            }
+          ],
+          "layovers": [],
+          "redEye": true,
+          "airline": "American",
+          "flightNumber": "AA 692",
+          "price": 480,
+          "notes": "nonstop, arrives next day",
+          "priceInsights": {
+            "lowestPrice": 480,
+            "level": "typical",
+            "typicalRange": [
+              365,
+              610
+            ]
+          },
+          "cache": "miss",
+          "fetchedAt": 1796947354627
+        },
+        "hotel": {
+          "kind": "hotel",
+          "id": "h-4d64-01",
+          "source": "serpapi",
+          "destination": "PHX",
+          "name": "Super 8 by Wyndham Phoenix West",
+          "city": "Phoenix",
+          "tier": "budget",
+          "pricePerNight": 57,
+          "rating": 2.9,
+          "reviews": 532,
+          "milesToAirport": 7.6,
+          "latitude": 33.496121699999996,
+          "longitude": -112.11598939999999,
+          "notes": "Free Wi-Fi, Free parking, Pool, Phoenix Sky Harbor International Airport: 15 min by taxi",
+          "checkIn": "2027-01-07",
+          "checkOut": "2027-01-12",
+          "nights": 5,
+          "guests": 2,
+          "stayTotal": 285,
+          "cache": "miss",
+          "fetchedAt": 1796947356267
+        },
+        "activities": [],
+        "weather": {
+          "basis": "last year's actuals for the same dates",
+          "days": [
+            {
+              "date": "2027-01-07",
+              "basis": "last year",
+              "highF": 58.9,
+              "lowF": 50.7,
+              "rainInches": 0.346,
+              "conditions": "Rain"
+            },
+            {
+              "date": "2027-01-08",
+              "basis": "last year",
+              "highF": 57,
+              "lowF": 46.5,
+              "rainInches": 0.469,
+              "conditions": "Rain"
+            },
+            {
+              "date": "2027-01-09",
+              "basis": "last year",
+              "highF": 57.1,
+              "lowF": 39.7,
+              "rainInches": 0,
+              "conditions": "Partly cloudy"
+            },
+            {
+              "date": "2027-01-10",
+              "basis": "last year",
+              "highF": 58.4,
+              "lowF": 37.3,
+              "rainInches": 0,
+              "conditions": "Clear"
+            },
+            {
+              "date": "2027-01-11",
+              "basis": "last year",
+              "highF": 69,
+              "lowF": 41.9,
+              "rainInches": 0,
+              "conditions": "Clear"
+            },
+            {
+              "date": "2027-01-12",
+              "basis": "last year",
+              "highF": 70.5,
+              "lowF": 45.3,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            }
+          ],
+          "summary": "Highs 57–71°F, lows 37–51°F; rain on 2 of 6 days last year",
+          "source": "open-meteo",
+          "fetchedAt": 1796947361209
+        },
+        "totals": {
+          "flights": 960,
+          "hotel": 285,
+          "transport": 54,
+          "activityAllowance": 0,
+          "total": 1299,
+          "budget": 2200,
+          "difference": 901
+        },
+        "withinBudget": true,
+        "sources": {
+          "flight": "serpapi",
+          "hotel": "serpapi"
+        },
+        "relaxedPreference": null,
+        "assumptions": [
+          "Used HNL (Daniel K. Inouye International Airport), Honolulu's main airport"
+        ],
+        "tripId": "t1",
+        "rank": 1,
+        "bestMatch": true
+      },
+      {
+        "reason": "Best nonstop option departing daytime, hotel rated 3.9 with 10 min to airport.",
+        "destination": "PHX",
+        "travelers": 2,
+        "flight": {
+          "kind": "flight",
+          "id": "f-1484-08",
+          "source": "serpapi",
+          "tripType": "round trip",
+          "origin": "HNL",
+          "originAirport": "Daniel K. Inouye International Airport",
+          "destination": "PHX",
+          "destinationAirport": "Phoenix Sky Harbor International Airport",
+          "departDate": "2027-01-07",
+          "returnDate": "2027-01-12",
+          "departTime": "10:25",
+          "arriveDate": "2027-01-07",
+          "arriveTime": "19:18",
+          "durationMinutes": 353,
+          "stops": 0,
+          "segments": [
+            {
+              "airline": "Alaska",
+              "flightNumber": "AS 836",
+              "from": "HNL",
+              "to": "PHX",
+              "departAt": "2027-01-07 10:25",
+              "arriveAt": "2027-01-07 19:18",
+              "durationMinutes": 353
+            }
+          ],
+          "layovers": [],
+          "redEye": false,
+          "airline": "Alaska",
+          "flightNumber": "AS 836",
+          "price": 666,
+          "notes": "nonstop",
+          "priceInsights": {
+            "lowestPrice": 480,
+            "level": "typical",
+            "typicalRange": [
+              365,
+              610
+            ]
+          },
+          "cache": "miss",
+          "fetchedAt": 1796947354627
+        },
+        "hotel": {
+          "kind": "hotel",
+          "id": "h-4d64-06",
+          "source": "serpapi",
+          "destination": "PHX",
+          "name": "Motel 6 Tempe, AZ – Phoenix Airport – Priest Dr",
+          "city": "Phoenix",
+          "tier": "budget",
+          "pricePerNight": 65,
+          "rating": 3.9,
+          "reviews": 3566,
+          "milesToAirport": 3.1,
+          "latitude": 33.4092787,
+          "longitude": -111.96151789999999,
+          "notes": "Free Wi-Fi, Outdoor pool, Air conditioning, Phoenix Sky Harbor International Airport: 10 min by taxi",
+          "checkIn": "2027-01-07",
+          "checkOut": "2027-01-12",
+          "nights": 5,
+          "guests": 2,
+          "stayTotal": 325,
+          "cache": "miss",
+          "fetchedAt": 1796947356267
+        },
+        "activities": [],
+        "weather": {
+          "basis": "last year's actuals for the same dates",
+          "days": [
+            {
+              "date": "2027-01-07",
+              "basis": "last year",
+              "highF": 58.9,
+              "lowF": 50.7,
+              "rainInches": 0.346,
+              "conditions": "Rain"
+            },
+            {
+              "date": "2027-01-08",
+              "basis": "last year",
+              "highF": 57,
+              "lowF": 46.5,
+              "rainInches": 0.469,
+              "conditions": "Rain"
+            },
+            {
+              "date": "2027-01-09",
+              "basis": "last year",
+              "highF": 57.1,
+              "lowF": 39.7,
+              "rainInches": 0,
+              "conditions": "Partly cloudy"
+            },
+            {
+              "date": "2027-01-10",
+              "basis": "last year",
+              "highF": 58.4,
+              "lowF": 37.3,
+              "rainInches": 0,
+              "conditions": "Clear"
+            },
+            {
+              "date": "2027-01-11",
+              "basis": "last year",
+              "highF": 69,
+              "lowF": 41.9,
+              "rainInches": 0,
+              "conditions": "Clear"
+            },
+            {
+              "date": "2027-01-12",
+              "basis": "last year",
+              "highF": 70.5,
+              "lowF": 45.3,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            }
+          ],
+          "summary": "Highs 57–71°F, lows 37–51°F; rain on 2 of 6 days last year",
+          "source": "open-meteo",
+          "fetchedAt": 1796947361209
+        },
+        "totals": {
+          "flights": 1332,
+          "hotel": 325,
+          "transport": 31.5,
+          "activityAllowance": 0,
+          "total": 1688.5,
+          "budget": 2200,
+          "difference": 511.5
+        },
+        "withinBudget": true,
+        "sources": {
+          "flight": "serpapi",
+          "hotel": "serpapi"
+        },
+        "relaxedPreference": null,
+        "assumptions": [
+          "Used HNL (Daniel K. Inouye International Airport), Honolulu's main airport"
+        ],
+        "tripId": "t2",
+        "rank": 2,
+        "bestMatch": false
+      },
+      {
+        "reason": "Best balance: cheapest nonstop plus good-rated hotel 3.1 mi from airport.",
+        "destination": "PHX",
+        "travelers": 2,
+        "flight": {
+          "kind": "flight",
+          "id": "f-1484-01",
+          "source": "serpapi",
+          "tripType": "round trip",
+          "origin": "HNL",
+          "originAirport": "Daniel K. Inouye International Airport",
+          "destination": "PHX",
+          "destinationAirport": "Phoenix Sky Harbor International Airport",
+          "departDate": "2027-01-07",
+          "returnDate": "2027-01-12",
+          "departTime": "21:37",
+          "arriveDate": "2027-01-08",
+          "arriveTime": "06:45",
+          "durationMinutes": 368,
+          "stops": 0,
+          "segments": [
+            {
+              "airline": "American",
+              "flightNumber": "AA 692",
+              "from": "HNL",
+              "to": "PHX",
+              "departAt": "2027-01-07 21:37",
+              "arriveAt": "2027-01-08 06:45",
+              "durationMinutes": 368
+            }
+          ],
+          "layovers": [],
+          "redEye": true,
+          "airline": "American",
+          "flightNumber": "AA 692",
+          "price": 480,
+          "notes": "nonstop, arrives next day",
+          "priceInsights": {
+            "lowestPrice": 480,
+            "level": "typical",
+            "typicalRange": [
+              365,
+              610
+            ]
+          },
+          "cache": "miss",
+          "fetchedAt": 1796947354627
+        },
+        "hotel": {
+          "kind": "hotel",
+          "id": "h-4d64-06",
+          "source": "serpapi",
+          "destination": "PHX",
+          "name": "Motel 6 Tempe, AZ – Phoenix Airport – Priest Dr",
+          "city": "Phoenix",
+          "tier": "budget",
+          "pricePerNight": 65,
+          "rating": 3.9,
+          "reviews": 3566,
+          "milesToAirport": 3.1,
+          "latitude": 33.4092787,
+          "longitude": -111.96151789999999,
+          "notes": "Free Wi-Fi, Outdoor pool, Air conditioning, Phoenix Sky Harbor International Airport: 10 min by taxi",
+          "checkIn": "2027-01-07",
+          "checkOut": "2027-01-12",
+          "nights": 5,
+          "guests": 2,
+          "stayTotal": 325,
+          "cache": "miss",
+          "fetchedAt": 1796947356267
+        },
+        "activities": [],
+        "weather": {
+          "basis": "last year's actuals for the same dates",
+          "days": [
+            {
+              "date": "2027-01-07",
+              "basis": "last year",
+              "highF": 58.9,
+              "lowF": 50.7,
+              "rainInches": 0.346,
+              "conditions": "Rain"
+            },
+            {
+              "date": "2027-01-08",
+              "basis": "last year",
+              "highF": 57,
+              "lowF": 46.5,
+              "rainInches": 0.469,
+              "conditions": "Rain"
+            },
+            {
+              "date": "2027-01-09",
+              "basis": "last year",
+              "highF": 57.1,
+              "lowF": 39.7,
+              "rainInches": 0,
+              "conditions": "Partly cloudy"
+            },
+            {
+              "date": "2027-01-10",
+              "basis": "last year",
+              "highF": 58.4,
+              "lowF": 37.3,
+              "rainInches": 0,
+              "conditions": "Clear"
+            },
+            {
+              "date": "2027-01-11",
+              "basis": "last year",
+              "highF": 69,
+              "lowF": 41.9,
+              "rainInches": 0,
+              "conditions": "Clear"
+            },
+            {
+              "date": "2027-01-12",
+              "basis": "last year",
+              "highF": 70.5,
+              "lowF": 45.3,
+              "rainInches": 0,
+              "conditions": "Overcast"
+            }
+          ],
+          "summary": "Highs 57–71°F, lows 37–51°F; rain on 2 of 6 days last year",
+          "source": "open-meteo",
+          "fetchedAt": 1796947361209
+        },
+        "totals": {
+          "flights": 960,
+          "hotel": 325,
+          "transport": 31.5,
+          "activityAllowance": 0,
+          "total": 1316.5,
+          "budget": 2200,
+          "difference": 883.5
+        },
+        "withinBudget": true,
+        "sources": {
+          "flight": "serpapi",
+          "hotel": "serpapi"
+        },
+        "relaxedPreference": null,
+        "assumptions": [
+          "Used HNL (Daniel K. Inouye International Airport), Honolulu's main airport"
+        ],
+        "tripId": "t3",
+        "rank": 3,
+        "bestMatch": false
+      }
+    ],
+    "answer": "The best match fits your $2,200 budget at $1,299 total. All three options are well under budget, giving you plenty of room. Used HNL (Daniel K. Inouye International Airport), Honolulu's main airport. The first option is the most economical with a nonstop red-eye flight and the closest airport hotel; the second offers a daytime departure; and the third balances price and hotel quality with a better rating.",
+    "revisions": [],
+    "trace": [
+      {
+        "step": 1,
+        "name": "recordRequest",
+        "args": "{\"origin\": \"Honolulu\", \"destinations\": [\"Phoenix\"], \"destinationsFromIdeas\": false, \"departDate\": \"2027-01-07\", \"returnDate\": \"2027-01-12\", \"travelers\": 2, \"travelersDefaulted\": false, \"budget\": 2200, \"preferences\": [], \"question\": null}",
+        "isError": false,
+        "result": "{\"recorded\":true,\"missing\":[]}",
+        "ms": 67
+      },
+      {
+        "step": 1,
+        "name": "lookupAirport",
+        "args": "{\"query\": \"Honolulu\"}",
+        "isError": false,
+        "result": "{\"count\":1,\"results\":[{\"code\":\"HNL\",\"name\":\"Daniel K. Inouye International Airport\",\"city\":\"Honolulu, Oahu\"}]}",
+        "ms": 13
+      },
+      {
+        "step": 2,
+        "name": "searchFlights",
+        "args": "{\"origin\": \"HNL\", \"destination\": \"PHX\", \"departDate\": \"2027-01-07\", \"returnDate\": \"2027-01-12\"}",
+        "isError": false,
+        "result": "{\"source\":\"serpapi\",\"count\":8,\"airports\":{\"HNL\":\"Daniel K. Inouye International Airport\",\"PHX\":\"Phoenix Sky Harbor International Airport\"},\"priceInsights\":{\"lowestPrice\":480,\"level\":\"typical\",\"typicalRange\":[365,610]},\"results\":[{\"id\":\"f-1484-01\",\"airline\":\"American\",\"flightNumber\":\"AA 692\",\"origin\":\"HNL\",\"destination\":\"PHX\",\"departDate\":\"2027-01-07\",\"departTime\":\"21:37\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"06:45\",\"stops\":0,\"durationHours\":6.1,\"price\":480,\"redEye\":true,\"notes\":\"nonstop, arrives next day\"},{\"id\":\"f-1484-02\",\"airline\":\"American\",\"flightNumber\":\"AA 694\",\"origin\":\"HNL\",\"destination\":\"PHX\",\"departDate\":\"2027-01-07\",\"departTime\":\"22:37\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"07:42\",\"stops\":0,\"durationHours\":6.1,\"price\":480,\"redEye\":true,\"notes\":\"nonstop, arrives next day\"},{\"id\":\"f-1484-03\",\"airline\":\"Delta\",\"flightNumber\":\"DL 658 / DL 4119\",\"origin\":\"HNL\",\"destination\":\"PHX\",\"departDate\":\"2027-01-07\",\"departTime\":\"22:38\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"09:36\",\"stops\":1,\"durationHours\":8,\"price\":486,\"redEye\":true,\"notes\":\"1 stop via LAX (1h05), arrives next day\"},{\"id\":\"f-1484-04\",\"airline\":\"Delta\",\"flightNumber\":\"DL 534 / DL 1496\",\"origin\":\"HNL\",\"destination\":\"PHX\",\"departDate\":\"2027-01-07\",\"departTime\":\"10:50\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"00:37\",\"stops\":1,\"durationHours\":10.8,\"price\":486,\"notes\":\"1 stop via SLC (2h45)\"},{\"id\":\"f-1484-05\",\"airline\":\"United\",\"flightNumber\":\"UA 1169 / UA 5410\",\"origin\":\"HNL\",\"destination\":\"PHX\",\"departDate\":\"2027-01-07\",\"departTime\":\"22:50\",\"arriveDate\":\"2027-01-08\",\"arriveTime\":\"10:40\",\"stops\":1,\"durationHours\":8.8,\"price\":520,\"redEye\":true,\"notes\":\"1 stop via LAX (1h52), arrives next day\"},{\"id\":\"f-1484-06\",\"airline\":\"American\",\"flightNumber\":\"AA 164 / AA 637\",\"origin\":\"HNL\",\"destination\":\"PHX\",\"departDate\":\"2027-01-07\",\"departTime\":\"07:00\",\"arriveDate\":\"2027-01-07\",\"arriveTime\":\"20:00\",\"stops\":1,\"durationHours\":10,\"price\":536,\"notes\":\"1 stop via LAX (2h38)\"},{\"id\":\"f-1484-07\",\"airline\":\"Alaska\",\"flightNumber\":\"AS 856 / AS 3144\",\"origin\":\"HNL\",\"destination\":\"PHX\",\"departDate\":\"2027-01-07\",\"departTime\":\"08:21\",\"arriveDate\":\"2027-01-07\",\"arriveTime\":\"19:14\",\"stops\":1,\"durationHours\":7.9,\"price\":545,\"notes\":\"1 stop via SAN (0h54)\"},{\"id\":\"f-1484-08\",\"airline\":\"Alaska\",\"flightNumber\":\"AS 836\",\"origin\":\"HNL\",\"destination\":\"PHX\",\"departDate\":\"2027-01-07\",\"departTime\":\"10:25\",\"arriveDate\":\"2027-01-07\",\"arriveTime\":\"19:18\",\"stops\":0,\"durationHours\":5.9,\"price\":666,\"notes\":\"nonstop\"}]}",
+        "ms": 8506
+      },
+      {
+        "step": 2,
+        "name": "searchHotels",
+        "args": "{\"destination\": \"PHX\", \"checkIn\": \"2027-01-07\", \"checkOut\": \"2027-01-12\", \"travelers\": 2}",
+        "isError": false,
+        "result": "{\"source\":\"serpapi\",\"nights\":5,\"count\":8,\"results\":[{\"id\":\"h-4d64-01\",\"source\":\"serpapi\",\"name\":\"Super 8 by Wyndham Phoenix West\",\"city\":\"Phoenix\",\"tier\":\"budget\",\"pricePerNight\":57,\"rating\":2.9,\"reviews\":532,\"milesToAirport\":7.6,\"notes\":\"Free Wi-Fi, Free parking, Pool, Phoenix Sky Harbor International Airport: 15 min by taxi\",\"guests\":2,\"stayTotal\":285},{\"id\":\"h-4d64-02\",\"source\":\"serpapi\",\"name\":\"Extend A Suites\",\"city\":\"Phoenix\",\"tier\":\"budget\",\"pricePerNight\":59,\"rating\":3,\"reviews\":819,\"milesToAirport\":15.6,\"notes\":\"Free Wi-Fi, Free parking, Outdoor pool, Phoenix Sky Harbor International Airport: 25 min by taxi\",\"guests\":2,\"stayTotal\":295},{\"id\":\"h-4d64-03\",\"source\":\"serpapi\",\"name\":\"Studio 51 Extended Stay Hotel\",\"city\":\"Phoenix\",\"tier\":\"budget\",\"pricePerNight\":62,\"rating\":3.9,\"reviews\":319,\"milesToAirport\":9.4,\"notes\":\"Free Wi-Fi, Free parking, Air conditioning, Phoenix Sky Harbor International Airport: 18 min by taxi\",\"guests\":2,\"stayTotal\":310},{\"id\":\"h-4d64-04\",\"source\":\"serpapi\",\"name\":\"Travelers Inn Phoenix\",\"city\":\"Phoenix\",\"tier\":\"budget\",\"pricePerNight\":63,\"rating\":3.2,\"reviews\":1069,\"milesToAirport\":9.6,\"notes\":\"Breakfast, Free Wi-Fi, Free parking, Phoenix Sky Harbor International Airport: 16 min by taxi\",\"guests\":2,\"stayTotal\":315},{\"id\":\"h-4d64-05\",\"source\":\"serpapi\",\"name\":\"E-Z 8 Motel Phoenix\",\"city\":\"Phoenix\",\"tier\":\"budget\",\"pricePerNight\":65,\"rating\":3.2,\"reviews\":1988,\"milesToAirport\":3.5,\"notes\":\"Free Wi-Fi, Free parking, Outdoor pool, Phoenix Sky Harbor International Airport: 13 min by taxi\",\"guests\":2,\"stayTotal\":325},{\"id\":\"h-4d64-06\",\"source\":\"serpapi\",\"name\":\"Motel 6 Tempe, AZ – Phoenix Airport – Priest Dr\",\"city\":\"Phoenix\",\"tier\":\"budget\",\"pricePerNight\":65,\"rating\":3.9,\"reviews\":3566,\"milesToAirport\":3.1,\"notes\":\"Free Wi-Fi, Outdoor pool, Air conditioning, Phoenix Sky Harbor International Airport: 10 min by taxi\",\"guests\":2,\"stayTotal\":325},{\"id\":\"h-4d64-07\",\"source\":\"serpapi\",\"name\":\"Cocoons homestay hostel OG\",\"city\":\"Phoenix\",\"pricePerNight\":68,\"rating\":5,\"reviews\":11,\"milesToAirport\":14.7,\"notes\":\"Phoenix Sky Harbor International Airport: 25 min by taxi\",\"guests\":2,\"stayTotal\":340},{\"id\":\"h-4d64-08\",\"source\":\"serpapi\",\"name\":\"Premier Inns Metro Center\",\"city\":\"Phoenix\",\"tier\":\"budget\",\"pricePerNight\":68,\"rating\":2.9,\"reviews\":1683,\"milesToAirport\":11.9,\"notes\":\"Free Wi-Fi, Free parking, Outdoor pool, Phoenix Sky Harbor International Airport: 21 min by taxi\",\"guests\":2,\"stayTotal\":340}]}",
+        "ms": 1641
+      },
+      {
+        "step": 3,
+        "name": "presentTrips",
+        "args": "{\"budget\": 2200, \"travelers\": 2, \"trips\": [{\"flightId\": \"f-1484-01\", \"hotelId\": \"h-4d64-01\", \"reason\": \"Cheapest nonstop flight, closest hotel to airport at 7.6 mi.\"}, {\"flightId\": \"f-1484-08\", \"hotelId\": \"h-4d64-06\", \"reason\": \"Best nonstop option departing daytime, hotel rated 3.9 with 10 min to airport.\"}, {\"flightId\": \"f-1484-01\", \"hotelId\": \"h-4d64-06\", \"reason\": \"Best balance: cheapest nonstop plus good-rated hotel 3.1 mi from airport.\"}], \"assumptions\": [\"Used HNL (Daniel K. Inouye International Airport), Honolulu's main airport\"]}",
+        "isError": false,
+        "result": "{\"trips\":[{\"tripId\":\"t1\",\"rank\":1,\"flightId\":\"f-1484-01\",\"hotelId\":\"h-4d64-01\",\"total\":1299,\"withinBudget\":true,\"weather\":\"Highs 57–71°F, lows 37–51°F; rain on 2 of 6 days last year\"},{\"tripId\":\"t2\",\"rank\":2,\"flightId\":\"f-1484-08\",\"hotelId\":\"h-4d64-06\",\"total\":1688.5,\"withinBudget\":true,\"weather\":\"Highs 57–71°F, lows 37–51°F; rain on 2 of 6 days last year\"},{\"tripId\":\"t3\",\"rank\":3,\"flightId\":\"f-1484-01\",\"hotelId\":\"h-4d64-06\",\"total\":1316.5,\"withinBudget\":true,\"weather\":\"Highs 57–71°F, lows 37–51°F; rain on 2 of 6 days last year\"}]}",
+        "ms": 1091
+      }
+    ],
+    "usage": {
+      "llmCalls": 4,
+      "promptTokens": 32990,
+      "completionTokens": 948
+    },
+    "returns": {
+      "t1": {
+        "flightId": "f-1484-01",
+        "source": "serpapi",
+        "options": [
+          {
+            "kind": "flight",
+            "id": "f-9573-01",
+            "source": "serpapi",
+            "tripType": "round trip",
+            "origin": "PHX",
+            "originAirport": "Phoenix Sky Harbor International Airport",
+            "destination": "HNL",
+            "destinationAirport": "Daniel K. Inouye International Airport",
+            "departDate": "2027-01-12",
+            "returnDate": "2027-01-12",
+            "departTime": "19:51",
+            "arriveDate": "2027-01-13",
+            "arriveTime": "13:11",
+            "durationMinutes": 1220,
+            "stops": 2,
+            "segments": [
+              {
+                "airline": "American",
+                "flightNumber": "AA 1709",
+                "from": "PHX",
+                "to": "DEN",
+                "departAt": "2027-01-12 19:51",
+                "arriveAt": "2027-01-12 21:47",
+                "durationMinutes": 116
+              },
+              {
+                "airline": "American",
+                "flightNumber": "AA 6486",
+                "from": "DEN",
+                "to": "LAX",
+                "departAt": "2027-01-13 06:15",
+                "arriveAt": "2027-01-13 08:04",
+                "durationMinutes": 169
+              },
+              {
+                "airline": "American",
+                "flightNumber": "AA 31",
+                "from": "LAX",
+                "to": "HNL",
+                "departAt": "2027-01-13 09:00",
+                "arriveAt": "2027-01-13 13:11",
+                "durationMinutes": 371
+              }
+            ],
+            "layovers": [
+              {
+                "airport": "DEN",
+                "name": "Denver International Airport",
+                "minutes": 508
+              },
+              {
+                "airport": "LAX",
+                "name": "Los Angeles International Airport",
+                "minutes": 56
+              }
+            ],
+            "redEye": false,
+            "airline": "American",
+            "flightNumber": "AA 1709 / AA 6486 / AA 31",
+            "price": 480,
+            "notes": "2 stops via DEN (8h28), LAX (0h56)"
+          },
+          {
+            "kind": "flight",
+            "id": "f-9573-02",
+            "source": "serpapi",
+            "tripType": "round trip",
+            "origin": "PHX",
+            "originAirport": "Phoenix Sky Harbor International Airport",
+            "destination": "HNL",
+            "destinationAirport": "Daniel K. Inouye International Airport",
+            "departDate": "2027-01-12",
+            "returnDate": "2027-01-12",
+            "departTime": "08:16",
+            "arriveDate": "2027-01-12",
+            "arriveTime": "19:28",
+            "durationMinutes": 852,
+            "stops": 2,
+            "segments": [
+              {
+                "airline": "American",
+                "flightNumber": "AA 2931",
+                "from": "PHX",
+                "to": "SFO",
+                "departAt": "2027-01-12 08:16",
+                "arriveAt": "2027-01-12 09:30",
+                "durationMinutes": 134
+              },
+              {
+                "airline": "American",
+                "flightNumber": "AA 6501",
+                "from": "SFO",
+                "to": "LAX",
+                "departAt": "2027-01-12 10:03",
+                "arriveAt": "2027-01-12 11:45",
+                "durationMinutes": 102
+              },
+              {
+                "airline": "American",
+                "flightNumber": "AA 143",
+                "from": "LAX",
+                "to": "HNL",
+                "departAt": "2027-01-12 15:21",
+                "arriveAt": "2027-01-12 19:28",
+                "durationMinutes": 367
+              }
+            ],
+            "layovers": [
+              {
+                "airport": "SFO",
+                "name": "San Francisco International Airport",
+                "minutes": 33
+              },
+              {
+                "airport": "LAX",
+                "name": "Los Angeles International Airport",
+                "minutes": 216
+              }
+            ],
+            "redEye": false,
+            "airline": "American",
+            "flightNumber": "AA 2931 / AA 6501 / AA 143",
+            "price": 497,
+            "notes": "2 stops via SFO (0h33), LAX (3h36)"
+          },
+          {
+            "kind": "flight",
+            "id": "f-9573-03",
+            "source": "serpapi",
+            "tripType": "round trip",
+            "origin": "PHX",
+            "originAirport": "Phoenix Sky Harbor International Airport",
+            "destination": "HNL",
+            "destinationAirport": "Daniel K. Inouye International Airport",
+            "departDate": "2027-01-12",
+            "returnDate": "2027-01-12",
+            "departTime": "08:16",
+            "arriveDate": "2027-01-12",
+            "arriveTime": "19:28",
+            "durationMinutes": 852,
+            "stops": 2,
+            "segments": [
+              {
+                "airline": "American",
+                "flightNumber": "AA 2931",
+                "from": "PHX",
+                "to": "SFO",
+                "departAt": "2027-01-12 08:16",
+                "arriveAt": "2027-01-12 09:30",
+                "durationMinutes": 134
+              },
+              {
+                "airline": "American",
+                "flightNumber": "AA 6451",
+                "from": "SFO",
+                "to": "LAX",
+                "departAt": "2027-01-12 11:47",
+                "arriveAt": "2027-01-12 13:29",
+                "durationMinutes": 102
+              },
+              {
+                "airline": "American",
+                "flightNumber": "AA 143",
+                "from": "LAX",
+                "to": "HNL",
+                "departAt": "2027-01-12 15:21",
+                "arriveAt": "2027-01-12 19:28",
+                "durationMinutes": 367
+              }
+            ],
+            "layovers": [
+              {
+                "airport": "SFO",
+                "name": "San Francisco International Airport",
+                "minutes": 137
+              },
+              {
+                "airport": "LAX",
+                "name": "Los Angeles International Airport",
+                "minutes": 112
+              }
+            ],
+            "redEye": false,
+            "airline": "American",
+            "flightNumber": "AA 2931 / AA 6451 / AA 143",
+            "price": 497,
+            "notes": "2 stops via SFO (2h17), LAX (1h52)"
+          },
+          {
+            "kind": "flight",
+            "id": "f-9573-04",
+            "source": "serpapi",
+            "tripType": "round trip",
+            "origin": "PHX",
+            "originAirport": "Phoenix Sky Harbor International Airport",
+            "destination": "HNL",
+            "destinationAirport": "Daniel K. Inouye International Airport",
+            "departDate": "2027-01-12",
+            "returnDate": "2027-01-12",
+            "departTime": "15:18",
+            "arriveDate": "2027-01-12",
+            "arriveTime": "19:13",
+            "durationMinutes": 415,
+            "stops": 0,
+            "segments": [
+              {
+                "airline": "American",
+                "flightNumber": "AA 675",
+                "from": "PHX",
+                "to": "HNL",
+                "departAt": "2027-01-12 15:18",
+                "arriveAt": "2027-01-12 19:13",
+                "durationMinutes": 415
+              }
+            ],
+            "layovers": [],
+            "redEye": false,
+            "airline": "American",
+            "flightNumber": "AA 675",
+            "price": 527,
+            "notes": "nonstop"
+          },
+          {
+            "kind": "flight",
+            "id": "f-9573-05",
+            "source": "serpapi",
+            "tripType": "round trip",
+            "origin": "PHX",
+            "originAirport": "Phoenix Sky Harbor International Airport",
+            "destination": "HNL",
+            "destinationAirport": "Daniel K. Inouye International Airport",
+            "departDate": "2027-01-12",
+            "returnDate": "2027-01-12",
+            "departTime": "11:48",
+            "arriveDate": "2027-01-12",
+            "arriveTime": "15:45",
+            "durationMinutes": 417,
+            "stops": 0,
+            "segments": [
+              {
+                "airline": "American",
+                "flightNumber": "AA 693",
+                "from": "PHX",
+                "to": "HNL",
+                "departAt": "2027-01-12 11:48",
+                "arriveAt": "2027-01-12 15:45",
+                "durationMinutes": 417
+              }
+            ],
+            "layovers": [],
+            "redEye": false,
+            "airline": "American",
+            "flightNumber": "AA 693",
+            "price": 683,
+            "notes": "nonstop"
+          }
+        ],
+        "cache": "miss",
+        "fetchedAt": 1796947367390
+      }
+    }
+  }
+}

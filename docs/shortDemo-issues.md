@@ -1147,12 +1147,30 @@ tests in `mcp-server/test-storage.ts`, `lib/test-caps.ts`, `lib/test-access.ts`.
 - **Build:** `check:trace` confirms `data/snapshots` ships.
 - **Dry run:** `npm run snapshot` printed the 5 cards and "about 15 live searches, at most 25; used so far: 0 of 250
   this month", then stopped without spending.
+- **Live capture (Dec 10):** all 5 were saved, using exactly 15 SerpApi searches (15 of 250 this month) and about 155k
+  tokens on claude-haiku-4.5 via the course gateway. Each has 3 trips, all within budget, and the best match's return
+  flights. Each answer's total matches the best match's computed total. The secret scan found nothing in any file
+  (18–22 KB each). The Cancún results and trip pages render from the snapshot with the dev server, return flights
+  included.
+
+  | Card | Search | Best match |
+  |---|---|---|
+  | CUN | 2 people, Jan 7–13, $3,000 | $1,917, 1 stop via YVR, Hotel Santa María (3.9) |
+  | SAN | 1 person, Jan 7–11, $1,400 | $579, nonstop, California Dreams Hostel (4.6) |
+  | PHX | 2 people, Jan 7–12, $2,200 | $1,299, nonstop, Super 8 Phoenix West (2.9) |
+  | SLC | 2 people, Jan 7–12, $2,600 | $1,387.50, 2 stops, Clarion Inn Airport (3.1) |
+  | LAX | 2 people, Jan 7–11, $1,800 | $972.50, 1 stop via SLC, Modern HomeStay (2.8) |
 
 **Tricky.**
 - **A snapshot keeps no conversation,** as the brief asks, so refining one can't simply continue it. That's why it
   waits for 065.
 - **Snapshots go stale.** The capture date is in each file for 065's "Saved search from …" label, and rerunning the
-  script replaces them (068's runbook).
+  script replaces them (068's runbook). Until 065, the badges say "Live", then "Cached … ago", from each search's
+  fetch time.
+- **What the model wrote.** The best matches for Phoenix and Los Angeles are the cheapest, low-rated hotels (2.9 and
+  2.8): no card mentions hotels, so the hotel-choice skill didn't load. That's the open "load hotel-choice on every
+  run?" question. One reason is wrong: Salt Lake City's second trip says "nonstop through LAX" for a 1-stop flight.
+  The trip card shows the real stops, but the sentence is the model's.
 
 Files: `agent/snapshots.ts` (new), `agent/snapshotStore.ts` (new), `scripts/snapshot.ts` (new),
 `data/snapshots/README.md` (new), `agent/runStore.ts`, `agent/runReturns.ts`, `agent/runService.ts`,
