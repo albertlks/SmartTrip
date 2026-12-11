@@ -3,7 +3,9 @@
  * refuses. It checks that the saved suggested trips open, that live search is off (or, with --live, that it needs the
  * code), that errors don't show server details, that the security headers are sent, and that the site is protected.
  *
- * Usage: npm run deploy:check -- https://your-project.vercel.app [--live]
+ * Usage: npm run deploy:check -- https://your-project.vercel.app [--live] [--public]
+ * --public: the site is meant to be open (Vercel's Standard Protection leaves production public), so a visit without
+ * the bypass secret must load instead of being refused.
  * With Vercel's deployment protection on, put the Protection Bypass for Automation secret in .env.local as
  * VERCEL_AUTOMATION_BYPASS_SECRET. It is sent as a header and never printed.
  */
@@ -19,6 +21,7 @@ config({ path: [path.join(projectRoot(), ".env.local"), path.join(projectRoot(),
 
 const base = process.argv.slice(2).find((a) => /^https?:\/\//.test(a))?.replace(/\/+$/, "");
 const live = process.argv.includes("--live");
+const open = process.argv.includes("--public");
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
 
 let failures = 0;
@@ -47,7 +50,10 @@ async function main() {
   console.log(`Checking ${base} (${live ? "live search on, behind the code" : "live search off"})${bypass ? ", with the bypass secret" : ""}.\n`);
 
   // ---- protection ----
-  if (bypass) {
+  if (open) {
+    const { res } = await request("/", { noBypass: true });
+    check("the site is public: a visit without the bypass secret loads (200)", res.status === 200, `status ${res.status}`);
+  } else if (bypass) {
     const { res } = await request("/", { noBypass: true });
     // Vercel Authentication answers a browser-less visit with 401, or a redirect to its login (vercel.com/sso-api).
     const toLogin = (res.status === 302 || res.status === 307) && /^https:\/\/vercel\.com\/sso/.test(res.headers.get("location") ?? "");

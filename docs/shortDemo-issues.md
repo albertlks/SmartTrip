@@ -1257,3 +1257,38 @@ suggested trips. The code part is small:
   first live search is what shows the deployed site is using Redis.
 - **An unknown results page answers 200, not 404.** The page shell streams before the run is looked up, so Next.js
   sends its not-found page inside a 200 with a `noindex` tag. The check accepts either.
+
+## Issue 067: Test the caps on the deployed site, then turn on live search for code holders
+
+**What.** Two phases on the production site. Phase A sets the access code, the session secret and a per-IP cap of 2,
+with the model pointed at an address that can't answer, so the caps are tested with real requests but nothing is
+spent. Phase B sets the real model, SerpApi and the demo's caps, then runs one real search.
+- **`npm run caps:check -- <url>`** (11 checks): before the code live search is locked; the right code unlocks and
+  sets an httpOnly, SameSite=Lax, Secure cookie; with it, searches 1 and 2 pass the caps and stop at the model with
+  the plain "unavailable" message; search 3 is refused with 429 "Demo limit reached" (counted in Redis, so every
+  server instance shares it); signing out locks again; wrong codes count down "N tries left" and then lock the
+  address out, and while it's locked out even the right code is refused. It stops at once if a search doesn't start
+  or reaches a real model. The code and the bypass secret come from `.env.local` and are never printed.
+- **`deploy:check --live`** accepts a 429 for a wrong code while the address is locked out.
+- **The final-demo documents** (in `docs/finalDemo/`): the user guide (to replace the README on submission, and
+  including the deployment runbook planned as 068), the software design document, and the demo script.
+
+**Checked (Dec 10, production site).**
+- Phase A: `deploy:check --live` 21 of 21, `caps:check` 11 of 11.
+- Phase B: `deploy:check --live` 21 of 21. The real search **timed out reaching the course gateway** (`Can't reach
+  course LLM gateway (Request timed out.)` in the Vercel log; 0 model calls, no tokens or searches spent), while the
+  gateway answered from home in 0.1 seconds. The gateway only accepts some networks, and Vercel's isn't one.
+- Decision: the course deployment stays on saved searches with live search off; live searches for the demo run on the
+  laptop with the gateway. A deployment with a reachable provider (OpenRouter, or a company's OpenAI-compatible
+  endpoint) needs only its variables, no code change.
+
+**Tricky.**
+- **A cap variable that doesn't parse stops every search.** The first Phase A search got 503 "Live search is
+  unavailable right now": `CAP_RUNS_PER_IP_HOUR` had a bad value, and the caps refuse to run on a setting they can't
+  read. The Vercel log named it; caps:check now prints the status and message when a search doesn't start.
+- **Earlier wrong guesses still count.** deploy:check's one wrong code was still in the 15-minute window, so the
+  lockout came a guess early. The check now follows the server's own "tries left" count instead of assuming 5.
+- **The lockout and the hourly cap block the next test run.** After caps:check, the address can't enter codes for 15
+  minutes, and the hour's searches are used up, so a rerun waits for both.
+- **Vercel can't reach the course gateway.** Nothing in the code or keys was wrong; the gateway drops connections from
+  networks it doesn't accept, as it does on some Wi-Fi.
